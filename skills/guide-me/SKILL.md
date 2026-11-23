@@ -11,7 +11,7 @@ Present automatic decisions as bullets labeled **A**, **B**, …, **Z**, **AA**,
 
 Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Resolve automatic decisions, recompute the frontier, and continue through newly unblocked automatic decisions. Ask the whole remaining frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
 
-A round can look like this; annotations, grouping, and ordering may vary as needed:
+A round can look like this; give each decision, question, and recommendation an emoji marker, but markers, annotations, grouping, and ordering may vary as needed:
 
 ```
 - 🟢 **A** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
@@ -36,4 +36,4 @@ Each round of user answers and automatic decisions reshapes the tree: settled de
 
 Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now.
 
-The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. Do not act on it until the user confirms you have reached a shared understanding.
+The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. This list may drop the rounds' markers and group related items, still leading with those decisions. Do not act on it until the user confirms you have reached a shared understanding.

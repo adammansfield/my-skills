@@ -72,7 +72,7 @@ Compared with the working-tree [`guide-me`](../../skills/guide-me/SKILL.md) file
  
 +Get a blind **second opinion** before building on or presenting the consequential automatic decisions you just made. Give them in one batch to a sub-agent with a fresh context window, along with the options you weighed, the user's known goals, and the settled decisions they build on, but not your choices; it may propose a better option. Keep the decisions where it picks your answer, and turn the rest into questions that show both answers and recommend the stronger one.
 +
- A round can look like this; annotations, grouping, and ordering may vary as needed:
+ A round can look like this; give each decision, question, and recommendation an emoji marker, but markers, annotations, grouping, and ordering may vary as needed:
  
  ```
 -- 🟢 **A** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
