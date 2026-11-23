@@ -37,17 +37,18 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
 
   ---
   ```
-  - _Why:_ rounds keep the example's general shape of decisions before questions, but may annotate, group, or reorder where that conveys a quicker understanding. This flexibility does not change the final recap's ordering.
+  - _Why:_ rounds keep the example's general shape of decisions before questions, but may annotate, group, or reorder where that conveys a quicker understanding.
+  - _Why:_ "can look like" stays, and only the marker clause is firm, so the example reads as a shape to adapt rather than a template to copy; a stricter opener such as "Format every round like this" would make the shape rigid too.
   - _Why:_ a model read "can look like" and "may vary" as making the emoji optional and omitted them from the first round, so every item must carry a marker. Which marker may vary, so a revised decision can show 🔁 alone rather than beside 🟢.
   - _Why:_ the green 🟢 marks a settled decision apart from the red ❓ of an open question at a glance, and reads as "going ahead" rather than as approval the user has not yet given.
   - _Why:_ inside a bullet, long decisions wrap aligned with their text rather than under the marker.
 - Replace the opening "Each round the user answers reshapes the tree" with "Each round of user answers and automatic decisions reshapes the tree", and right after its first sentence add: when the user overturns a decision, revisit the decisions that depended on it, keep their labels, and say which changed.
   - _Why:_ automatic decisions settle prerequisites just as answers do, so they also push the frontier outward.
   - _Why:_ revisiting dependants means later decisions never rest on a rejected one.
-- In the paragraph starting "The session is done", right before "Do not act on it", add: before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. Follow it with "This list may drop the rounds' markers and group related items, still leading with those decisions."
+- In the paragraph starting "The session is done", right before "Do not act on it", add: before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. Follow it with "This list may drop the rounds' emoji markers and group related items, still leading with those decisions."
   - _Why:_ review lands where it matters, and the record survives long threads.
   - _Why:_ the recap comes right before a confirmation question, so a model may format it as one more round; markers on every item would overwhelm it, and grouping related items, such as a decision with the question it answered, can read more clearly.
-  - _Why:_ "still leading with those decisions" names the ordering it keeps; "keeping that order" could be read as label order, which would forbid that grouping.
+  - _Why:_ the rounds' freedom to reorder does not extend to the recap's lead. "still leading with those decisions" names the ordering it keeps; "keeping that order" could be read as label order, which would forbid that grouping.
 
 ### Inherited behavior to preserve
 
@@ -106,7 +107,7 @@ Compared with [upstream commit `5863806dd4e1`](https://github.com/mattpocock/ski
 +Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now.
  
 -The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
-+The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. This list may drop the rounds' markers and group related items, still leading with those decisions. Do not act on it until the user confirms you have reached a shared understanding.
++The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. This list may drop the rounds' emoji markers and group related items, still leading with those decisions. Do not act on it until the user confirms you have reached a shared understanding.
 ````
 
 #### agents/openai.yaml

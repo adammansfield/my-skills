@@ -41,6 +41,8 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
 - Keep every other part of `guide-me` identical.
 - When a round has no questions, keep resolving in the same turn through the inherited "continue through newly unblocked automatic decisions", stopping only for a genuine question or the final confirmation.
   - _Why:_ under Carry Me's stronger default, a round often has no questions.
+- Under the inherited permission to vary markers, change a marker only to add meaning, such as a revised decision, and keep consequential automatic decisions marked apart from ordinary ones.
+  - _Why:_ swapping 🤖 for 🟢 would hide the weighty choices 🤖 exists to surface.
 - Finish only when the frontier is empty and the user confirms the shared understanding. Automatic decisions do not authorize implementation.
   - _Why:_ with fewer questions, the final summary is the user's main checkpoint.
 
