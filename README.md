@@ -4,6 +4,7 @@
 - **Guide With Docs** (`guide-with-docs`): Guide Me with glossary and design decision documentation. Requires Matt Pocock's separately installed [`domain-modeling`](https://github.com/mattpocock/skills) skill.
 - **Carry Me** (`carry-me`): an agent-led design interview that accepts its own recommendations for nearly every decision and asks only when it cannot infer a goal and a wrong guess would be costly.
 - **Carry With Docs** (`carry-with-docs`): Carry Me with glossary and design decision documentation. Requires Matt Pocock's separately installed [`domain-modeling`](https://github.com/mattpocock/skills) skill.
+- **Settle Thread** (`settle-thread`): an end-of-thread check that ties off or lists the thread's loose ends and settles the T3 Code thread once none are left.
 
 ## Install
 
