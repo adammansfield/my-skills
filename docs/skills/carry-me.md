@@ -21,11 +21,23 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ Guide Me asks whenever missing information could materially change a consequential decision; Carry Me leans toward deciding.
   - _Why:_ it keeps Guide Me's definition of consequential decisions, which scopes both the stronger default and the second opinion, but drops "Consider downstream effects…", which would widen the ask rule.
 - Add this paragraph right after the round paragraph, which starts "Work the tree in **rounds**":
-  > Get a blind **second opinion** before building on or presenting the consequential automatic decisions you just made. Give them in one batch to a sub-agent with a fresh context window, along with the options you weighed, the user's known goals, and the settled decisions they build on, but not your choices; it may propose a better option. Keep the decisions where it picks your answer, and turn the rest into questions that show both answers and recommend the stronger one.
+  > Get a blind **second opinion** before building on or presenting the consequential automatic decisions you just made. Give them in one batch to a read-only sub-agent with a fresh context window, along with the options you weighed, the user's known goals, and the settled decisions they build on, but not your choices; it may propose a better option. Keep the decisions where it picks your answer, and turn the rest into questions that show both answers and recommend the stronger one.
   - _Why:_ it restores some of the review the stronger default removes without asking the user about every consequential decision.
   - _Why:_ it is blind so the sub-agent's answer is not anchored on Carry Me's.
   - _Why:_ because it runs before anything builds on a decision, nothing rests on a disputed one, and a disputed decision appears only as a numbered question, never with a letter label.
   - _Why:_ sharing the options keeps it to one cheap sub-agent call per batch rather than a second exploration. Carry Me's framing may still steer the sub-agent; the invitation to propose another option catches some missed alternatives.
+  - _Why:_ "read-only" keeps a sub-agent that shares the checkout, such as a T3 Code delegate, from editing files while it reviews.
+- Add this paragraph right after the second opinion paragraph:
+  > Get the second opinion from a different model family than yours when one is available, such as GPT for a Claude agent: use the account, model and effort the user's instructions name, or else that provider's default model at high reasoning effort. Fall back to your own sub-agent tool when none is available, or when that sub-agent fails or ends without an answer. Name the model that gave each round's second opinion and, when it is from your own family, why you fell back.
+  - _Why:_ a model from another family shares fewer of Carry Me's blind spots than a copy of itself, so its agreement means more. The idea follows the [council](https://github.com/t3dotgg/tstack/blob/main/skills/council/SKILL.md) skill in tstack, which gets reviews from several providers.
+  - _Why:_ "model family" rather than "provider", because T3 Code lists each account as its own provider, and another account with the same models adds no independence.
+  - _Why:_ one other model family, not one per available family, keeps the one-call budget.
+  - _Why:_ the provider's default model keeps the choice portable and avoids judging which model is newest; high effort suits reviewing consequential decisions.
+  - _Why:_ naming the account lets user rules about which accounts to use pick among several eligible instances, so the skill needs no preference order.
+  - _Why:_ unlike council, which reports a missing provider rather than substitutes, Carry Me falls back to its own sub-agent so the interview keeps moving.
+  - _Why:_ it names no host tools: a host that runs other model families, such as T3 Code with `orchestrator_capabilities` and `delegate_task`, already says how, so naming them here would cache the host's instructions.
+  - _Why:_ "ends without an answer" rather than "times out", because T3 Code's `delegate_task` stops waiting after 45 seconds while a sub-agent at high effort keeps running; only a sub-agent that finishes or fails without an answer triggers the fallback.
+  - _Why:_ naming the model every round makes a skipped cross-family review visible, whether none was available, the agent never looked, or the call failed; silence would look the same as success. One phrase per round is the cost.
 - In the example, mark each consequential automatic decision, which the blind second opinion agreed with, with 🤖 and every other automatic decision with 🟢, inside the bullet. List a 🤖 bullet first, and name both emoji only in the example. Its decision bullets become:
   ```
   - 🤖 **A** - **<consequential decision title>.** <summary of the automatic decision the second opinion also chose, its reasons and any meaningful tradeoffs>.
@@ -55,7 +67,7 @@ Compared with the working-tree [`guide-me`](../../skills/guide-me/SKILL.md) file
 ````diff
 --- upstream/skills/guide-me/SKILL.md
 +++ skills/carry-me/SKILL.md
-@@ -1,20 +1,22 @@
+@@ -1,20 +1,24 @@
  ---
 -name: guide-me
 -description: Use when the user requests "guide me", not "guide me through" a task.
@@ -72,7 +84,9 @@ Compared with the working-tree [`guide-me`](../../skills/guide-me/SKILL.md) file
  
  Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Resolve automatic decisions, recompute the frontier, and continue through newly unblocked automatic decisions. Ask the whole remaining frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
  
-+Get a blind **second opinion** before building on or presenting the consequential automatic decisions you just made. Give them in one batch to a sub-agent with a fresh context window, along with the options you weighed, the user's known goals, and the settled decisions they build on, but not your choices; it may propose a better option. Keep the decisions where it picks your answer, and turn the rest into questions that show both answers and recommend the stronger one.
++Get a blind **second opinion** before building on or presenting the consequential automatic decisions you just made. Give them in one batch to a read-only sub-agent with a fresh context window, along with the options you weighed, the user's known goals, and the settled decisions they build on, but not your choices; it may propose a better option. Keep the decisions where it picks your answer, and turn the rest into questions that show both answers and recommend the stronger one.
++
++Get the second opinion from a different model family than yours when one is available, such as GPT for a Claude agent: use the account, model and effort the user's instructions name, or else that provider's default model at high reasoning effort. Fall back to your own sub-agent tool when none is available, or when that sub-agent fails or ends without an answer. Name the model that gave each round's second opinion and, when it is from your own family, why you fell back.
 +
  A round can look like this; give each decision, question, and recommendation an emoji marker, but markers, annotations, grouping, and ordering may vary as needed:
  
