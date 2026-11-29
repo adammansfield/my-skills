@@ -27,7 +27,7 @@ class Trees(unittest.TestCase):
 
     def write(self, path, text):
         (self.root / path).parent.mkdir(parents=True, exist_ok=True)
-        (self.root / path).write_text(text)
+        (self.root / path).write_bytes(text.encode())
 
     def test_index_reads_staged_content_and_working_reads_files(self):
         self.write("skills/example/SKILL.md", "unstaged\n")
