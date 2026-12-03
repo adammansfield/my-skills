@@ -13,7 +13,7 @@ Work the tree in **rounds**. The **frontier** is every decision whose prerequisi
 
 Get a blind **second opinion** before building on or presenting the consequential automatic decisions you just made. Give them in one batch to a read-only sub-agent with a fresh context window, along with the options you weighed, the user's known goals, and the settled decisions they build on, but not your choices; it may propose a better option. Keep the decisions where it picks your answer, and turn the rest into questions that show both answers and recommend the stronger one.
 
-Get the second opinion from a different model family than yours when one is available, such as GPT for a Claude agent: use the account, model and effort the user's instructions name, or else that provider's default model at high reasoning effort. Fall back to your own sub-agent tool when none is available, or when that sub-agent fails or ends without an answer. Name the model that gave each round's second opinion and, when it is from your own family, why you fell back.
+Get the second opinion from a different model family than yours when one is available, such as GPT for a Claude agent: use the account, model and effort the user's instructions name, or else the most capable model available from that family at high reasoning effort. Fall back to your own sub-agent tool when none is available, or when that sub-agent fails or ends without an answer. Name the model that gave each round's second opinion and, when it is from your own family, why you fell back.
 
 A round can look like this; give each decision, question, and recommendation an emoji marker, but markers, annotations, grouping, and ordering may vary as needed:
 
