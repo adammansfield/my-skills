@@ -1,5 +1,5 @@
 ---
-name: sync-upstream
+name: sync-upstreams
 description: Use when the user wants to check or sync this repository's adapted skills with their external upstreams, or a session-entry freshness check is due.
 metadata:
   internal: true

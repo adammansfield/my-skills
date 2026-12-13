@@ -1,0 +1,24 @@
+# Upstream candidates
+
+These four suites complement one another through their different emphases on engineering process, correctness, design and autonomous delivery.
+
+| Skill suite | Author | Primary focus |
+| --- | --- | --- |
+| [Agent Skills](https://github.com/addyosmani/agent-skills) | Addy Osmani | Engineering discipline, development lifecycle and quality gates |
+| [pstack](https://github.com/cursor/plugins/tree/main/pstack) | Lauren Tan | Rigorous implementation and independent verification |
+| [Matt Pocock Skills](https://github.com/mattpocock/skills) | Matt Pocock | Requirements discovery, TDD and software architecture |
+| [tstack](https://github.com/t3dotgg/tstack) | Theo Browne | Autonomous delivery, multi-model consensus, PR review and CI automation |
+
+## Distinguishing philosophies
+
+- **Addy Osmani** — Follow established software engineering best practices.
+- **Lauren Tan** — Independently verify that the implementation is correct.
+- **Matt Pocock** — Ask better questions, establish requirements and build maintainable software.
+- **Theo Browne** — Maximize agent autonomy and use multiple models to review, validate and ship changes.
+
+## How we use these suites
+
+- **Matt Pocock Skills** is the upstream for [Guide Me](../../../../docs/skills/guide-me.md#sources) (`grilling`) and [Guide With Docs](../../../../docs/skills/guide-with-docs.md#sources) (`grill-with-docs`).
+- The `council` skill in **tstack** inspired [Carry Me](../../../../docs/skills/carry-me.md#desired-differences) to seek a second opinion from a different model family.
+
+This list is maintained by hand. Adding a suite here has no effect on synchronization. Each adapted skill's intent doc identifies its upstream.

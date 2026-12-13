@@ -43,7 +43,7 @@ After editing, regenerate the affected skill's `### Diff` section. For an extern
 python3 tools/upstream_snapshots.py --upstream URL --upstream-dir PATH --ref BASELINE_SHA --skill NAME --write
 ```
 
-Keep the baseline unchanged for local edits; follow `sync-upstream` when adopting upstream changes.
+Keep the baseline unchanged for local edits; follow `sync-upstreams` when adopting upstream changes.
 
 For an in-repo upstream, regenerate against the working tree:
 
@@ -55,6 +55,6 @@ Editing a skill that others adapt in-repo makes their snapshots stale. In the sa
 
 ## Syncing with upstream
 
-At the start of a fresh session working in this repository, run `python3 tools/upstream_snapshots.py --status`. For each external upstream whose check is due (no successful check or at least 30 days old), follow `sync-upstream` in check mode, report relevant changes, and continue the requested work. In-repo upstreams are never due; the pre-commit check keeps them current. If `--status` fails, report its error and continue the requested work without checking upstream. This is best-effort agent behavior: if upstream is unavailable, continue without retrying during the session. Explicit check or sync requests always bypass the freshness interval.
+At the start of a fresh session working in this repository, run `python3 tools/upstream_snapshots.py --status`. For each external upstream whose check is due (no successful check or at least 30 days old), follow `sync-upstreams` in check mode, report relevant changes, and continue the requested work. In-repo upstreams are never due; the pre-commit check keeps them current. If `--status` fails, report its error and continue the requested work without checking upstream. This is best-effort agent behavior: if upstream is unavailable, continue without retrying during the session. Explicit check or sync requests always bypass the freshness interval.
 
-When syncing upstream, read the intent doc of every adapted skill (each `docs/skills/*.md` with `## Upstream`; `--status` lists them under `skills`) for source mappings, desired differences, and inherited behavior to preserve. Use the repository's [sync-upstream skill](.agents/skills/sync-upstream/SKILL.md) for the procedure. Keep any helper scripts in cross-platform Python using only the standard library.
+When syncing upstream, read the intent doc of every adapted skill (each `docs/skills/*.md` with `## Upstream`; `--status` lists them under `skills`) for source mappings, desired differences, and inherited behavior to preserve. Use the repository's [sync-upstreams skill](.agents/skills/sync-upstreams/SKILL.md) for the procedure. Keep any helper scripts in cross-platform Python using only the standard library.

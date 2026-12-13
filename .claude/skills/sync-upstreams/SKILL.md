@@ -1,8 +1,8 @@
 ---
-name: sync-upstream
+name: sync-upstreams
 description: Use when the user wants to check or sync this repository's adapted skills with their external upstreams, or a session-entry freshness check is due.
 metadata:
   internal: true
 ---
 
-Read and follow `.agents/skills/sync-upstream/SKILL.md` from this repository's root.
+Read and follow `.agents/skills/sync-upstreams/SKILL.md` from this repository's root.

@@ -12,6 +12,9 @@ _Avoid_: skill doc, design doc
 Where an adapted skill comes from: an external GitHub repository, compared at a baseline commit, or an in-repo skill, compared with its current files.
 _Avoid_: origin, parent skill
 
+**Upstream candidate**:
+A skill suite worth exploring for adaptations or inspiration. A suite can already be an upstream for one skill while remaining a candidate for others.
+
 **Adapted skill**:
 A skill derived from an upstream skill, identified by its intent doc's `## Upstream` section.
 _Avoid_: upstream-backed skill, forked skill
