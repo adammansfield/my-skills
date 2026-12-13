@@ -38,10 +38,9 @@ branch, or the base the user names, through the working tree, untracked files
 included. Confirm the base resolves and the diff is not empty before starting
 any delegate. Give every delegate the same diff command, the change's intent,
 what is out of scope, and the results of the checks you ran.
-Ask each code-review delegate for a verdict, APPROVE or CHANGES, a score out
-of 10, and findings labelled blocker (the intended case is wrong), should (a
-real bug callers will hit) or nit (everything else), each with its file and
-line.
+Ask each code-review delegate for a score out of 10 and findings labelled
+blocker (the intended case is wrong), should (a real bug callers will hit) or
+nit (everything else), each with an id, file and line.
 Tell code-review delegates not to deduct points for missing permanent tests on
 narrow fixes, UI polish, or exotic edges when the author provides verification
 proof, and to flag low-value or redundant new tests in the diff.
@@ -69,10 +68,13 @@ If there is no PR, put the same results in the final reply only.
 
 If you agree with their recommendations, make the changes and request a fresh
 review after. Continue this process until all delegates are satisfied with the
-outcome, for at most three rounds. A code-review delegate is satisfied when it
-approves with no blocker or should finding open; its score does not decide.
-When the rounds run out, show each open disagreement with both sides in two or
-three lines, and let the user decide.
+outcome, for at most three rounds unless the user's instructions set another
+limit. A code-review delegate is satisfied when none of its blocker or should
+findings is still open; its score does not decide. Fixes to nits, comments or
+docs need no fresh review. Ask later rounds to review only the changes since
+the previous round and the findings still open, marking each earlier finding
+resolved or still open by its id. When the rounds run out, show each open
+disagreement with both sides in two or three lines, and let the user decide.
 
 Do not let repeated reviews result in scope creep. It is your job to fight to
 keep scope limited. Never add tests or extract helpers solely to satisfy

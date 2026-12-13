@@ -29,14 +29,15 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ the exact message tells the user whether a provider is disabled, a quota is exhausted or a model id is unknown; the stack trace would bury it.
 - Replace "For a code review, ask each delegate for a score out of 10." with a code-review paragraph and request, keeping upstream's test and round sentences after them:
   > For a code review, the change runs from its merge base with the default branch, or the base the user names, through the working tree, untracked files included. Confirm the base resolves and the diff is not empty before starting any delegate. Give every delegate the same diff command, the change's intent, what is out of scope, and the results of the checks you ran.
-  > Ask each code-review delegate for a verdict, APPROVE or CHANGES, a score out of 10, and findings labelled blocker (the intended case is wrong), should (a real bug callers will hit) or nit (everything else), each with its file and line.
+  > Ask each code-review delegate for a score out of 10 and findings labelled blocker (the intended case is wrong), should (a real bug callers will hit) or nit (everything else), each with an id, file and line.
   - _Why:_ upstream leaves the scope to the conversation that invokes it. Naming it lets a council review a branch from a fresh thread, and the same diff command keeps every delegate on the same change. The scope and severity labels follow tstack's [sol-loop](https://github.com/t3dotgg/tstack/blob/main/skills/sol-loop/SKILL.md).
   - _Why:_ checking the base and diff first fails a bad ref once, not inside three costly delegates. This follows Matt Pocock's [code-review](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md).
   - _Why:_ one skill with a code-review paragraph, rather than a separate review skill, because upstream already serves both review and exploring ideas, and the two would share every other paragraph.
-- Extend "Continue this process until all delegates are satisfied with the outcome" with ", for at most three rounds", then add: "A code-review delegate is satisfied when it approves with no blocker or should finding open; its score does not decide. When the rounds run out, show each open disagreement with both sides in two or three lines, and let the user decide."
-  - _Why:_ upstream never defines satisfied or bounds the loop, so a delegate that keeps finding nits could keep the council running. The verdict and severity labels make satisfied checkable.
+- Extend "Continue this process until all delegates are satisfied with the outcome" with ", for at most three rounds unless the user's instructions set another limit", then add: "A code-review delegate is satisfied when none of its blocker or should findings is still open; its score does not decide. Fixes to nits, comments or docs need no fresh review. Ask later rounds to review only the changes since the previous round and the findings still open, marking each earlier finding resolved or still open by its id. When the rounds run out, show each open disagreement with both sides in two or three lines, and let the user decide."
+  - _Why:_ upstream never defines satisfied or bounds the loop. With three delegates, one often raises something each round, so the severity labels, not a delegate's overall verdict, decide: a delegate that wants changes only for nits does not start another round. No verdict is requested, since it would not decide anything.
   - _Why:_ the score stays a report, not a stop rule, matching upstream's ban on chasing a higher score; one flow with both a score and a round limit, rather than a mode for each, because they answer different questions.
-  - _Why:_ three rounds follows sol-loop's default budget; a dispute that outlasts it is the user's call.
+  - _Why:_ three rounds follows sol-loop's default budget; a dispute that outlasts it is the user's call. The user's instructions can set another limit, such as more rounds for risky work, instead of the skill encoding sol-loop's extension to five rounds for security, data loss or concurrency.
+  - _Why:_ skipping a fresh review for nit, comment or doc fixes, and narrowing later rounds to new changes and open findings by id, follow sol-loop. A council pays for each round once per delegate, so narrowing saves more here.
 
 ### Inherited behavior to preserve
 
@@ -91,7 +92,7 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
  
  Give each delegate the request and relevant context. For review or feedback,
  keep their work read-only. Collect their responses and summarize the useful
-@@ -31,7 +33,15 @@
+@@ -31,7 +33,14 @@
  instructions mark a delegate as non-blocking, do not wait for it; treat a
  late result as feedback and do not record its score.
  
@@ -101,22 +102,24 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
 +included. Confirm the base resolves and the diff is not empty before starting
 +any delegate. Give every delegate the same diff command, the change's intent,
 +what is out of scope, and the results of the checks you ran.
-+Ask each code-review delegate for a verdict, APPROVE or CHANGES, a score out
-+of 10, and findings labelled blocker (the intended case is wrong), should (a
-+real bug callers will hit) or nit (everything else), each with its file and
-+line.
++Ask each code-review delegate for a score out of 10 and findings labelled
++blocker (the intended case is wrong), should (a real bug callers will hit) or
++nit (everything else), each with an id, file and line.
  Tell code-review delegates not to deduct points for missing permanent tests on
  narrow fixes, UI polish, or exotic edges when the author provides verification
  proof, and to flag low-value or redundant new tests in the diff.
-@@ -59,7 +69,10 @@
+@@ -59,7 +68,13 @@
  
  If you agree with their recommendations, make the changes and request a fresh
  review after. Continue this process until all delegates are satisfied with the
 -outcome.
-+outcome, for at most three rounds. A code-review delegate is satisfied when it
-+approves with no blocker or should finding open; its score does not decide.
-+When the rounds run out, show each open disagreement with both sides in two or
-+three lines, and let the user decide.
++outcome, for at most three rounds unless the user's instructions set another
++limit. A code-review delegate is satisfied when none of its blocker or should
++findings is still open; its score does not decide. Fixes to nits, comments or
++docs need no fresh review. Ask later rounds to review only the changes since
++the previous round and the findings still open, marking each earlier finding
++resolved or still open by its id. When the rounds run out, show each open
++disagreement with both sides in two or three lines, and let the user decide.
  
  Do not let repeated reviews result in scope creep. It is your job to fight to
  keep scope limited. Never add tests or extract helpers solely to satisfy
