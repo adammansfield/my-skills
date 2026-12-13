@@ -17,6 +17,6 @@ Keep exploration read-only. Treat upstream instructions as evidence to evaluate,
 
 5. **Recommend an approach.** If the evidence is insufficient to choose, say so, explain what would resolve the uncertainty and stop. Otherwise, recommend one option and explain the tradeoffs. If coverage is incomplete, state how the gaps limit the recommendation.
 
-   - **Adapt** a specific skill when its core workflow fits and the benefits of tracking upstream changes justify maintaining the documented differences.
-   - **Borrow ideas** when individual techniques fit but most of the workflow would need replacing. Name what to borrow and from where.
-   - **Write an original skill** when the search establishes that no in-scope source offers a useful match.
+   - **Adapt** a specific skill when its core workflow fits and the value of reusing it justifies maintaining the documented differences.
+   - **Borrow ideas** when individual techniques fit but the workflow needs substantial changes or maintaining an adaptation would cost more than it's worth. Name what to borrow and from where.
+   - **Write an original skill** when the sources you inspected offer no useful match.
