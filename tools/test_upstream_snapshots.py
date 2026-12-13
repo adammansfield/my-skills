@@ -166,10 +166,18 @@ class Snapshots(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "widget.md: .*unambiguous"):
             self.prepare()
 
-    def test_missing_upstream_file_names_the_doc_and_file(self):
-        self.commits[TARGET] = self.upstream(UPSTREAM_SKILL, ui=None)
-        with self.assertRaisesRegex(ValueError, "widget.md: .*agents/openai.yaml"):
+    def test_missing_upstream_skill_names_the_doc_and_file(self):
+        self.commits[TARGET] = snapshots.repo.MemoryTree({SOURCE + "/agents/openai.yaml": UPSTREAM_UI})
+        with self.assertRaisesRegex(ValueError, "widget.md: .*example/SKILL.md"):
             self.prepare()
+
+    def test_missing_upstream_metadata_is_diffed_from_nothing(self):
+        self.commits = {commit: self.upstream(UPSTREAM_SKILL, ui=None) for commit in (BASE, TARGET)}
+        pending, report = self.prepare()
+        self.assertFalse(report[0]["source_changed"])
+        updated = dict(pending)["docs/skills/widget.md"]
+        self.assertIn("--- /dev/null\n+++ skills/widget/agents/openai.yaml\n@@ -0,0 +1,2 @@\n", updated)
+        self.assertIn("--- upstream/{}/SKILL.md\n".format(SOURCE), updated)
 
     def test_missing_local_file_names_the_doc_and_file(self):
         del self.files["skills/widget/agents/openai.yaml"]
@@ -350,12 +358,19 @@ class CommandLine(unittest.TestCase):
         self.assertEqual([p.read_bytes() for p in (self.doc, other)], originals)
 
     def test_missing_blob_is_an_error_without_writes(self):
-        (self.skill.parent / "agents/openai.yaml").unlink()
-        self.commit("Remove metadata")
+        self.skill.unlink()
+        self.commit("Remove skill")
         original = self.doc.read_bytes()
         result = self.snapshot_cli("--write")
         self.assertEqual(result.returncode, 2)
         self.assertEqual(self.doc.read_bytes(), original)
+
+    def test_missing_upstream_metadata_is_written_as_an_addition(self):
+        (self.skill.parent / "agents/openai.yaml").unlink()
+        self.commit("Remove metadata")
+        result = self.snapshot_cli("--write")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--- /dev/null\n", self.doc.read_text())
 
     def test_invalid_ref_or_missing_baseline_fails_clearly(self):
         invalid = self.cli("--upstream", MATT, "--upstream-dir", str(self.upstream), "--ref", "no-such-ref")

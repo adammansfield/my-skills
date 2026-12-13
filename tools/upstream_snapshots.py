@@ -48,21 +48,31 @@ def _select(adapted, names, repo_url):
     return selected
 
 
+OPTIONAL = {"agents/openai.yaml"}  # Upstream files a skill may lack: many suites ship no UI metadata.
+
+
 def patch(before, after, source, local):
-    lines = difflib.unified_diff(before.replace("\r\n", "\n").splitlines(keepends=True),
+    """Return the unified diff from upstream `source` to `local`; a None `before` means the source lacks the file."""
+    lines = difflib.unified_diff(("" if before is None else before).replace("\r\n", "\n").splitlines(keepends=True),
                                  after.replace("\r\n", "\n").splitlines(keepends=True),
-                                 fromfile="upstream/" + source, tofile=local)
+                                 fromfile="/dev/null" if before is None else "upstream/" + source, tofile=local)
     return "".join(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n" for line in lines)
 
 
 def _sources(tree, item, role):
-    """Return the texts of the item's upstream FILES in `tree`, where `role` names that tree in errors."""
+    """Return the texts of the item's upstream FILES in `tree`, where `role` names that tree in errors.
+
+    An OPTIONAL file the tree lacks is None; any other missing file is an error.
+    """
     texts = []
     for filename in catalog.FILES:
         path = item.upstream.source + "/" + filename
         try:
             texts.append(tree.read(path))
         except (OSError, ValueError) as error:
+            if filename in OPTIONAL and path not in tree.paths():
+                texts.append(None)
+                continue
             raise ValueError("missing {} file {}".format(role, path)) from error
     return texts
 
