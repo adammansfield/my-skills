@@ -11,7 +11,7 @@ fixes until reviews return. If the user wants to discard the implementation
 and explore new ideas, skip fixes to code being replaced.
 
 Bring in up to three delegates to help with the user's request, usually for
-review or feedback. Use one strong model from each of up to three different
+review or feedback. Seat one strong model from each of up to three different
 model families, such as Claude, GPT and Gemini. If the user's instructions
 name council members, use those, with the account, model and effort they name.
 Otherwise pick the most capable model available from each family at high
@@ -33,20 +33,53 @@ files while a delegate still reviews the same checkout. If the user's
 instructions mark a delegate as non-blocking, do not wait for it; treat a
 late result as feedback and do not record it in the table.
 
-For a code review, the change runs from its merge base with the default
-branch, or the base the user names, through the working tree, untracked files
+For a code review, the change spans its merge base with the default branch,
+or the base the user names, through the working tree, untracked files
 included. Confirm the base resolves and the diff is not empty before starting
-any delegate. Give every delegate the same diff command, the change's intent,
-what is out of scope, and the results of the checks you ran.
-Ask each code-review delegate for findings labelled must (the intended case is
-wrong), should (a real bug callers will hit) or could (everything else), each
-with an id, file and line, and a score from -1 to 1 in steps of 0.25 for the
-change's net effect on overall code health: 1 greatly improves it, 0.5 improves
-it, 0 leaves it no better or worse, -0.5 harms it, -1 greatly harms it.
-Tell code-review delegates not to raise findings or lower the score for
-missing permanent tests on narrow fixes, UI polish, or exotic edges when the
-author provides verification proof, and to flag low-value or redundant new
-tests in the diff.
+any delegate.
+
+Give every delegate the same brief, with each field filled in:
+
+```text
+Request: <what the user asked for>
+Subject: <for code: the diff command and `git status --short` output;
+otherwise: the plan, the proposal, or the options being compared>
+Intent: <what the change or proposal is for>
+Out of scope: <what not to review>
+Checks run: <the checks you ran and their results, or none>
+
+Keep your work read-only.
+
+Label each finding:
+- must: the proposal fails its goal (for code: the intended case is wrong)
+- should: a real problem people will hit (for code: a real bug callers will hit)
+- could: everything else
+
+Score the net effect of adopting the proposal on its goal (for code: on overall
+code health) from -1 to 1 in steps of 0.25: 1 greatly improves it, 0.5
+improves it, 0 leaves it no better or worse, -0.5 harms it, -1 greatly harms
+it. If several options are compared and none is chosen yet, or there is no
+proposal, write `SCORE: no score` and label each suggestion could.
+
+For code, do not raise findings or lower the score for missing permanent tests
+on narrow fixes, UI polish, or exotic edges when the author provides
+verification proof, and flag low-value or redundant new tests in the diff.
+
+Reply in this format:
+SCORE: <signed score, or no score>
+<id> <must|should|could> <location> - <claim> - <suggested fix>
+The location is file:line for code; otherwise the section or option.
+```
+
+For later rounds, add to the brief:
+
+```text
+Round <n>: review only the changes since round <n-1> and the findings still
+open. Mark each earlier finding resolved or still open by its id. Findings
+against the dropped options <options, or none> are resolved. Disputed
+findings, with the author's evidence: <ids and evidence, or none>.
+```
+
 Count each full review pass as one round.
 A fresh review after fixes starts a new round.
 
@@ -57,6 +90,7 @@ Put this section before the model and harness line at the end:
 ## Council review
 
 Rounds: 2
+Reviewed: the diff from `main`
 
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
@@ -65,8 +99,8 @@ Rounds: 2
 | Gemini Pro | 0 must, 2 should, 0 could (+0.5) | 0 must, 0 should, 1 could (+0.75) |
 ```
 
-In each cell, count the findings the delegate had open in that round by label,
-then give its score with its sign.
+Name what was reviewed. In each cell, count the findings the delegate reported
+in that round by label, before your fixes, then give its score with its sign.
 
 If a delegate gives no score, write `no score`. Do not invent one.
 If the PR is open, edit the description. Do not post a comment for this.
@@ -75,12 +109,13 @@ If there is no PR, put the same results in the final reply only.
 If you agree with their recommendations, make the changes and request a fresh
 review after. Continue this process until all delegates are satisfied with the
 outcome, for at most three rounds unless the user's instructions set another
-limit. A code-review delegate is satisfied when none of its must or should
-findings is still open; its score does not decide. Fixes to could findings,
-comments or docs need no fresh review. Ask later rounds to review only the changes since
-the previous round and the findings still open, marking each earlier finding
-resolved or still open by its id. When the rounds run out, show each open
-disagreement with both sides in two or three lines, and let the user decide.
+limit. A delegate is satisfied when none of its must or should findings is
+still open; its score does not decide. Fixes to could findings, comments or
+docs need no fresh review. If you disagree with a must or should finding, send
+it back in the next round with your evidence. When you drop an option, its
+findings close. When the rounds run out, list any fixes made after the last
+review as not re-reviewed, show each open disagreement with both sides in two
+or three lines, and let the user decide.
 
 Do not let repeated reviews result in scope creep. It is your job to fight to
 keep scope limited. Never add tests or extract helpers solely to satisfy

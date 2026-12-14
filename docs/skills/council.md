@@ -16,7 +16,8 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
 
 - Use the description quoted in `## Invocation`, the display name "Council", and the short description "Get review or feedback from models in up to three families". Upstream ships no `agents/openai.yaml`, so its Diff records the whole file as added.
   - _Why:_ the description follows this repository's implicit user-invoked pattern; upstream's "Trigger this if the user says 'council'." names the same phrase.
-- Replace "Bring in three delegates" with "Bring in up to three delegates", and replace upstream's provider and flagship sentences with: "Use one strong model from each of up to three different model families, such as Claude, GPT and Gemini. If the user's instructions name council members, use those, with the account, model and effort they name. Otherwise pick the most capable model available from each family at high reasoning effort."
+- Replace "Bring in three delegates" with "Bring in up to three delegates", and replace upstream's provider and flagship sentences with: "Seat one strong model from each of up to three different model families, such as Claude, GPT and Gemini. If the user's instructions name council members, use those, with the account, model and effort they name. Otherwise pick the most capable model available from each family at high reasoning effort."
+  - _Why:_ "Seat" rather than upstream's "Use", so an unreachable family reads as an empty seat in the next paragraph.
   - _Why:_ "model family" rather than "provider", because T3 Code lists each account as its own provider, and another account with the same models adds no independence. This follows [Carry Me](carry-me.md#desired-differences).
   - _Why:_ "most capable" rather than "latest flagship", because recency is a weak proxy for review quality, a newer small model can be the latest, and an agent may not know which models are newest.
   - _Why:_ naming no specific models keeps the skill from aging and ranking models on the host's behalf; the family names show what a different family means.
@@ -27,31 +28,48 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ "a family has no reachable model" rather than "cannot reach three providers", so a council the user names with two members, such as Codex and Claude, runs without a report every time.
   - _Why:_ the empty seat keeps upstream's refusal to substitute: a second model from a seated family adds little independence and would make the council look more cross-family than it is. Unlike Carry Me, which falls back to its own sub-agent without reporting it as a gap, the council reports each missing family so a short council is visible.
   - _Why:_ the exact message tells the user whether a provider is disabled, a quota is exhausted or a model id is unknown; the stack trace would bury it.
-- Replace "For a code review, ask each delegate for a score out of 10." with a code-review paragraph and request, keeping upstream's test and round sentences after them:
-  > For a code review, the change runs from its merge base with the default branch, or the base the user names, through the working tree, untracked files included. Confirm the base resolves and the diff is not empty before starting any delegate. Give every delegate the same diff command, the change's intent, what is out of scope, and the results of the checks you ran.
-  > Ask each code-review delegate for findings labelled must (the intended case is wrong), should (a real bug callers will hit) or could (everything else), each with an id, file and line, and a score from -1 to 1 in steps of 0.25 for the change's net effect on overall code health: 1 greatly improves it, 0.5 improves it, 0 leaves it no better or worse, -0.5 harms it, -1 greatly harms it.
-  - _Why:_ upstream leaves the scope to the conversation that invokes it. Naming it lets a council review a branch from a fresh thread, and the same diff command keeps every delegate on the same change. The scope and the three severity tiers follow tstack's [sol-loop](https://github.com/t3dotgg/tstack/blob/main/skills/sol-loop/SKILL.md).
+- Replace "For a code review, ask each delegate for a score out of 10." and upstream's test-guidance sentence with a code-review scope paragraph, a brief for every delegate, and a later-round add-on, keeping upstream's two round-counting sentences after them:
+  > For a code review, the change spans its merge base with the default branch, or the base the user names, through the working tree, untracked files included. Confirm the base resolves and the diff is not empty before starting any delegate.
+
+  The brief, in a `text` fence after "Give every delegate the same brief, with each field filled in:", has these parts:
+  - Fields: Request; Subject ("for code: the diff command and `git status --short` output; otherwise: the plan, the proposal, or the options being compared"); Intent; Out of scope; Checks run.
+  - "Keep your work read-only."
+  - The labels: "must: the proposal fails its goal (for code: the intended case is wrong)", "should: a real problem people will hit (for code: a real bug callers will hit)", "could: everything else".
+  - The score: "the net effect of adopting the proposal on its goal (for code: on overall code health) from -1 to 1 in steps of 0.25: 1 greatly improves it, 0.5 improves it, 0 leaves it no better or worse, -0.5 harms it, -1 greatly harms it." Then: "If several options are compared and none is chosen yet, or there is no proposal, write `SCORE: no score` and label each suggestion could."
+  - Upstream's test guidance, prefixed "For code," with "deduct points" replaced by "raise findings or lower the score".
+  - The reply format: a `SCORE: <signed score, or no score>` line, then one line per finding, `<id> <must|should|could> <location> - <claim> - <suggested fix>`, where the location is file:line for code and otherwise the section or option.
+
+  The later-round add-on, also in a `text` fence after "For later rounds, add to the brief:", asks for only the changes since the previous round and the findings still open, has each earlier finding marked resolved or still open by its id, resolves findings against the dropped options it names, and lists disputed findings with the author's evidence.
+  - _Why:_ upstream leaves the scope to the conversation that invokes it. Naming it lets a council review a branch from a fresh thread, and one brief keeps every delegate on the same subject. The scope and the three severity tiers follow tstack's [sol-loop](https://github.com/t3dotgg/tstack/blob/main/skills/sol-loop/SKILL.md).
+  - _Why:_ checking the base and diff first fails a bad ref once, not inside three costly delegates. This follows Matt Pocock's [code-review](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md). The check stays outside the brief because only the author runs it.
+  - _Why:_ one brief for every council, not only code review, because upstream serves review and exploring ideas alike, and a single brief and reply format give every council the same stop rule and table. Writing the brief out, rather than listing what to give delegates, keeps each round's request identical across model families.
   - _Why:_ must, should and could rather than sol-loop's blocker, should and nit: three modal verbs read as one scale that models know from MoSCoW and RFC 2119, where should means fix unless there is a good reason not to, as this loop treats it. "Could" covers rare paths and small costs, which "nit" undersells as style.
-  - _Why:_ a score from -1 to 1 rather than out of 10, because unanchored ten-point scores read like school grades: reviews bunch at 7 to 9 and anything under 6 reads as a failure. The sign gives zero a meaning, no net change in code health, which is the approval bar Addy Osmani's [code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/main/skills/code-review-and-quality/SKILL.md) borrows from Google. Steps of 0.25 give nine labelled points, as fine as delegates from different families grade consistently; steps of 0.1 would be a ten-point scale renamed.
-  - _Why:_ the score measures the change's net value, which the findings, a list of what is wrong, do not.
-  - _Why:_ checking the base and diff first fails a bad ref once, not inside three costly delegates. This follows Matt Pocock's [code-review](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md).
-  - _Why:_ one skill with a code-review paragraph, rather than a separate review skill, because upstream already serves both review and exploring ideas, and the two would share every other paragraph.
-- In the `## Council review` example, show each cell as the delegate's open findings by label, then its signed score, such as `0 must, 1 should, 3 could (+0.5)`, and add after the example: "In each cell, count the findings the delegate had open in that round by label, then give its score with its sign." Replace "do not record its score" with "do not record it in the table".
+  - _Why:_ general definitions with the code case in parentheses, rather than code-only ones, so a plan or design review uses the same labels. The code cases, file:line locations and the code-health score stay so a code reviewer cannot promote a maintainability preference to should and hold the loop open.
+  - _Why:_ a score from -1 to 1 rather than out of 10, because unanchored ten-point scores read like school grades: reviews bunch at 7 to 9 and anything under 6 reads as a failure. The sign gives zero a meaning, no net change, which for code is the approval bar Addy Osmani's [code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/main/skills/code-review-and-quality/SKILL.md) borrows from Google. Steps of 0.25 give nine labelled points, as fine as delegates from different families grade consistently; steps of 0.1 would be a ten-point scale renamed.
+  - _Why:_ the score measures the net value of what is being adopted, which the findings, a list of what is wrong, do not. With no chosen option there is nothing being adopted, and per-option scores would complicate the reply format and the table. Brainstormed suggestions labelled could end the loop after one round under the existing stop rule, so brainstorming needs no separate path.
+  - _Why:_ a fixed reply format lets the author count findings by label for the table and track ids across rounds.
+  - _Why:_ the test guidance moves into the brief because delegates, not the author, act on it.
+  - _Why:_ one skill rather than a separate review skill, because the two would share every other paragraph.
+- In the `## Council review` example, add a `Reviewed:` line after `Rounds:`, show each cell as the delegate's findings by label, then its signed score, such as `0 must, 1 should, 3 could (+0.5)`, and add after the example: "Name what was reviewed. In each cell, count the findings the delegate reported in that round by label, before your fixes, then give its score with its sign." Replace "do not record its score" with "do not record it in the table". Keep upstream's "If the work ends in a pull request" for every council.
   - _Why:_ the counts are what end the loop, so a PR reader sees why a delegate was or was not satisfied; the score follows as the delegate's overall view.
-- Replace "deduct points" in upstream's test guidance with "raise findings or lower the score", and "optional nits" in its scope-creep paragraph with "could findings".
-  - _Why:_ on this scale a missing test would surface as a finding, which can keep the loop running, not only as lost points; "could findings" names the optional tier by its label.
-- Extend "Continue this process until all delegates are satisfied with the outcome" with ", for at most three rounds unless the user's instructions set another limit", then add: "A code-review delegate is satisfied when none of its must or should findings is still open; its score does not decide. Fixes to could findings, comments or docs need no fresh review. Ask later rounds to review only the changes since the previous round and the findings still open, marking each earlier finding resolved or still open by its id. When the rounds run out, show each open disagreement with both sides in two or three lines, and let the user decide."
+  - _Why:_ counting what each delegate reported, before fixes, is unambiguous; counts after fixes would mix in the author's judgment.
+  - _Why:_ any council, including one on a design, can explain the decisions behind a PR, and the `Reviewed:` line says which it was.
+- Replace "optional nits" in upstream's scope-creep paragraph with "could findings".
+  - _Why:_ it names the optional tier by its label.
+- Extend "Continue this process until all delegates are satisfied with the outcome" with ", for at most three rounds unless the user's instructions set another limit", then add: "A delegate is satisfied when none of its must or should findings is still open; its score does not decide. Fixes to could findings, comments or docs need no fresh review. If you disagree with a must or should finding, send it back in the next round with your evidence. When you drop an option, its findings close. When the rounds run out, list any fixes made after the last review as not re-reviewed, show each open disagreement with both sides in two or three lines, and let the user decide."
   - _Why:_ upstream never defines satisfied or bounds the loop. With three delegates, one often raises something each round, so the severity labels, not a delegate's overall verdict, decide: a delegate that wants changes only for could findings does not start another round. No verdict is requested, since it would not decide anything.
   - _Why:_ the score stays a report, not a stop rule, matching upstream's ban on chasing a higher score; one flow with both a score and a round limit, rather than a mode for each, because they answer different questions.
   - _Why:_ three rounds follows sol-loop's default budget; a dispute that outlasts it is the user's call. The user's instructions can set another limit, such as more rounds for risky work, instead of the skill encoding sol-loop's extension to five rounds for security, data loss or concurrency.
   - _Why:_ skipping a fresh review for could, comment or doc fixes, and narrowing later rounds to new changes and open findings by id, follow sol-loop. A council pays for each round once per delegate, so narrowing saves more here.
+  - _Why:_ sending a disputed finding back with evidence lets a delegate withdraw it instead of holding the loop open; closing findings against a dropped option stops them from blocking an option no longer proposed.
+  - _Why:_ fixes made after the last review were never checked, so the user should know before relying on them.
 
 ### Inherited behavior to preserve
 
 - Fix known issues, address PR comments and run checks before the audit, except for code the user wants to discard.
 - Give delegates the request and context, keep review work read-only, and summarize useful findings, disagreements and next steps.
 - Act on each result as it arrives without editing a checkout a delegate still reviews, and treat a non-blocking delegate's late result as feedback.
-- Keep upstream's test guidance for code-review delegates, the round counting, and the `## Council review` table in an open PR's description, writing `no score` rather than inventing one.
+- Keep upstream's test guidance for code-review delegates, its "Do not…" wording, the round counting, and the `## Council review` table in an open PR's description, writing `no score` rather than inventing one.
 - Fight scope creep: never add tests or extract helpers solely for optional findings or a higher score.
 
 ### Diff
@@ -81,7 +99,7 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
 -those. Otherwise pick the latest flagship model from each provider, for
 -example Claude Opus, GPT Sol, and Gemini Pro.
 +Bring in up to three delegates to help with the user's request, usually for
-+review or feedback. Use one strong model from each of up to three different
++review or feedback. Seat one strong model from each of up to three different
 +model families, such as Claude, GPT and Gemini. If the user's instructions
 +name council members, use those, with the account, model and effort they name.
 +Otherwise pick the most capable model available from each family at high
@@ -99,7 +117,7 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
  
  Give each delegate the request and relevant context. For review or feedback,
  keep their work read-only. Collect their responses and summarize the useful
-@@ -29,12 +31,22 @@
+@@ -29,12 +31,55 @@
  at once and decide what to fix while the other delegates run. Do not edit
  files while a delegate still reviews the same checkout. If the user's
  instructions mark a delegate as non-blocking, do not wait for it; treat a
@@ -110,24 +128,61 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
 -Tell code-review delegates not to deduct points for missing permanent tests on
 -narrow fixes, UI polish, or exotic edges when the author provides verification
 -proof, and to flag low-value or redundant new tests in the diff.
-+For a code review, the change runs from its merge base with the default
-+branch, or the base the user names, through the working tree, untracked files
++For a code review, the change spans its merge base with the default branch,
++or the base the user names, through the working tree, untracked files
 +included. Confirm the base resolves and the diff is not empty before starting
-+any delegate. Give every delegate the same diff command, the change's intent,
-+what is out of scope, and the results of the checks you ran.
-+Ask each code-review delegate for findings labelled must (the intended case is
-+wrong), should (a real bug callers will hit) or could (everything else), each
-+with an id, file and line, and a score from -1 to 1 in steps of 0.25 for the
-+change's net effect on overall code health: 1 greatly improves it, 0.5 improves
-+it, 0 leaves it no better or worse, -0.5 harms it, -1 greatly harms it.
-+Tell code-review delegates not to raise findings or lower the score for
-+missing permanent tests on narrow fixes, UI polish, or exotic edges when the
-+author provides verification proof, and to flag low-value or redundant new
-+tests in the diff.
++any delegate.
++
++Give every delegate the same brief, with each field filled in:
++
++```text
++Request: <what the user asked for>
++Subject: <for code: the diff command and `git status --short` output;
++otherwise: the plan, the proposal, or the options being compared>
++Intent: <what the change or proposal is for>
++Out of scope: <what not to review>
++Checks run: <the checks you ran and their results, or none>
++
++Keep your work read-only.
++
++Label each finding:
++- must: the proposal fails its goal (for code: the intended case is wrong)
++- should: a real problem people will hit (for code: a real bug callers will hit)
++- could: everything else
++
++Score the net effect of adopting the proposal on its goal (for code: on overall
++code health) from -1 to 1 in steps of 0.25: 1 greatly improves it, 0.5
++improves it, 0 leaves it no better or worse, -0.5 harms it, -1 greatly harms
++it. If several options are compared and none is chosen yet, or there is no
++proposal, write `SCORE: no score` and label each suggestion could.
++
++For code, do not raise findings or lower the score for missing permanent tests
++on narrow fixes, UI polish, or exotic edges when the author provides
++verification proof, and flag low-value or redundant new tests in the diff.
++
++Reply in this format:
++SCORE: <signed score, or no score>
++<id> <must|should|could> <location> - <claim> - <suggested fix>
++The location is file:line for code; otherwise the section or option.
++```
++
++For later rounds, add to the brief:
++
++```text
++Round <n>: review only the changes since round <n-1> and the findings still
++open. Mark each earlier finding resolved or still open by its id. Findings
++against the dropped options <options, or none> are resolved. Disputed
++findings, with the author's evidence: <ids and evidence, or none>.
++```
++
  Count each full review pass as one round.
  A fresh review after fixes starts a new round.
  
-@@ -48,10 +60,13 @@
+@@ -45,13 +90,17 @@
+ ## Council review
+ 
+ Rounds: 2
++Reviewed: the diff from `main`
  
  | Delegate | Round 1 | Round 2 |
  | --- | --- | --- |
@@ -139,23 +194,24 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
 +| Gemini Pro | 0 must, 2 should, 0 could (+0.5) | 0 must, 0 should, 1 could (+0.75) |
  ```
 +
-+In each cell, count the findings the delegate had open in that round by label,
-+then give its score with its sign.
++Name what was reviewed. In each cell, count the findings the delegate reported
++in that round by label, before your fixes, then give its score with its sign.
  
  If a delegate gives no score, write `no score`. Do not invent one.
  If the PR is open, edit the description. Do not post a comment for this.
-@@ -59,8 +74,14 @@
+@@ -59,8 +108,15 @@
  
  If you agree with their recommendations, make the changes and request a fresh
  review after. Continue this process until all delegates are satisfied with the
 -outcome.
 +outcome, for at most three rounds unless the user's instructions set another
-+limit. A code-review delegate is satisfied when none of its must or should
-+findings is still open; its score does not decide. Fixes to could findings,
-+comments or docs need no fresh review. Ask later rounds to review only the changes since
-+the previous round and the findings still open, marking each earlier finding
-+resolved or still open by its id. When the rounds run out, show each open
-+disagreement with both sides in two or three lines, and let the user decide.
++limit. A delegate is satisfied when none of its must or should findings is
++still open; its score does not decide. Fixes to could findings, comments or
++docs need no fresh review. If you disagree with a must or should finding, send
++it back in the next round with your evidence. When you drop an option, its
++findings close. When the rounds run out, list any fixes made after the last
++review as not re-reviewed, show each open disagreement with both sides in two
++or three lines, and let the user decide.
  
  Do not let repeated reviews result in scope creep. It is your job to fight to
  keep scope limited. Never add tests or extract helpers solely to satisfy
