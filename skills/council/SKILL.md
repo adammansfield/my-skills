@@ -27,7 +27,7 @@ Give each delegate the request and relevant context. For review or feedback,
 keep their work read-only. Collect their responses and summarize the useful
 findings, disagreements, and recommended next steps.
 
-Do not wait idle. When a result arrives, check its findings against the code
+Do not wait idle. When a result arrives, check its findings against the subject
 at once and decide what to fix while the other delegates run. Do not edit
 files while a delegate still reviews the same checkout. If the user's
 instructions mark a delegate as non-blocking, do not wait for it; treat a
@@ -45,15 +45,33 @@ Request: <what the user asked for>
 Subject: <for code: the diff command and `git status --short` output;
 otherwise: the plan, the proposal, or the options being compared>
 Intent: <what the change or proposal is for>
+Standards: <documents you know the subject must follow, such as AGENTS.md,
+or none>
 Out of scope: <what not to review>
 Checks run: <the checks you ran and their results, or none>
 
 Keep your work read-only.
 
+Check the subject against its intent for missing or partial requirements,
+behavior nobody asked for, and wrong behavior. For code, cover correctness,
+readability, architecture, security and performance, where relevant. A
+finding against a standard names the rule it breaks.
+
+Before reporting a finding, verify it against the evidence available (for
+code: the callers, guards and tests that reach it), and drop it if it does not
+hold. Zero findings is a valid result. State the concrete impact, quantifying
+it when evidence permits.
+
 Label each finding:
 - must: the proposal fails its goal (for code: the intended case is wrong)
 - should: a real problem people will hit (for code: a real bug callers will hit)
 - could: everything else
+
+Must and should findings need concrete support; report a concern you could not
+verify as could and say so. Breaking a documented standard is could unless it
+also meets must or should. Label a defect the subject did not introduce could
+and start its claim with "pre-existing:", unless the subject exposes it, makes
+it worse, or sets out to fix it.
 
 Score the net effect of adopting the proposal on its goal (for code: on overall
 code health) from -1 to 1 in steps of 0.25: 1 greatly improves it, 0.5
@@ -65,7 +83,7 @@ For code, do not raise findings or lower the score for missing permanent tests
 on narrow fixes, UI polish, or exotic edges when the author provides
 verification proof, and flag low-value or redundant new tests in the diff.
 
-Reply in this format:
+Reply in this format, most important finding first:
 SCORE: <signed score, or no score>
 <id> <must|should|could> <location> - <claim> - <suggested fix>
 The location is file:line for code; otherwise the section or option.
@@ -75,9 +93,11 @@ For later rounds, add to the brief:
 
 ```text
 Round <n>: review only the changes since round <n-1> and the findings still
-open. Mark each earlier finding resolved or still open by its id. Findings
-against the dropped options <options, or none> are resolved. Disputed
-findings, with the author's evidence: <ids and evidence, or none>.
+open, but score the whole revised subject. After the SCORE line, write one
+line per earlier finding, `<id> resolved` or `<id> open`, then any new
+findings. Findings against the dropped options <options, or none> are
+resolved. Disputed findings, with the author's evidence: <ids and evidence,
+or none>.
 ```
 
 Count each full review pass as one round.
@@ -99,8 +119,9 @@ Reviewed: the diff from `main`
 | Gemini Pro | 0 must, 2 should, 0 could (+0.5) | 0 must, 0 should, 1 could (+0.75) |
 ```
 
-Name what was reviewed. In each cell, count the findings the delegate reported
-in that round by label, before your fixes, then give its score with its sign.
+Name what was reviewed. In each cell, count by label the findings the delegate
+had open in that round, earlier ones it marked open plus new ones, before your
+fixes, then give its score with its sign.
 
 If a delegate gives no score, write `no score`. Do not invent one.
 If the PR is open, edit the description. Do not post a comment for this.
