@@ -10,12 +10,11 @@ relevant checks. Give council the updated implementation; do not defer known
 fixes until reviews return. If the user wants to discard the implementation
 and explore new ideas, skip fixes to code being replaced.
 
-Bring in up to three delegates to help with the user's request, usually for
-review or feedback. Seat one strong model from each of up to three different
-model families, such as Claude, GPT and Gemini. If the user's instructions
-name council members, use those, with the account, model and effort they name.
-Otherwise pick the most capable model available from each family at high
-reasoning effort.
+Bring in delegates to help with the user's request, usually for review or
+feedback. Seat one strong model from each of up to three model families, such
+as Claude, GPT and Gemini. If the user's instructions name council members,
+use those, with the account, model and effort they name. Otherwise pick the
+most capable model available from each family at high reasoning effort.
 
 Start one delegate per model in parallel, and run with every family you can
 reach, even one. If a family has no reachable model, or a named member is
@@ -23,9 +22,8 @@ unavailable, report it, quoting the exact error message, if there was one,
 without its stack trace. Leave its seat empty rather than giving it to another
 model from a family already seated.
 
-Give each delegate the request and relevant context. For review or feedback,
-keep their work read-only. Collect their responses and summarize the useful
-findings, disagreements, and recommended next steps.
+Collect the delegates' responses and summarize the useful findings,
+disagreements, and recommended next steps.
 
 Do not wait idle. When a result arrives, check its findings against the subject
 at once and decide what to fix while the other delegates run. Do not edit
@@ -99,9 +97,6 @@ resolved. Disputed findings, with the author's evidence: <ids and evidence,
 or none>.
 ```
 
-Count each full review pass as one round.
-A fresh review after fixes starts a new round.
-
 If the work ends in a pull request, put the results in the PR description.
 Put this section before the model and harness line at the end:
 
@@ -129,7 +124,8 @@ If there is no PR, put the same results in the final reply only.
 If you agree with their recommendations, make the changes and request a fresh
 review after. Continue this process until all delegates are satisfied with the
 outcome, for at most three rounds unless the user's instructions set another
-limit. A delegate is satisfied when none of its must or should findings is
+limit. Each full review pass counts as one round, including a fresh review
+after fixes. A delegate is satisfied when none of its must or should findings is
 still open; its score does not decide. Fixes to could findings, comments or
 docs need no fresh review. If you disagree with a must or should finding, send
 it back in the next round with your evidence. When you drop an option, its

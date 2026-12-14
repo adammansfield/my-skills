@@ -22,7 +22,8 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
 
 - Use the description quoted in `## Invocation`, the display name "Council", and the short description "Get review or feedback from models in up to three families". Upstream ships no `agents/openai.yaml`, so its Diff records the whole file as added.
   - _Why:_ the description follows this repository's implicit user-invoked pattern; upstream's "Trigger this if the user says 'council'." names the same phrase.
-- Replace "Bring in three delegates" with "Bring in up to three delegates", and replace upstream's provider and flagship sentences with: "Seat one strong model from each of up to three different model families, such as Claude, GPT and Gemini. If the user's instructions name council members, use those, with the account, model and effort they name. Otherwise pick the most capable model available from each family at high reasoning effort."
+- Replace "Bring in three delegates" with "Bring in delegates", and replace upstream's provider and flagship sentences with: "Seat one strong model from each of up to three model families, such as Claude, GPT and Gemini. If the user's instructions name council members, use those, with the account, model and effort they name. Otherwise pick the most capable model available from each family at high reasoning effort."
+  - _Why:_ the limit of three appears once, on the seats, where it applies.
   - _Why:_ "Seat" rather than upstream's "Use", so an unreachable family reads as an empty seat in the next paragraph.
   - _Why:_ "model family" rather than "provider", because T3 Code lists each account as its own provider, and another account with the same models adds no independence. This follows [Carry Me](carry-me.md#desired-differences).
   - _Why:_ "most capable" rather than "latest flagship", because recency is a weak proxy for review quality, a newer small model can be the latest, and an agent may not know which models are newest.
@@ -36,7 +37,7 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ the exact message tells the user whether a provider is disabled, a quota is exhausted or a model id is unknown; the stack trace would bury it.
 - In the paragraph on acting as results arrive, replace "check its findings against the code" with "check its findings against the subject".
   - _Why:_ every council has a subject, which is code only for a code review; the word matches the brief's Subject field.
-- Replace "For a code review, ask each delegate for a score out of 10." and upstream's test-guidance sentence with a code-review scope paragraph, a brief for every delegate, and a later-round add-on, keeping upstream's two round-counting sentences after them:
+- Replace "For a code review, ask each delegate for a score out of 10." and upstream's test-guidance sentence with a code-review scope paragraph, a brief for every delegate, and a later-round add-on:
   > For a code review, the change spans its merge base with the default branch, or the base the user names, through the working tree, untracked files included. Confirm the base resolves and the diff is not empty before starting any delegate.
 
   The brief, in a `text` fence after "Give every delegate the same brief, with each field filled in:", has these parts:
@@ -72,7 +73,10 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ any council, including one on a design, can explain the decisions behind a PR, and the `Reviewed:` line says which it was.
 - Replace "optional nits" in upstream's scope-creep paragraph with "could findings".
   - _Why:_ it names the optional tier by its label.
-- Extend "Continue this process until all delegates are satisfied with the outcome" with ", for at most three rounds unless the user's instructions set another limit", then add: "A delegate is satisfied when none of its must or should findings is still open; its score does not decide. Fixes to could findings, comments or docs need no fresh review. If you disagree with a must or should finding, send it back in the next round with your evidence. When you drop an option, its findings close. When the rounds run out, list any fixes made after the last review as not re-reviewed, show each open disagreement with both sides in two or three lines, and let the user decide."
+- Delete "Give each delegate the request and relevant context. For review or feedback, keep their work read-only.", and begin the next sentence "Collect the delegates' responses" rather than "Collect their responses".
+  - _Why:_ the brief carries the request, the context and an unconditional read-only rule, so these sentences would say it twice. "The delegates'" restores the referent the deleted sentence supplied.
+- Extend "Continue this process until all delegates are satisfied with the outcome" with ", for at most three rounds unless the user's instructions set another limit", then add: "Each full review pass counts as one round, including a fresh review after fixes. A delegate is satisfied when none of its must or should findings is still open; its score does not decide. Fixes to could findings, comments or docs need no fresh review. If you disagree with a must or should finding, send it back in the next round with your evidence. When you drop an option, its findings close. When the rounds run out, list any fixes made after the last review as not re-reviewed, show each open disagreement with both sides in two or three lines, and let the user decide."
+  - _Why:_ the round definition replaces upstream's standalone "Count each full review pass as one round." and "A fresh review after fixes starts a new round.", keeping both statements beside the limit they define instead of separated from it by the table.
   - _Why:_ upstream never defines satisfied or bounds the loop. With three delegates, one often raises something each round, so the severity labels, not a delegate's overall verdict, decide: a delegate that wants changes only for could findings does not start another round. No verdict is requested, since it would not decide anything.
   - _Why:_ the score stays a report, not a stop rule, matching upstream's ban on chasing a higher score; one flow with both a score and a round limit, rather than a mode for each, because they answer different questions.
   - _Why:_ three rounds follows sol-loop's default budget; a dispute that outlasts it is the user's call. The user's instructions can set another limit, such as more rounds for risky work, instead of the skill encoding sol-loop's extension to five rounds for security, data loss or concurrency.
@@ -83,7 +87,7 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
 ### Inherited behavior to preserve
 
 - Fix known issues, address PR comments and run checks before the audit, except for code the user wants to discard.
-- Give delegates the request and context, keep review work read-only, and summarize useful findings, disagreements and next steps.
+- Give delegates the request and context through the brief, keep review work read-only, and summarize useful findings, disagreements and next steps.
 - Act on each result as it arrives without editing a checkout a delegate still reviews, and treat a non-blocking delegate's late result as feedback.
 - Keep upstream's test guidance for code-review delegates, its "Do not…" wording, the round counting, and the `## Council review` table in an open PR's description, writing `no score` rather than inventing one.
 - Fight scope creep: never add tests or extract helpers solely for optional findings or a higher score.
@@ -105,7 +109,7 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
  ---
  
  # Council
-@@ -10,31 +10,95 @@
+@@ -10,33 +10,92 @@
  fixes until reviews return. If the user wants to discard the implementation
  and explore new ideas, skip fixes to code being replaced.
  
@@ -114,12 +118,11 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
 -high reasoning effort. If the user's instructions name council members, use
 -those. Otherwise pick the latest flagship model from each provider, for
 -example Claude Opus, GPT Sol, and Gemini Pro.
-+Bring in up to three delegates to help with the user's request, usually for
-+review or feedback. Seat one strong model from each of up to three different
-+model families, such as Claude, GPT and Gemini. If the user's instructions
-+name council members, use those, with the account, model and effort they name.
-+Otherwise pick the most capable model available from each family at high
-+reasoning effort.
++Bring in delegates to help with the user's request, usually for review or
++feedback. Seat one strong model from each of up to three model families, such
++as Claude, GPT and Gemini. If the user's instructions name council members,
++use those, with the account, model and effort they name. Otherwise pick the
++most capable model available from each family at high reasoning effort.
  
 -In T3 Code, use `orchestrator_capabilities` to resolve the models, then
 -`delegate_task` to start one delegate per model in parallel. Elsewhere, use
@@ -131,9 +134,11 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
 +without its stack trace. Leave its seat empty rather than giving it to another
 +model from a family already seated.
  
- Give each delegate the request and relevant context. For review or feedback,
- keep their work read-only. Collect their responses and summarize the useful
- findings, disagreements, and recommended next steps.
+-Give each delegate the request and relevant context. For review or feedback,
+-keep their work read-only. Collect their responses and summarize the useful
+-findings, disagreements, and recommended next steps.
++Collect the delegates' responses and summarize the useful findings,
++disagreements, and recommended next steps.
  
 -Do not wait idle. When a result arrives, check its findings against the code
 +Do not wait idle. When a result arrives, check its findings against the subject
@@ -147,6 +152,8 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
 -Tell code-review delegates not to deduct points for missing permanent tests on
 -narrow fixes, UI polish, or exotic edges when the author provides verification
 -proof, and to flag low-value or redundant new tests in the diff.
+-Count each full review pass as one round.
+-A fresh review after fixes starts a new round.
 +For a code review, the change spans its merge base with the default branch,
 +or the base the user names, through the working tree, untracked files
 +included. Confirm the base resolves and the diff is not empty before starting
@@ -212,11 +219,10 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
 +resolved. Disputed findings, with the author's evidence: <ids and evidence,
 +or none>.
 +```
-+
- Count each full review pass as one round.
- A fresh review after fixes starts a new round.
  
-@@ -45,13 +109,18 @@
+ If the work ends in a pull request, put the results in the PR description.
+ Put this section before the model and harness line at the end:
+@@ -45,13 +104,18 @@
  ## Council review
  
  Rounds: 2
@@ -238,13 +244,14 @@ Compared with [upstream commit `1b7c50ecfdd8`](https://github.com/t3dotgg/tstack
  
  If a delegate gives no score, write `no score`. Do not invent one.
  If the PR is open, edit the description. Do not post a comment for this.
-@@ -59,8 +128,15 @@
+@@ -59,8 +123,16 @@
  
  If you agree with their recommendations, make the changes and request a fresh
  review after. Continue this process until all delegates are satisfied with the
 -outcome.
 +outcome, for at most three rounds unless the user's instructions set another
-+limit. A delegate is satisfied when none of its must or should findings is
++limit. Each full review pass counts as one round, including a fresh review
++after fixes. A delegate is satisfied when none of its must or should findings is
 +still open; its score does not decide. Fixes to could findings, comments or
 +docs need no fresh review. If you disagree with a must or should finding, send
 +it back in the next round with your evidence. When you drop an option, its

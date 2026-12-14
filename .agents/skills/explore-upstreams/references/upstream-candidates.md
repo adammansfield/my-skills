@@ -2,6 +2,8 @@
 
 These four suites complement one another through their different emphases on engineering process, correctness, design and autonomous delivery.
 
+The [skill roadmap](../../../../docs/skill-roadmap.md) compares their workflows with ours and proposes which capabilities to build next.
+
 | Skill suite | Author | Primary focus |
 | --- | --- | --- |
 | [Agent Skills](https://github.com/addyosmani/agent-skills) | Addy Osmani | Engineering discipline, development lifecycle and quality gates |
