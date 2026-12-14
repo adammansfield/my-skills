@@ -57,21 +57,20 @@ behavior nobody asked for, and wrong behavior. For code, cover correctness,
 readability, architecture, security and performance, where relevant. A
 finding against a standard names the rule it breaks.
 
-Before reporting a finding, verify it against the evidence available (for
-code: the callers, guards and tests that reach it), and drop it if it does not
-hold. Zero findings is a valid result. State the concrete impact, quantifying
-it when evidence permits.
-
 Label each finding:
 - must: the proposal fails its goal (for code: the intended case is wrong)
 - should: a real problem people will hit (for code: a real bug callers will hit)
 - could: everything else
 
-Must and should findings need concrete support; report a concern you could not
-verify as could and say so. Breaking a documented standard is could unless it
-also meets must or should. Label a defect the subject did not introduce could
-and start its claim with "pre-existing:", unless the subject exposes it, makes
-it worse, or sets out to fix it.
+Before reporting a finding, verify it against the evidence available (for
+code: the callers, guards and tests that reach it), and drop it if it does not
+hold. Must and should findings need concrete support; report a concern you
+could not verify as could and say so. Zero findings is a valid result. State
+the concrete impact, quantifying it when evidence permits. Breaking a
+documented standard is could unless it also meets must or should. Label a
+defect the subject did not introduce could and start its claim with
+`pre-existing:`, unless the subject exposes it, makes it worse, or sets out to
+fix it.
 
 Score the net effect of adopting the proposal on its goal (for code: on overall
 code health) from -1 to 1 in steps of 0.25: 1 greatly improves it, 0.5
@@ -94,7 +93,7 @@ For later rounds, add to the brief:
 ```text
 Round <n>: review only the changes since round <n-1> and the findings still
 open, but score the whole revised subject. After the SCORE line, write one
-line per earlier finding, `<id> resolved` or `<id> open`, then any new
+line per earlier finding, `<id> resolved` or `<id> open <label>`, then any new
 findings. Findings against the dropped options <options, or none> are
 resolved. Disputed findings, with the author's evidence: <ids and evidence,
 or none>.
