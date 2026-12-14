@@ -73,6 +73,14 @@ def in_repo_doc(source):
             + text[end:].replace("[baseline]({}/commit/{})".format(MATT, BASE), "Compared with the working tree."))
 
 
+LOOP = "skills/engineering/loop"
+
+
+def influence_doc(pin, repo=MATT, base=None):
+    text = base or "# Council\n\nA review.\n\n## Invocation\n\nExplicit.\n"
+    return text + "\n## Influences\n\n- [loop]({}/blob/{}/{}/SKILL.md): the round limit.\n".format(repo, pin, LOOP)
+
+
 class Snapshots(unittest.TestCase):
     """Diff snapshots compared through in-memory trees."""
 
@@ -156,7 +164,7 @@ class Snapshots(unittest.TestCase):
         self.assertEqual([r["skill"] for r in self.prepare()[1]], ["widget"])
         with self.assertRaisesRegex(ValueError, "other-upstream"):
             self.prepare(["other-upstream"])
-        with self.assertRaisesRegex(ValueError, "no skills are adapted"):
+        with self.assertRaisesRegex(ValueError, "no skills are adapted from or influenced by"):
             self.prepare(url="https://github.com/example-org/unused")
 
     def test_ambiguous_mapping_names_the_doc(self):
@@ -237,6 +245,71 @@ class Snapshots(unittest.TestCase):
     def test_original_skills_without_upstream_are_skipped(self):
         self.files["docs/skills/original.md"] = "# Original\n\nA workflow.\n\n## Invocation\n\nExplicit.\n"
         self.assertEqual([a.name for a in snapshots.adaptations(snapshots.repo.MemoryTree(self.files))], ["widget"])
+
+    def add_loop(self, base="Loop.\n", target="Loop with a new limit.\n"):
+        for commit, text in [(BASE, base), (TARGET, target)]:
+            self.commits[commit] = snapshots.repo.MemoryTree(dict(self.commits[commit].files, **{LOOP + "/SKILL.md": text}))
+
+    def test_influence_is_compared_and_repinned(self):
+        self.add_loop()
+        self.add_skill("council", influence_doc(BASE))
+        pending, report = self.prepare(["council"])
+        self.assertEqual(report, [dict(skill="council", influences=[dict(source=LOOP, pin=BASE, source_changed=True)],
+                                       snapshot_stale=True)])
+        updated = dict(pending)["docs/skills/council.md"]
+        self.assertIn("{}/blob/{}/{}/SKILL.md".format(MATT, TARGET, LOOP), updated)
+        self.assertNotIn("### Diff", updated)
+        self.apply(pending)
+        self.assertEqual(self.prepare(["council"])[0], [])
+
+    def test_unchanged_influence_is_repinned_without_a_source_change(self):
+        self.add_loop(target="Loop.\n")
+        self.add_skill("council", influence_doc(BASE))
+        pending, report = self.prepare(["council"])
+        self.assertFalse(report[0]["influences"][0]["source_changed"])
+        self.assertTrue(pending)
+
+    def test_upstream_and_influence_from_one_repository_update_together(self):
+        self.add_loop()
+        self.files["docs/skills/widget.md"] = influence_doc(BASE, base=adaptation_doc(BASE))
+        pending, report = self.prepare()
+        self.assertEqual(report, [dict(skill="widget", baseline=BASE, source_changed=True,
+                                       influences=[dict(source=LOOP, pin=BASE, source_changed=True)],
+                                       snapshot_stale=True)])
+        self.apply(pending)
+        doc = snapshots.intent_docs.parse(self.files["docs/skills/widget.md"])
+        self.assertEqual((doc.upstream.baseline, doc.influences[0].pin), (TARGET, TARGET))
+
+    def test_local_refresh_at_the_baseline_leaves_pins_alone(self):
+        self.add_loop()
+        self.commits["a" * 40] = self.commits[TARGET]
+        self.files["docs/skills/widget.md"] = influence_doc("a" * 40, base=adaptation_doc(BASE))
+        pending, report = self.prepare(target=BASE)
+        self.assertEqual(report[0]["influences"], [dict(source=LOOP, pin="a" * 40, source_changed=True)])
+        self.assertIn("{}/blob/{}/{}/SKILL.md".format(MATT, "a" * 40, LOOP), dict(pending)["docs/skills/widget.md"])
+
+    def test_influences_from_another_repository_are_left_alone(self):
+        self.add_loop()
+        self.files["docs/skills/widget.md"] = influence_doc(BASE, OTHER, base=adaptation_doc(BASE))
+        self.assertEqual(self.prepare()[1], [dict(skill="widget", baseline=BASE, source_changed=True,
+                                                  snapshot_stale=True)])
+        pending, report = self.prepare(url=OTHER)
+        self.assertEqual(report, [dict(skill="widget", influences=[dict(source=LOOP, pin=BASE, source_changed=True)],
+                                       snapshot_stale=True)])
+        self.assertIn("[baseline]({}/commit/{})".format(MATT, BASE), dict(pending)["docs/skills/widget.md"])
+
+    def test_missing_influence_file_names_the_doc_and_file(self):
+        self.add_loop()
+        del self.commits[TARGET].files[LOOP + "/SKILL.md"]
+        self.add_skill("council", influence_doc(BASE))
+        with self.assertRaisesRegex(ValueError, "council.md: .*missing upstream file {}/SKILL.md".format(LOOP)):
+            self.prepare(["council"])
+
+    def test_missing_pin_names_the_commit(self):
+        self.add_loop()
+        self.add_skill("council", influence_doc("a" * 40))
+        with self.assertRaisesRegex(ValueError, "council.md: .*" + "a" * 40):
+            self.prepare(["council"])
 
     def test_patch_records_missing_final_newline(self):
         delta = snapshots.patch("before", "after", "source", "local")

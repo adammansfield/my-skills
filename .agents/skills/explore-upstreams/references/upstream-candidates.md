@@ -20,6 +20,7 @@ These four suites complement one another through their different emphases on eng
 
 - **Matt Pocock Skills** is the upstream for [Guide Me](../../../../docs/skills/guide-me.md#sources) (`grilling`) and [Guide With Docs](../../../../docs/skills/guide-with-docs.md#sources) (`grill-with-docs`).
 - **tstack** is the upstream for [Council](../../../../docs/skills/council.md#sources) (`council`).
-- The `council` skill in **tstack** also inspired [Carry Me](../../../../docs/skills/carry-me.md#desired-differences) to seek a second opinion from a different model family.
+- The `council` skill in **tstack** is an [influence](../../../../docs/skills/carry-me.md#influences) on Carry Me, which seeks a second opinion from a different model family.
+- **tstack**'s `sol-loop`, **Matt Pocock Skills**' `code-review` and **Agent Skills**' `code-review-and-quality` are [influences](../../../../docs/skills/council.md#influences) on Council.
 
-This list is maintained by hand. Adding a suite here has no effect on synchronization. Each adapted skill's intent doc identifies its upstream.
+This list is maintained by hand. Adding a suite here has no effect on synchronization. Each adapted skill's intent doc identifies its upstream, and each influenced skill's its influences.

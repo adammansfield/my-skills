@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Check or refresh upstream Diff snapshots, and report or record upstream checks. Python 3.8+, standard library only.
+"""Check or refresh upstream Diff snapshots and influence pins, and report or record upstream checks.
+Python 3.8+, standard library only.
 
-Supply a local Git checkout containing the target and documented baseline commits.
+Supply a local Git checkout containing the target commit and the documented baselines and pins.
 This tool does not fetch upstream or decide which changes to adopt.
 """
 
@@ -21,12 +22,12 @@ import repo
 
 
 def _catalog(tree):
-    """Return the Skill catalog of `tree`; raise ValueError naming the first adapted or unreadable doc that
-    fails to parse. A readable doc without ## Upstream is not an adapted skill, so a broken one is left
-    to the pre-commit check."""
+    """Return the Skill catalog of `tree`; raise ValueError naming the first tracked or unreadable doc that
+    fails to parse. A readable doc without ## Upstream or ## Influences is not tracked, so a broken one is
+    left to the pre-commit check."""
     skill_catalog = catalog.read(tree)
     for _, doc in sorted(skill_catalog.docs.items()):
-        if doc.parsed is None and doc.declares_upstream is not False:
+        if doc.parsed is None and doc.declares_sources is not False:
             raise ValueError("{}: {}".format(doc.path, skill_catalog.problem(doc.path)))
     return skill_catalog
 
@@ -36,15 +37,28 @@ def adaptations(tree):
     return _catalog(tree).adaptations()
 
 
-def _select(adapted, names, repo_url):
-    """Return the adapted skills from `repo_url` (None for in-repo upstreams), limited to `names`."""
-    missing = set(names or ()) - {item.name for item in adapted}
+def tracked(tree):
+    """Return the skills in `tree` with an upstream or influences as catalog.Doc values (see _catalog)."""
+    return _catalog(tree).tracked()
+
+
+def _draws_on(item, repo_url):
+    """Whether the item is adapted from `repo_url` (None for an in-repo upstream) or influenced by it."""
+    if repo_url is None:
+        return bool(item.upstream and item.upstream.in_repo)
+    return bool(item.upstream and item.upstream.repo == repo_url) or any(i.repo == repo_url for i in item.influences)
+
+
+def _select(candidates, names, repo_url):
+    """Return the candidates drawing on `repo_url` (None for in-repo upstreams), limited to `names`."""
+    missing = set(names or ()) - {item.name for item in candidates}
     if missing:
         raise ValueError("no upstream documentation found for {}".format(", ".join(sorted(missing))))
-    selected = [item for item in adapted if item.upstream.repo == repo_url and (not names or item.name in names)]
+    selected = [item for item in candidates if _draws_on(item, repo_url) and (not names or item.name in names)]
     others = set(names or ()) - {item.name for item in selected}
     if others:
-        raise ValueError("not adapted from {}: {}".format(repo_url or "an in-repo upstream", ", ".join(sorted(others))))
+        raise ValueError("not adapted from or influenced by {}: {}".format(
+            repo_url or "an in-repo upstream", ", ".join(sorted(others))))
     return selected
 
 
@@ -101,15 +115,43 @@ def snapshot_in_repo(tree, item, skill_catalog):
     return _snapshot(item, tree, _sources(tree, item, "in-repo upstream"), None)
 
 
-def _snapshot_external(item, tree, current, target, at):
+def _commit(at, sha, role):
     try:
-        baseline = at(item.upstream.baseline)  # A shallow checkout may lack a documented baseline.
+        return at(sha)  # A shallow checkout may lack a documented commit.
     except ValueError as error:
-        raise ValueError("baseline {} is not in the upstream checkout: {}".format(
-            item.upstream.baseline, error)) from error
-    sources = _sources(current, item, "upstream")
-    fields = dict(baseline=item.upstream.baseline, source_changed=sources != _sources(baseline, item, "baseline"))
-    return _snapshot(item, tree, sources, target), fields
+        raise ValueError("{} {} is not in the upstream checkout: {}".format(role, sha, error)) from error
+
+
+def _influence_text(tree, influence, role):
+    path = influence.source + "/SKILL.md"
+    try:
+        return tree.read(path)
+    except (OSError, ValueError) as error:
+        raise ValueError("missing {} file {}".format(role, path)) from error
+
+
+def _snapshot_external(item, tree, url, current, target, at):
+    """Return (updated text, report fields): the Diff rebuilt if `url` is the item's upstream, and each
+    influence from `url` compared with its pin and repinned to `target`.
+
+    A `target` equal to the item's own baseline from `url` is a local Diff refresh after an edit, not a
+    review of upstream, so its influences are compared but keep their pins."""
+    text, fields = item.parsed.text, {}
+    local_refresh = bool(item.upstream and item.upstream.repo == url and item.upstream.baseline == target)
+    if item.upstream and item.upstream.repo == url:
+        baseline = _commit(at, item.upstream.baseline, "baseline")
+        sources = _sources(current, item, "upstream")
+        fields.update(baseline=item.upstream.baseline, source_changed=sources != _sources(baseline, item, "baseline"))
+        text = _snapshot(item, tree, sources, target)
+    influences = [i for i in item.influences if i.repo == url]
+    if influences:
+        fields["influences"] = [
+            dict(source=i.source, pin=i.pin, source_changed=_influence_text(current, i, "upstream")
+                 != _influence_text(_commit(at, i.pin, "pin"), i, "pinned"))
+            for i in influences]
+        if not local_refresh:
+            text = intent_docs.with_pins(intent_docs.parse(text), url, target)
+    return text, fields
 
 
 def _compare(selected, snapshot):
@@ -128,16 +170,16 @@ def _compare(selected, snapshot):
 
 
 def prepare(tree, url, target, at, names=None):
-    """Compare the skills adapted from the external upstream `url` with its tree at commit `target`.
+    """Compare the skills adapted from or influenced by the external upstream `url` with its tree at `target`.
 
     `at(commit)` returns the upstream tree at a full commit SHA, raising ValueError for an unknown commit.
-    Return (pending, report): pending is a list of (doc path, updated text) for stale snapshots.
+    Return (pending, report): pending is a list of (doc path, updated text) for stale snapshots or pins.
     """
-    selected = _select(adaptations(tree), names, url)
+    selected = _select(tracked(tree), names, url)
     if not selected:
-        raise ValueError("no skills are adapted from " + url)
+        raise ValueError("no skills are adapted from or influenced by " + url)
     current = at(target)
-    return _compare(selected, lambda item: _snapshot_external(item, tree, current, target, at))
+    return _compare(selected, lambda item: _snapshot_external(item, tree, url, current, target, at))
 
 
 def prepare_in_repo(tree, names=None):
@@ -155,17 +197,17 @@ class Status:
     """Report whether each external upstream's check is due."""
 
     def run(self, tree, now):
-        return 0, check_record.status(adaptations(tree), check_record.load(tree.root), now)
+        return 0, check_record.status(tracked(tree), check_record.load(tree.root), now)
 
 
 @dataclass(frozen=True)
 class Record:
-    """Record a completed check of every skill adapted from `upstream` at commit `sha`."""
+    """Record a completed check of every skill adapted from or influenced by `upstream` at commit `sha`."""
     upstream: str
     sha: str
 
     def run(self, tree, now):
-        records = check_record.record(adaptations(tree), check_record.load(tree.root), self.upstream, self.sha, now)
+        records = check_record.record(tracked(tree), check_record.load(tree.root), self.upstream, self.sha, now)
         check_record.save(tree.root, records)
         return 0, records[self.upstream]
 
@@ -182,7 +224,8 @@ class InRepoSnapshots:
 
 @dataclass(frozen=True)
 class ExternalSnapshots:
-    """Check, or with `write` refresh, the Diff snapshots of skills adapted from `upstream` at `ref`."""
+    """Check, or with `write` refresh, the Diff snapshots and influence pins of skills drawing on `upstream`
+    at `ref`."""
     upstream: str
     upstream_dir: Path
     ref: str
@@ -217,12 +260,14 @@ def _parser():
     parser.add_argument("--in-repo", action="store_true",
                         help="compare skills adapted from in-repo upstreams with their working-tree sources")
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--write", action="store_true", help="refresh only Diff sections; default is read-only")
+    modes.add_argument("--write", action="store_true", help="refresh only Diff sections and influence pins; default is read-only")
     modes.add_argument("--status", action="store_true",
-                       help="report whether each external upstream's 30-day check is due and list adapted skills; "
+                       help="report whether each external upstream's 30-day check is due and list adapted and "
+                            "influenced skills; "
                             "no network access")
     modes.add_argument("--record-check", metavar="SHA",
-                       help="with --upstream, record a completed check of ALL skills adapted from it in local Git state")
+                       help="with --upstream, record a completed check of ALL skills adapted from or influenced by it "
+                            "in local Git state")
     return parser
 
 

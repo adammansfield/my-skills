@@ -52,6 +52,15 @@ Compared with the working-tree files.
 '''
 
 
+TSTACK = "https://github.com/t3dotgg/tstack"
+PIN = "d" * 40
+INFLUENCES = '''
+## Influences
+
+- [loop]({}/blob/{}/skills/loop/SKILL.md): the round limit.
+'''.format(TSTACK, PIN)
+
+
 class Parse(unittest.TestCase):
     def test_original_doc_has_no_upstream(self):
         self.assertIsNone(intent_docs.parse(DOC).upstream)
@@ -75,6 +84,21 @@ class Parse(unittest.TestCase):
         self.assertIsNone(upstream.baseline)
         self.assertEqual(upstream.source, "skills/widget")
 
+    def test_influences_expose_repository_source_and_pin(self):
+        doc = intent_docs.parse(DOC + INFLUENCES)
+        self.assertIsNone(doc.upstream)
+        self.assertEqual(doc.influences, (intent_docs.Influence(TSTACK, "skills/loop", PIN),))
+
+    def test_adapted_doc_can_list_influences(self):
+        doc = intent_docs.parse(DOC + UPSTREAM + INFLUENCES)
+        self.assertEqual(doc.upstream.source, "skills/example")
+        self.assertEqual([i.source for i in doc.influences], ["skills/loop"])
+
+    def test_declared_skills_may_be_cited_unpinned_in_prose(self):
+        cite = "\nSee [loop]({0}/blob/main/skills/loop/SKILL.md) and [example]({1}/blob/main/skills/example/SKILL.md).\n"
+        doc = intent_docs.parse(DOC + cite.format(TSTACK, "https://github.com/mattpocock/skills") + UPSTREAM + INFLUENCES)
+        self.assertEqual(len(doc.influences), 1)
+
     def test_invocation_body_is_exposed(self):
         self.assertEqual(intent_docs.parse(DOC).body("Invocation").strip(), "Use the example trigger.")
 
@@ -86,7 +110,7 @@ class Parse(unittest.TestCase):
             (DOC.replace("An example skill.", ""), "description"),
             (DOC.replace("## Invocation", "## Usage"), "## Invocation"),
             (DOC + "\n## Invocation\n", "## Invocation"),
-            (DOC + UPSTREAM.replace("## Upstream\n", ""), "require ## Upstream"),
+            (DOC + UPSTREAM.replace("## Upstream\n", ""), "as the upstream or an influence"),
             (DOC + "\n## Upstream\n\nNo subsections.\n", "### subsections"),
             (DOC + UPSTREAM.replace("### Sources", "#### Sources"), "### subsections"),
             (DOC + UPSTREAM + "\n## Upstream\n", "exactly one ## Upstream"),
@@ -104,7 +128,19 @@ class Parse(unittest.TestCase):
                                     "[b](../../skills/b/SKILL.md)\n\n### Desired differences"), "unambiguous"),
             (DOC + IN_REPO.replace("../../skills/widget", "../../skills/a/b"), "unambiguous"),
             (DOC + UPSTREAM.replace("## Upstream\n", "").replace("mattpocock/skills", "other/repo"),
-             "require ## Upstream"),
+             "as the upstream or an influence"),
+            (DOC + "\nSee [b](https://github.com/other/repo/blob/main/b/SKILL.md).\n" + INFLUENCES,
+             "as the upstream or an influence"),
+            (DOC + INFLUENCES.replace(PIN, "main"), "pin each influence"),
+            (DOC + INFLUENCES.replace(PIN, "d" * 12), "pin each influence"),
+            (DOC + "\n## Influences\n\nNone yet.\n", "list at least one influence"),
+            (DOC + INFLUENCES + INFLUENCES.replace("## Influences\n", ""), "duplicate influence"),
+            (DOC + INFLUENCES + "\n## Influences\n", "exactly one ## Influences"),
+            (DOC + INFLUENCES.replace(TSTACK + "/blob/" + PIN + "/skills/loop", "../../skills/loop"),
+             "list only external skills"),
+            (DOC + INFLUENCES.replace("skills/loop", "../loop"), "invalid influence source path"),
+            (DOC + UPSTREAM + INFLUENCES.replace(TSTACK, "https://github.com/mattpocock/skills")
+             .replace("skills/loop", "skills/example"), "already the upstream"),
         ]:
             with self.subTest(message=message, text=text):
                 with self.assertRaises(ValueError) as raised:
@@ -121,12 +157,26 @@ class Parse(unittest.TestCase):
                 self.assertIsNone(intent_docs.parse(fake).upstream)
 
 
-class DeclaresUpstream(unittest.TestCase):
+class WithPins(unittest.TestCase):
+    def test_repins_only_the_named_repositorys_influences(self):
+        matt = "https://github.com/mattpocock/skills"
+        other = "- [grill]({}/blob/{}/skills/grill/SKILL.md): the interview.\n".format(matt, PIN)
+        text = DOC + UPSTREAM + INFLUENCES + other
+        target = "e" * 40
+        updated = intent_docs.with_pins(intent_docs.parse(text), matt, target)
+        doc = intent_docs.parse(updated)
+        self.assertEqual({i.source: i.pin for i in doc.influences}, {"skills/loop": PIN, "skills/grill": target})
+        self.assertEqual(doc.upstream.baseline, BASELINE)
+        self.assertEqual(intent_docs.with_pins(doc, matt, target), updated)
+
+
+class DeclaresSources(unittest.TestCase):
     def test_detects_the_heading_without_validating_the_doc(self):
-        self.assertTrue(intent_docs.declares_upstream("## Upstream\n"))
-        self.assertTrue(intent_docs.declares_upstream(DOC + UPSTREAM))
-        self.assertFalse(intent_docs.declares_upstream(DOC))
-        self.assertFalse(intent_docs.declares_upstream("```\n## Upstream\n```\n"))
+        self.assertTrue(intent_docs.declares_sources("## Upstream\n"))
+        self.assertTrue(intent_docs.declares_sources(DOC + UPSTREAM))
+        self.assertTrue(intent_docs.declares_sources(DOC + INFLUENCES))
+        self.assertFalse(intent_docs.declares_sources(DOC))
+        self.assertFalse(intent_docs.declares_sources("```\n## Upstream\n```\n"))
 
 
 class WithDiff(unittest.TestCase):

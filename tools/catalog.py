@@ -51,16 +51,20 @@ class Wrapper:
 
 @dataclass(frozen=True)
 class Doc:
-    """An intent doc. `parsed` is None when it cannot be read or parsed. `declares_upstream` is None when
-    it cannot be read, since it may declare one."""
+    """An intent doc. `parsed` is None when it cannot be read or parsed. `declares_sources` is None when
+    it cannot be read, since it may declare an upstream or influences."""
     name: str
     path: str
     parsed: Optional[intent_docs.IntentDoc]
-    declares_upstream: Optional[bool]
+    declares_sources: Optional[bool]
 
     @property
     def upstream(self):
         return self.parsed.upstream if self.parsed else None
+
+    @property
+    def influences(self):
+        return self.parsed.influences if self.parsed else ()
 
 
 @dataclass(frozen=True)
@@ -75,6 +79,10 @@ class Catalog:
     def adaptations(self):
         """The adapted skills whose intent docs parsed, by name."""
         return [d for _, d in sorted(self.docs.items()) if d.upstream]
+
+    def tracked(self):
+        """The skills whose parsed intent docs name an upstream or influences, by name."""
+        return [d for _, d in sorted(self.docs.items()) if d.upstream or d.influences]
 
     def cycle(self, doc):
         """Return the chain of in-repo upstreams that leads from `doc` back to it, or None."""
@@ -152,7 +160,7 @@ def _doc(tree, path, problems):
     except ValueError as error:
         problems.append((path, str(error)))
         parsed = None
-    return Doc(PurePosixPath(path).stem, path, parsed, intent_docs.declares_upstream(text))
+    return Doc(PurePosixPath(path).stem, path, parsed, intent_docs.declares_sources(text))
 
 
 def split_frontmatter(text):

@@ -6,6 +6,12 @@ Review or feedback from one strong model in each of up to three model families, 
 
 Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "council".` Keep model invocation enabled so the natural-language phrase can select the skill. The description carries no broader "review" trigger: a council starts up to three costly delegates, so the model reaches it only when asked.
 
+## Influences
+
+- [sol-loop](https://github.com/t3dotgg/tstack/blob/1b7c50ecfdd85154180fa0282a75a7f635ea451e/skills/sol-loop/SKILL.md): the code-review scope, the three severity tiers, the three-round budget, and narrowing later rounds to new changes and open findings.
+- [code-review](https://github.com/mattpocock/skills/blob/7dd7987c1ed67ba8703b93955830fc755546ec21/skills/engineering/code-review/SKILL.md): checking the base and diff before starting any reviewer.
+- [code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/code-review-and-quality/SKILL.md): no net change in code health as the approval bar, which anchors the score's zero.
+
 ## Upstream
 
 ### Sources

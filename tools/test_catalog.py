@@ -30,7 +30,7 @@ class Catalog(unittest.TestCase):
         self.assertEqual(skill_catalog.wrappers["tool"].text, "wrapper")
         self.assertEqual(list(skill_catalog.docs), ["example"])
         self.assertIsNone(skill_catalog.docs["example"].parsed)
-        self.assertFalse(skill_catalog.docs["example"].declares_upstream)
+        self.assertFalse(skill_catalog.docs["example"].declares_sources)
         self.assertEqual([path for path, _ in skill_catalog.problems], ["docs/skills/example.md"])
 
     def test_bad_files_become_problems_on_their_own_paths(self):

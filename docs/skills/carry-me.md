@@ -6,6 +6,10 @@ An agent-led design interview that accepts its own recommendations for nearly ev
 
 Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "carry me".` Keep model invocation enabled so the natural-language phrase can select the skill, matching `guide-me`, and so `carry-with-docs` can load it by name.
 
+## Influences
+
+- [council](https://github.com/t3dotgg/tstack/blob/1b7c50ecfdd85154180fa0282a75a7f635ea451e/skills/council/SKILL.md): a second opinion from a different model family.
+
 ## Upstream
 
 ### Sources

@@ -28,6 +28,11 @@ def external(repo=MATT, baseline="a" * 40):
     return doc(repo + "/blob/main/skills/example/SKILL.md", "[baseline]({}/commit/{})".format(repo, baseline))
 
 
+def influenced(repo=OTHER, pin="d" * 40, base=None):
+    text = base or "# Skill\n\nA skill.\n\n## Invocation\n\nExplicit.\n"
+    return text + "\n## Influences\n\n- [loop]({}/blob/{}/skills/loop/SKILL.md): the loop.\n".format(repo, pin)
+
+
 def in_repo(source):
     return doc("../../skills/{}/SKILL.md".format(source), "Compared with the working tree.")
 
@@ -37,7 +42,7 @@ class CheckRecord(unittest.TestCase):
         self.docs = {"widget": external()}
 
     def adapted(self):
-        return catalog.read(MemoryTree({"docs/skills/{}.md".format(n): t for n, t in self.docs.items()})).adaptations()
+        return catalog.read(MemoryTree({"docs/skills/{}.md".format(n): t for n, t in self.docs.items()})).tracked()
 
     def status(self, records, now=NOW):
         return check_record.status(self.adapted(), records, now)
@@ -91,6 +96,25 @@ class CheckRecord(unittest.TestCase):
         self.assertFalse(self.status({})["due"])
         with self.assertRaisesRegex(ValueError, "no skills are adapted"):
             self.record()
+
+    def test_an_influence_makes_its_repository_due_and_recordable(self):
+        self.docs["council"] = influenced()
+        status = self.status(self.record())
+        self.assertEqual({u["url"]: (u["due"], u["skills"]) for u in status["upstreams"]},
+                         {MATT: (False, ["widget"]), OTHER: (True, ["council"])})
+        self.assertEqual(status["skills"], ["council", "widget"])
+        self.assertFalse(self.status(self.record(self.record(), OTHER))["due"])
+
+    def test_a_new_pin_invalidates_a_fresh_record(self):
+        self.docs = {"council": influenced()}
+        records = self.record(url=OTHER)
+        self.docs["council"] = influenced(pin="e" * 40)
+        self.assertTrue(self.status(records)["due"])
+
+    def test_an_adaptation_with_influences_counts_once_per_repository(self):
+        self.docs["widget"] = influenced(OTHER, base=external())
+        status = self.status({})
+        self.assertEqual({u["url"]: u["skills"] for u in status["upstreams"]}, {MATT: ["widget"], OTHER: ["widget"]})
 
     def test_records_need_a_full_sha(self):
         with self.assertRaisesRegex(ValueError, "full upstream commit SHA"):

@@ -5,12 +5,16 @@ Agent skills maintained in this repository, some adapted from upstream skills.
 ## Language
 
 **Intent doc**:
-The document in `docs/skills/` that states what a skill is for, how it is invoked and, for an adapted skill, how it relates to upstream.
+The document in `docs/skills/` that states what a skill is for, how it is invoked and, for an adapted or influenced skill, how it relates to its upstream and influences.
 _Avoid_: skill doc, design doc
 
 **Upstream**:
 Where an adapted skill comes from: an external GitHub repository, compared at a baseline commit, or an in-repo skill, compared with its current files.
 _Avoid_: origin, parent skill
+
+**Influence**:
+An external skill that a skill borrowed ideas from, listed in its intent doc's `## Influences` section and pinned to the commit last reviewed. It has no Diff snapshot; syncing reports its changes and moves its pin.
+_Avoid_: inspiration, secondary upstream
 
 **Upstream candidate**:
 A skill suite worth exploring for adaptations or inspiration. A suite can already be an upstream for one skill while remaining a candidate for others.
@@ -32,7 +36,7 @@ The recorded difference between an adapted skill's upstream source and the local
 _Avoid_: patch, diff section
 
 **Check record**:
-The checkout-local note of when each external upstream's adapted skills were last compared with it, and at which upstream commit.
+The checkout-local note of when the skills adapted from or influenced by each external repository were last compared with it, and at which commit.
 _Avoid_: freshness state, sync log
 
 **Skill catalog**:

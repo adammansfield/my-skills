@@ -2,13 +2,15 @@
 
 - Keep `README.md` to a bullet list of skills and install commands.
 - Keep skill instructions in `SKILL.md` and UI metadata in `agents/openai.yaml`.
-- Keep licensing and attribution in the root `LICENSE` and `THIRD_PARTY_NOTICES.md`. Add an attribution before adopting a skill from a new external upstream.
+- Keep licensing and attribution in the root `LICENSE` and `THIRD_PARTY_NOTICES.md`. Add an attribution before adopting a skill, or copying or adapting text, from a new external repository. An influence whose ideas alone a skill borrows needs none; its intent doc credits it.
 - Keep domain terms in `GLOSSARY.md`.
 - Keep each skill's intent in `docs/skills/NAME.md`, following [Intent docs](#intent-docs).
 
 ## Intent docs
 
 Intent docs (`docs/skills/NAME.md`) use `# {Skill Name}`, a one-sentence description, and `## Invocation`. Adapted skills also include `## Upstream`, organized with `###` subsections, including exactly one `### Sources` linking the upstream `SKILL.md` and one `### Diff`. An external upstream is a GitHub repository: link its `SKILL.md` by URL, and `### Diff` names the baseline commit there. An in-repo upstream is another skill here: link it as `../../skills/NAME/SKILL.md`, and `### Diff` compares against its working-tree files.
+
+A skill that borrows ideas from external skills, adapted or not, also includes one `## Influences` section with a bullet per influence: a link to its GitHub `SKILL.md` pinned to a full commit SHA, then what the skill took from it. Every external `SKILL.md` link in an intent doc's prose must be its upstream or a listed influence; other mentions of either may link a branch. Link in-repo skills that influenced a skill in ordinary prose, not under `## Influences`. Choose an upstream when the skill keeps upstream's structure and much of its wording, so a Diff helps syncing; otherwise list influences.
 
 Write `### Desired differences` and `### Inherited behavior to preserve` so the local skill could be rebuilt from a substantially changed upstream without `### Diff`: state each change's behavior and, for added or moved text, where it goes, quoting wording where the wording itself matters. Put each reason in a _Why:_ sub-bullet under its change; only stated behavior and quoted wording belong in the skill.
 
@@ -43,7 +45,7 @@ After editing, regenerate the affected skill's `### Diff` section. For an extern
 python3 tools/upstream_snapshots.py --upstream URL --upstream-dir PATH --ref BASELINE_SHA --skill NAME --write
 ```
 
-Keep the baseline unchanged for local edits; follow `sync-upstreams` when adopting upstream changes.
+Keep the baseline unchanged for local edits; a run at the skill's own baseline leaves its influence pins alone; follow `sync-upstreams` when adopting upstream changes.
 
 For an in-repo upstream, regenerate against the working tree:
 
@@ -55,6 +57,6 @@ Editing a skill that others adapt in-repo makes their snapshots stale. In the sa
 
 ## Syncing with upstream
 
-At the start of a fresh session working in this repository, run `python3 tools/upstream_snapshots.py --status`. For each external upstream whose check is due (no successful check or at least 30 days old), follow `sync-upstreams` in check mode, report relevant changes, and continue the requested work. In-repo upstreams are never due; the pre-commit check keeps them current. If `--status` fails, report its error and continue the requested work without checking upstream. This is best-effort agent behavior: if upstream is unavailable, continue without retrying during the session. Explicit check or sync requests always bypass the freshness interval.
+At the start of a fresh session working in this repository, run `python3 tools/upstream_snapshots.py --status`. For each external upstream or influence repository whose check is due (no successful check or at least 30 days old), follow `sync-upstreams` in check mode, report relevant changes, and continue the requested work. In-repo upstreams are never due; the pre-commit check keeps them current. If `--status` fails, report its error and continue the requested work without checking upstream. This is best-effort agent behavior: if upstream is unavailable, continue without retrying during the session. Explicit check or sync requests always bypass the freshness interval.
 
-When syncing upstream, read the intent doc of every adapted skill (each `docs/skills/*.md` with `## Upstream`; `--status` lists them under `skills`) for source mappings, desired differences, and inherited behavior to preserve. Use the repository's [sync-upstreams skill](.agents/skills/sync-upstreams/SKILL.md) for the procedure. Keep any helper scripts in cross-platform Python using only the standard library.
+When syncing upstream, read the intent doc of every adapted or influenced skill (each `docs/skills/*.md` with `## Upstream` or `## Influences`; `--status` lists them under `skills`) for source mappings, influences, desired differences, and inherited behavior to preserve. Use the repository's [sync-upstreams skill](.agents/skills/sync-upstreams/SKILL.md) for the procedure. Keep any helper scripts in cross-platform Python using only the standard library.

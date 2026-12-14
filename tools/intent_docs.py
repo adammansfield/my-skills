@@ -6,6 +6,10 @@ names one upstream SKILL.md. An external upstream is a GitHub repository, and it
 `### Diff` names one baseline commit in that repository. An in-repo upstream is a
 skill in this repository, linked as `../../skills/NAME/SKILL.md`, and its `### Diff`
 compares against the current files instead of a commit.
+
+An optional `## Influences` section lists external skills the skill borrowed ideas from,
+each linked as a GitHub SKILL.md pinned to a full commit SHA. Influences have no Diff.
+Every external SKILL.md link in a doc's prose must be its upstream or a listed influence.
 """
 
 from dataclasses import dataclass
@@ -16,6 +20,7 @@ from typing import Optional, Tuple
 
 GITHUB = r"https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
 EXTERNAL = re.compile(r"(" + GITHUB + r")/blob/[^/\s)]+/([^\s)]+/SKILL\.md)")
+PINNED = re.compile(r"(" + GITHUB + r")/blob/([^/\s)]+)/([^\s)]+/SKILL\.md)")
 IN_REPO = re.compile(r"\]\(\.\./\.\./(skills/[^/\s)]+)/SKILL\.md\)")
 
 
@@ -48,10 +53,19 @@ class Upstream:
 
 
 @dataclass(frozen=True)
+class Influence:
+    """An external skill the skill borrowed ideas from, pinned to the last reviewed commit."""
+    repo: str
+    source: str
+    pin: str
+
+
+@dataclass(frozen=True)
 class IntentDoc:
     text: str
     sections: Tuple[Section, ...]
     upstream: Optional[Upstream]
+    influences: Tuple[Influence, ...] = ()
 
     def body(self, title, level=2):
         section = _one(self.sections, level, title)
@@ -68,17 +82,26 @@ def parse(text):
     if not text[titles[0].body_start:following].strip():
         raise ValueError("include a description between the title and first section")
     _one(sections, 2, "Invocation")
-    upstream = [s for s in sections if (s.level, s.title) == (2, "Upstream")]
-    if not upstream:
-        if EXTERNAL.search(_prose(text)):
-            raise ValueError("intent docs that link an upstream skill require ## Upstream")
-        return IntentDoc(text, sections, None)
-    return IntentDoc(text, sections, _upstream(text, sections, _one(sections, 2, "Upstream")))
+    upstream = None
+    if any((s.level, s.title) == (2, "Upstream") for s in sections):
+        upstream = _upstream(text, sections, _one(sections, 2, "Upstream"))
+    influences = ()
+    if any((s.level, s.title) == (2, "Influences") for s in sections):
+        influences = _influences(text, _one(sections, 2, "Influences"), upstream)
+    declared = {(i.repo, i.source) for i in influences}
+    if upstream and not upstream.in_repo:
+        declared.add((upstream.repo, upstream.source))
+    for repo, path in EXTERNAL.findall(_prose(text)):
+        if (repo, str(PurePosixPath(path).parent)) not in declared:
+            raise ValueError("declare each linked external skill as the upstream or an influence: {} in {}".format(
+                path, repo))
+    return IntentDoc(text, sections, upstream, influences)
 
 
-def declares_upstream(text):
-    """Return whether the text has a `## Upstream` heading outside fenced blocks, without validating it."""
-    return any((s.level, s.title) == (2, "Upstream") for s in _sections(text))
+def declares_sources(text):
+    """Return whether the text has a `## Upstream` or `## Influences` heading outside fenced blocks, without
+    validating it."""
+    return any(s.level == 2 and s.title in ("Upstream", "Influences") for s in _sections(text))
 
 
 def with_diff(doc, target, patches):
@@ -104,6 +127,36 @@ def with_diff(doc, target, patches):
         content += "\n"
     newline = "\r\n" if "\r\n" in doc.text else "\n"
     return doc.text[:diff.start] + content.replace("\n", newline) + doc.text[diff.end:]
+
+
+def with_pins(doc, repo, target):
+    """Return the doc's text with each influence from `repo` pinned to the commit `target`."""
+    section = _one(doc.sections, 2, "Influences")
+    body = doc.text[section.body_start:section.end]
+    pattern = re.compile("(" + re.escape(repo) + r"/blob/)[0-9a-f]{40}(/[^\s)]+/SKILL\.md)")
+    return doc.text[:section.body_start] + pattern.sub(r"\g<1>" + target + r"\g<2>", body) + doc.text[section.end:]
+
+
+def _influences(text, section, upstream):
+    body = _prose(text[section.body_start:section.end])
+    if IN_REPO.search(body):
+        raise ValueError("list only external skills as influences; link in-repo skills in prose")
+    influences = []
+    for repo, ref, path in PINNED.findall(body):
+        if not re.fullmatch(r"[0-9a-f]{40}", ref):
+            raise ValueError("pin each influence to a full commit SHA: {}/{}".format(repo, path))
+        source = PurePosixPath(path).parent
+        if source.is_absolute() or ".." in source.parts:
+            raise ValueError("invalid influence source path: " + path)
+        influence = Influence(repo, str(source), ref)
+        if any((i.repo, i.source) == (repo, influence.source) for i in influences):
+            raise ValueError("duplicate influence: {}/{}".format(repo, path))
+        if upstream and (upstream.repo, upstream.source) == (repo, influence.source):
+            raise ValueError("an influence is already the upstream: {}/{}".format(repo, path))
+        influences.append(influence)
+    if not influences:
+        raise ValueError("list at least one influence under ## Influences")
+    return tuple(influences)
 
 
 def _upstream(text, sections, upstream):
