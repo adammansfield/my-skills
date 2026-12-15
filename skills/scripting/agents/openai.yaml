@@ -1,0 +1,3 @@
+interface:
+  display_name: "Scripting"
+  short_description: "Write strictly checked cross-platform automation scripts"

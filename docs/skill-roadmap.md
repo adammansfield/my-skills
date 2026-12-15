@@ -47,6 +47,10 @@ Consider a fix for a form that loses a draft on reload. The implementer adds a r
 
 Our [Council already borrows from sol-loop](skills/council.md#influences) for review scope, severity, round limits and follow-up reviews. Start with Council for multi-model review. A council that reviewed only the design leaves the implementation unreviewed. When designing delivery, decide whether a separate single-reviewer loop would catch enough additional defects to justify its cost.
 
+## Supporting skills
+
+[Scripting](skills/scripting.md) picks the language and strict checks for scripts that skills or repositories ship. A new skill that ships a helper script should use it.
+
 ## Keeping this roadmap current
 
 Update the local column and priorities as skills ship. The external links pin the revisions examined. Refresh them when revisiting a comparison. The [upstream candidates list](../.agents/skills/explore-upstreams/references/upstream-candidates.md) tracks suites worth exploring. Only the individual intent docs determine which upstreams and influences the repository checks.
