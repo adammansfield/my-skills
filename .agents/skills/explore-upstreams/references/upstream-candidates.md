@@ -25,5 +25,7 @@ The [skill roadmap](../../../../docs/skill-roadmap.md) compares their workflows 
 - **tstack** is the upstream for [Council](../../../../docs/skills/council.md#sources) (`council`).
 - The `council` skill in **tstack** is an [influence](../../../../docs/skills/carry-me.md#influences) on Carry Me, which seeks a second opinion from a different model family.
 - **tstack**'s `sol-loop`, **Matt Pocock Skills**' `code-review` and **Agent Skills**' `code-review-and-quality` are [influences](../../../../docs/skills/council.md#influences) on Council.
+- [Review Code](../../../../docs/skills/review-code.md#influences) draws on those same three skills and **pstack**’s `interrogate`.
+- [Implement](../../../../docs/skills/implement.md#influences) draws on **Matt Pocock Skills**’ `implement` and `implement-spec`, **Agent Skills**’ `incremental-implementation`, **tstack**’s `full-send` and **pstack**’s `principle-sequence-verifiable-units`.
 
 This list is maintained by hand. Adding a suite here has no effect on synchronization. Each adapted skill's intent doc identifies its upstream, and each influenced skill's its influences.
