@@ -18,7 +18,7 @@ Hard requirements outrank ecosystem fit. Take the first rule that matches, and t
 5. **The project already uses Node or Bun**: TypeScript.
 6. **Otherwise**: Python.
 
-Read only the chosen language's reference: [Python](python.md), [TypeScript](typescript.md), [Go](go.md), [Rust](rust.md) or [C#](csharp.md). It gives the commands for running, checking and shipping, and lists its checker's **blind spots**: defects that pass the check and fail at runtime.
+Read only the chosen language's reference: [Python](references/python.md), [TypeScript](references/typescript.md), [Go](references/go.md), [Rust](references/rust.md) or [C#](references/csharp.md). It gives the commands for running, checking and shipping, and lists its checker's **blind spots**: defects that pass the check and fail at runtime.
 
 For a language without a reference, such as bash or PowerShell, follow the rules below and check with that language's standard linter, such as shellcheck or PSScriptAnalyzer. Tell the user there is no reference, and name the operating systems the script cannot run on.
 

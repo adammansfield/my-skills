@@ -1,7 +1,7 @@
 # Maintenance
 
 - Keep `README.md` to a bullet list of skills and install commands.
-- Keep skill instructions in `SKILL.md` and UI metadata in `agents/openai.yaml`.
+- Keep skill instructions in `SKILL.md`, reference files in `references/`, scripts in `scripts/`, and UI metadata in `agents/openai.yaml`.
 - Keep licensing and attribution in the root `LICENSE` and `THIRD_PARTY_NOTICES.md`. Add an attribution before adopting a skill, or copying or adapting text, from a new external repository. An influence whose ideas alone a skill borrows needs none; its intent doc credits it.
 - Keep domain terms in `GLOSSARY.md`.
 - Keep each skill's intent in `docs/skills/NAME.md`, following [Intent docs](#intent-docs).
