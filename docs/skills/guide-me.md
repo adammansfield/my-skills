@@ -25,6 +25,8 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ deciding by default is inherent to the workflow, so it needs no sign of indifference or delegation phrase from the user; asking is reserved for consequential decisions that depend on goals the user has not shared.
 - Remove the last sentence of the paragraph starting "Finding _facts_", "The _decisions_ are the user's: put each to them and wait."
   - _Why:_ it contradicts deciding by default.
+- End the paragraph starting "Finding _facts_" with "Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now."
+  - _Why:_ questions that don't depend on a running lookup can be answered while it runs, so the user isn't kept waiting. Upstream removed this sentence in 72188b2 ("stop asking questions while sub-agents explore"); the "every fact looked up" completion criterion, added upstream in 1fffdf0, still keeps the interview from ending before every lookup has reported.
 - Add a label paragraph right after the decision paragraph: present automatic decisions as bullets labeled **A**, **B**, …, **Z**, **AA**, **AB**, …, skipping any label containing Q; continue the sequence across rounds and retain each decision's label throughout the thread.
   - _Why:_ letters distinguish objections to decisions from answers to numbered questions while preserving upstream question formatting.
   - _Why:_ skipping Q keeps a terse reply such as "Q no" from being mistaken for a reference to `Q1`, `Q2`, and so on.
@@ -54,12 +56,12 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
 
 - Organize the interview as a design tree and work through its frontier in rounds. Dependent questions wait until their prerequisites are settled.
 - Ask the whole unresolved frontier together, using upstream question formatting and recommendations, and keep `Word each question so "yes" accepts your recommended answer.` right after the example.
-- Find each environmental fact through a sub-agent with a fresh context window rather than asking the user to look it up. Keep unrelated questions moving while exploration runs.
-- Finish only when the frontier is empty and the user confirms the shared understanding. Automatic decisions do not replace that final confirmation or authorize implementation.
+- Find each environmental fact through a sub-agent with a fresh context window rather than asking the user to look it up.
+- Finish only when the frontier is empty, every fact has been looked up, and the user confirms the shared understanding. Automatic decisions do not replace that final confirmation or authorize implementation.
 
 ### Diff
 
-Compared with [upstream commit `5863806dd4e1`](https://github.com/mattpocock/skills/commit/5863806dd4e15c63174bee4e7515a4256792ecfa). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
+Compared with [upstream commit `4cf254eb8ad1`](https://github.com/mattpocock/skills/commit/4cf254eb8ad1036500595515332f8b3030c25cce). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
 
 #### SKILL.md
 
@@ -103,11 +105,11 @@ Compared with [upstream commit `5863806dd4e1`](https://github.com/mattpocock/ski
 -Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
 +Each round of user answers and automatic decisions reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. When the user overturns a decision, revisit the decisions that depended on it, keep their labels, and say which changed. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
  
--Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
+-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. The _decisions_ are the user's: put each to them and wait.
 +Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now.
  
--The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
-+The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. This list may drop the rounds' emoji markers and group related items, still leading with those decisions. Do not act on it until the user confirms you have reached a shared understanding.
+-The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
++The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. This list may drop the rounds' emoji markers and group related items, still leading with those decisions. Do not act on it until the user confirms you have reached a shared understanding.
 ````
 
 #### agents/openai.yaml

@@ -9,7 +9,7 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
 ## Influences
 
 - [sol-loop](https://github.com/t3dotgg/tstack/blob/1b7c50ecfdd85154180fa0282a75a7f635ea451e/skills/sol-loop/SKILL.md): the code-review scope, the three severity tiers, the three-round budget, and narrowing later rounds to new changes and open findings.
-- [code-review](https://github.com/mattpocock/skills/blob/7dd7987c1ed67ba8703b93955830fc755546ec21/skills/engineering/code-review/SKILL.md): checking the base and diff before starting any reviewer, and, from its Spec and Standards axes, checking the subject against its intent and against named standards.
+- [code-review](https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/code-review/SKILL.md): checking the base and diff before starting any reviewer, and, from its Spec and Standards axes, checking the subject against its intent and against named standards.
 - [code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/code-review-and-quality/SKILL.md): scoring code on overall code health, the five review dimensions, verifying findings before reporting them, accepting zero findings, ordering findings by importance, stating concrete impact, and keeping pre-existing defects apart.
 
 ## Upstream

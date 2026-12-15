@@ -42,7 +42,7 @@ Follow the explicit user-invoked pattern in `AGENTS.md`: keep a human-facing des
 
 ### Diff
 
-Compared with [upstream commit `5863806dd4e1`](https://github.com/mattpocock/skills/commit/5863806dd4e15c63174bee4e7515a4256792ecfa). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
+Compared with [upstream commit `4cf254eb8ad1`](https://github.com/mattpocock/skills/commit/4cf254eb8ad1036500595515332f8b3030c25cce). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
 
 #### SKILL.md
 
