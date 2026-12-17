@@ -22,6 +22,7 @@ The [skill roadmap](../../../../docs/skill-roadmap.md) compares their workflows 
 
 - **Matt Pocock Skills** is the upstream for [Guide Me](../../../../docs/skills/guide-me.md#sources) (`grilling`), [Guide With Docs](../../../../docs/skills/guide-with-docs.md#sources) (`grill-with-docs`) and [TDD](../../../../docs/skills/tdd.md#sources) (`tdd`).
 - **Matt Pocock Skills**’ `codebase-design`, **Agent Skills**’ `test-driven-development` and **pstack**’s `tdd` and `principle-test-behavior-not-implementation` are [influences](../../../../docs/skills/tdd.md#influences) on TDD.
+- **Agent Skills**' `interview-me` is an [influence](../../../../docs/skills/guide-me.md#influences) on Guide Me, which states the goal it designs for and names what is out of scope.
 - **tstack** is the upstream for [Council](../../../../docs/skills/council.md#sources) (`council`).
 - The `council` skill in **tstack** is an [influence](../../../../docs/skills/carry-me.md#influences) on Carry Me, which seeks a second opinion from a different model family.
 - **tstack**'s `sol-loop`, **Matt Pocock Skills**' `code-review` and **Agent Skills**' `code-review-and-quality` are [influences](../../../../docs/skills/council.md#influences) on Council.

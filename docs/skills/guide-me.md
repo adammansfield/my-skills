@@ -6,6 +6,10 @@ A guided design interview that makes reasonable decisions by default and asks wh
 
 Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "guide me", not "guide me through" a task.` Keep model invocation enabled so the natural-language phrase, including a spoken "Guide me?" opener, can select the skill, and so `guide-with-docs` can load it by name. The exclusion keeps the common request for step-by-step instructions from starting an interview for users who never meant to invoke it.
 
+## Influences
+
+- [interview-me](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/interview-me/SKILL.md): stating the goal being designed for before asking anything, and naming what is out of scope in the final restate.
+
 ## Upstream
 
 ### Sources
@@ -34,8 +38,9 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ one sequence means each number names one item, so a misheard prefix, such as "T3" or "the 3" for D3, still identifies it, and "read an unclear label by its number" makes that explicit. Separate D and Q sequences would make a bare number ambiguous; numbers without prefixes would lose the at-a-glance difference.
   - _Why:_ the reading rule covers only unclear labels and gives no transcription examples, so an ordinary number in a reply is not taken as a reference.
   - _Why:_ the cost is that a round's questions rarely start at Q1 and their numbers have gaps; the example starts its questions at Q3 so this does not read as missing questions.
-- In the paragraph starting "Work the tree in **rounds**", between the frontier definition and the instruction to ask the frontier, add "Resolve automatic decisions, recompute the frontier, and continue through newly unblocked automatic decisions.", and change "Ask the whole frontier" to "Ask the whole remaining frontier".
+- In the paragraph starting "Work the tree in **rounds**", between the frontier definition and the instruction to ask the frontier, add "Resolve automatic decisions, recompute the frontier, and continue through newly unblocked automatic decisions.", and change "Ask the whole frontier" to "Ask the whole remaining frontier". End the paragraph with "Open the first round with the goal you are designing for, in one sentence, so the user can correct it before decisions build on it."
   - _Why:_ automatic decisions unblock others, so a round asks only what is left after deciding everything it can.
+  - _Why:_ every automatic decision rests on the goal the agent inferred, so stating it once, before decisions build on it, lets the user catch a wrong inference at the cheapest point. Interview-me's confidence number is left out: the stated goal is what the user can correct.
 - Replace "Format a round like so:" with "A round can look like this; give each decision, question, and recommendation an emoji marker, but markers, annotations, grouping, and ordering may vary as needed:", and start the example with these automatic decision bullets, each beginning with 🟢 inside the bullet, and a separator before the first question. Name the emoji only in the example, as with ❓ and ➡️:
   ```
   - 🟢 **D1** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
@@ -51,8 +56,9 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
 - Replace the opening "Each round the user answers reshapes the tree" with "Each round of user answers and automatic decisions reshapes the tree", and right after its first sentence add: when the user overturns a decision, revisit the decisions that depended on it, keep their labels, and say which changed.
   - _Why:_ automatic decisions settle prerequisites just as answers do, so they also push the frontier outward.
   - _Why:_ revisiting dependants means later decisions never rest on a rejected one.
-- In the paragraph starting "The session is done", right before "Do not act on it", add: before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. Follow it with "This list may drop the rounds' emoji markers and group related items, still leading with those decisions."
+- In the paragraph starting "The session is done", right before "Do not act on it", add: before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence, then name what is out of scope. Follow it with "This list may drop the rounds' emoji markers and group related items, still leading with those decisions."
   - _Why:_ review lands where it matters, and the record survives long threads.
+  - _Why:_ naming what is out of scope surfaces exclusions the agent assumed silently, which no decision label shows; interview-me finds that silent disagreement about non-goals causes much of the misalignment.
   - _Why:_ the recap comes right before a confirmation question, so a model may format it as one more round; markers on every item would overwhelm it, and grouping related items, such as a decision with the question it answered, can read more clearly.
   - _Why:_ the rounds' freedom to reorder does not extend to the recap's lead. "still leading with those decisions" names the ordering it keeps; "keeping that order" could be read as label order, which would forbid that grouping.
 
@@ -89,7 +95,7 @@ Compared with [upstream commit `4cf254eb8ad1`](https://github.com/mattpocock/ski
 -Format a round like so:
 +Label automatic decisions **D1**, **D2**, … and questions **Q3**, **Q4**, … from one sequence, so each number names one item. Continue the sequence across rounds, retain each label throughout the thread, and read an unclear label by its number.
 +
-+Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Resolve automatic decisions, recompute the frontier, and continue through newly unblocked automatic decisions. Ask the whole remaining frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
++Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Resolve automatic decisions, recompute the frontier, and continue through newly unblocked automatic decisions. Ask the whole remaining frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round. Open the first round with the goal you are designing for, in one sentence, so the user can correct it before decisions build on it.
 +
 +A round can look like this; give each decision, question, and recommendation an emoji marker, but markers, annotations, grouping, and ordering may vary as needed:
  
@@ -121,7 +127,7 @@ Compared with [upstream commit `4cf254eb8ad1`](https://github.com/mattpocock/ski
 +Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent with a fresh context window to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now.
  
 -The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
-+The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence. This list may drop the rounds' emoji markers and group related items, still leading with those decisions. Do not act on it until the user confirms you have reached a shared understanding.
++The session is done when the frontier is empty: every branch of the design tree visited, every fact looked up, nothing left silently assumed. Before asking for confirmation, list every decision still in effect by label, leading with those that are hard to reverse or that you made with low confidence, then name what is out of scope. This list may drop the rounds' emoji markers and group related items, still leading with those decisions. Do not act on it until the user confirms you have reached a shared understanding.
 ````
 
 #### agents/openai.yaml
