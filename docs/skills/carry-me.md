@@ -28,7 +28,7 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   > Get a blind **second opinion** before building on or presenting the consequential automatic decisions you just made. Give them in one batch to a read-only sub-agent with a fresh context window, along with the options you weighed, the user's known goals, and the settled decisions they build on, but not your choices; it may propose a better option. Keep the decisions where it picks your answer, and turn the rest into questions that show both answers and recommend the stronger one.
   - _Why:_ it restores some of the review the stronger default removes without asking the user about every consequential decision.
   - _Why:_ it is blind so the sub-agent's answer is not anchored on Carry Me's.
-  - _Why:_ because it runs before anything builds on a decision, nothing rests on a disputed one, and a disputed decision appears only as a numbered question, never with a letter label.
+  - _Why:_ because it runs before anything builds on a decision, nothing rests on a disputed one, and a disputed decision appears only as a numbered question, never with a D label.
   - _Why:_ sharing the options keeps it to one cheap sub-agent call per batch rather than a second exploration. Carry Me's framing may still steer the sub-agent; the invitation to propose another option catches some missed alternatives.
   - _Why:_ "read-only" keeps a sub-agent that shares the checkout, such as a T3 Code delegate, from editing files while it reviews.
 - Add this paragraph right after the second opinion paragraph:
@@ -50,8 +50,8 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ it adds no rule to redact secrets: these are host and provider capability errors, which rarely carry one, and agents already avoid leaking secrets, so the words would cost every reading to guard against a rare case.
 - In the example, mark each consequential automatic decision, which the blind second opinion agreed with, with 🤖 and every other automatic decision with 🟢, inside the bullet. List a 🤖 bullet first, and name both emoji only in the example. Its decision bullets become:
   ```
-  - 🤖 **A** - **<consequential decision title>.** <summary of the automatic decision the second opinion also chose, its reasons and any meaningful tradeoffs>.
-  - 🟢 **B** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
+  - 🤖 **D1** - **<consequential decision title>.** <summary of the automatic decision the second opinion also chose, its reasons and any meaningful tradeoffs>.
+  - 🟢 **D2** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
   ```
   - _Why:_ Carry Me decides far more on the user's behalf than Guide Me, including consequential decisions Guide Me would ask about, so 🤖 lets the user spot the weighty choices they did not make. The placeholder names the second opinion so 🤖 reads as checked, not merely automatic.
   - _Why:_ 🟢 keeps Guide Me's meaning, so both skills mark ordinary automatic decisions the same way.
@@ -90,7 +90,7 @@ Compared with the working-tree [`guide-me`](../../skills/guide-me/SKILL.md) file
 -Make reasonable decisions on the user's behalf by default. Summarize automatic decisions, their reasons, and meaningful tradeoffs. Ask when missing information about the user's goals or priorities could materially change a consequential decision. Consequential decisions substantially affect people, outcomes, resources, or future options. Consider downstream effects and the difficulty or cost of changing course.
 +Decide on the user's behalf by default, accepting your recommended answer even for consequential decisions with legitimate alternatives. When in doubt, decide and say so. Summarize automatic decisions, their reasons, and meaningful tradeoffs. Ask only when a decision depends on the user's goals, values, or constraints that you cannot reasonably infer, and a wrong guess would be costly or hard to reverse. Consequential decisions substantially affect people, outcomes, resources, or future options.
  
- Present automatic decisions as bullets labeled **A**, **B**, …, **Z**, **AA**, **AB**, …, skipping any label containing Q; continue the sequence across rounds and retain each decision's label throughout the thread.
+ Label automatic decisions **D1**, **D2**, … and questions **Q3**, **Q4**, … from one sequence, so each number names one item. Continue the sequence across rounds, retain each label throughout the thread, and read an unclear label by its number.
  
  Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Resolve automatic decisions, recompute the frontier, and continue through newly unblocked automatic decisions. Ask the whole remaining frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
  
@@ -101,9 +101,9 @@ Compared with the working-tree [`guide-me`](../../skills/guide-me/SKILL.md) file
  A round can look like this; give each decision, question, and recommendation an emoji marker, but markers, annotations, grouping, and ordering may vary as needed:
  
  ```
--- 🟢 **A** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
-+- 🤖 **A** - **<consequential decision title>.** <summary of the automatic decision the second opinion also chose, its reasons and any meaningful tradeoffs>.
- - 🟢 **B** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
+-- 🟢 **D1** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
++- 🤖 **D1** - **<consequential decision title>.** <summary of the automatic decision the second opinion also chose, its reasons and any meaningful tradeoffs>.
+ - 🟢 **D2** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
  
  ---
 ````

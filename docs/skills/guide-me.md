@@ -27,15 +27,19 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ it contradicts deciding by default.
 - End the paragraph starting "Finding _facts_" with "Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now."
   - _Why:_ questions that don't depend on a running lookup can be answered while it runs, so the user isn't kept waiting. Upstream removed this sentence in 72188b2 ("stop asking questions while sub-agents explore"); the "every fact looked up" completion criterion, added upstream in 1fffdf0, still keeps the interview from ending before every lookup has reported.
-- Add a label paragraph right after the decision paragraph: present automatic decisions as bullets labeled **A**, **B**, …, **Z**, **AA**, **AB**, …, skipping any label containing Q; continue the sequence across rounds and retain each decision's label throughout the thread.
-  - _Why:_ letters distinguish objections to decisions from answers to numbered questions while preserving upstream question formatting.
-  - _Why:_ skipping Q keeps a terse reply such as "Q no" from being mistaken for a reference to `Q1`, `Q2`, and so on.
+- Add this label paragraph right after the decision paragraph, and renumber the example's questions **Q3** and **Q4**:
+  > Label automatic decisions **D1**, **D2**, … and questions **Q3**, **Q4**, … from one sequence, so each number names one item. Continue the sequence across rounds, retain each label throughout the thread, and read an unclear label by its number.
+  - _Why:_ the D prefix tells objections to decisions apart from answers to questions at a glance, and questions keep upstream's **Q** format; only their numbers come from the shared sequence.
+  - _Why:_ numbered labels survive voice dictation, which garbles single letters: B, D, E, G, P, T and V sound alike, and a lone "T" comes out as "tea" or "the".
+  - _Why:_ one sequence means each number names one item, so a misheard prefix, such as "T3" or "the 3" for D3, still identifies it, and "read an unclear label by its number" makes that explicit. Separate D and Q sequences would make a bare number ambiguous; numbers without prefixes would lose the at-a-glance difference.
+  - _Why:_ the reading rule covers only unclear labels and gives no transcription examples, so an ordinary number in a reply is not taken as a reference.
+  - _Why:_ the cost is that a round's questions rarely start at Q1 and their numbers have gaps; the example starts its questions at Q3 so this does not read as missing questions.
 - In the paragraph starting "Work the tree in **rounds**", between the frontier definition and the instruction to ask the frontier, add "Resolve automatic decisions, recompute the frontier, and continue through newly unblocked automatic decisions.", and change "Ask the whole frontier" to "Ask the whole remaining frontier".
   - _Why:_ automatic decisions unblock others, so a round asks only what is left after deciding everything it can.
 - Replace "Format a round like so:" with "A round can look like this; give each decision, question, and recommendation an emoji marker, but markers, annotations, grouping, and ordering may vary as needed:", and start the example with these automatic decision bullets, each beginning with 🟢 inside the bullet, and a separator before the first question. Name the emoji only in the example, as with ❓ and ➡️:
   ```
-  - 🟢 **A** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
-  - 🟢 **B** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
+  - 🟢 **D1** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
+  - 🟢 **D2** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
 
   ---
   ```
@@ -68,7 +72,7 @@ Compared with [upstream commit `4cf254eb8ad1`](https://github.com/mattpocock/ski
 ````diff
 --- upstream/skills/productivity/grilling/SKILL.md
 +++ skills/guide-me/SKILL.md
-@@ -1,15 +1,24 @@
+@@ -1,30 +1,39 @@
  ---
 -name: grilling
 -description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
@@ -83,22 +87,30 @@ Compared with [upstream commit `4cf254eb8ad1`](https://github.com/mattpocock/ski
 +Make reasonable decisions on the user's behalf by default. Summarize automatic decisions, their reasons, and meaningful tradeoffs. Ask when missing information about the user's goals or priorities could materially change a consequential decision. Consequential decisions substantially affect people, outcomes, resources, or future options. Consider downstream effects and the difficulty or cost of changing course.
  
 -Format a round like so:
-+Present automatic decisions as bullets labeled **A**, **B**, …, **Z**, **AA**, **AB**, …, skipping any label containing Q; continue the sequence across rounds and retain each decision's label throughout the thread.
++Label automatic decisions **D1**, **D2**, … and questions **Q3**, **Q4**, … from one sequence, so each number names one item. Continue the sequence across rounds, retain each label throughout the thread, and read an unclear label by its number.
 +
 +Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Resolve automatic decisions, recompute the frontier, and continue through newly unblocked automatic decisions. Ask the whole remaining frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
 +
 +A round can look like this; give each decision, question, and recommendation an emoji marker, but markers, annotations, grouping, and ordering may vary as needed:
  
  ```
-+- 🟢 **A** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
-+- 🟢 **B** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
+-❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
++- 🟢 **D1** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
++- 🟢 **D2** - **<decision title>.** <summary of the automatic decision, its reasons and any meaningful tradeoffs>.
 +
 +---
 +
- ❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
++❓ **Q3** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
  
  ➡️ <your recommended answer>
-@@ -23,8 +32,8 @@
+ 
+ ---
+ 
+-❓ **Q2** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
++❓ **Q4** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
+ 
+ ➡️ <your recommended answer>
+ ```
  
  Word each question so "yes" accepts your recommended answer.
  
