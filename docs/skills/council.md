@@ -48,7 +48,7 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - The labels: "must: the proposal fails its goal (for code: the intended case is wrong)", "should: a real problem people will hit (for code: a real bug callers will hit)", "could: everything else".
   - One paragraph after the labels: "Before reporting a finding, verify it against the evidence available (for code: the callers, guards and tests that reach it), and drop it if it does not hold. Must and should findings need concrete support; report a concern you could not verify as could and say so. Zero findings is a valid result. State the concrete impact, quantifying it when evidence permits. Breaking a documented standard is could unless it also meets must or should. Label a defect the subject did not introduce could and start its claim with `pre-existing:`, unless the subject exposes it, makes it worse, or sets out to fix it."
   - The score: "the net effect of adopting the proposal on its goal (for code: on overall code health) from -1 to 1 in steps of 0.25: 1 greatly improves it, 0.5 improves it, 0 leaves it no better or worse, -0.5 harms it, -1 greatly harms it." Then: "If several options are compared and none is chosen yet, or there is no proposal, write `SCORE: no score` and label each suggestion could."
-  - The test guidance: "For code, do not raise findings or lower the score for missing permanent tests on narrow fixes, UI polish, or exotic edges when the author provides verification proof, and flag low-value or redundant new tests in the diff."
+  - The test guidance: "For code, do not raise findings or lower the score for missing permanent tests on narrow fixes, UI polish, or rare edge cases when the author provides verification proof, and flag low-value or redundant new tests in the diff."
   - The reply format, "most important finding first": a `SCORE: <signed score, or no score>` line, then one line per finding, `<id> <must|should|could> <location> - <claim> - <suggested fix>`, where the location is file:line for code and otherwise the section or option.
 
   The later-round add-on, also in a `text` fence after "For later rounds, add to the brief:", asks for only the changes since the previous round and the findings still open but a score for the whole revised subject, has the reply list each earlier finding as `<id> resolved` or `<id> open <label>` after the SCORE line and before any new findings, resolves findings against the dropped options it names, and lists disputed findings with the author's evidence.
@@ -67,13 +67,11 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ every council asks for a score, not only code reviews or `council N`, because the score measures the net value of what is being adopted, which the findings, a list of what is wrong, do not. With no chosen option there is nothing being adopted, and per-option scores would complicate the reply format and the table. Brainstormed suggestions labelled could end the loop after one round under the stop rule, so brainstorming needs no separate path.
   - _Why:_ `council N` keeps upstream's target but on the brief's own scale, so `council 0.75` asks every delegate to reach +0.75. An invalid N is asked about before any delegate starts, because converting upstream's ten-point habit, such as `council 8`, or rounding `council 0.8` would silently change the user's threshold. A subject without a proposal cannot be scored, so the target is announced as not applying rather than holding the loop open.
   - _Why:_ a fixed reply format lets the author count findings by label for the table and track ids across rounds.
-  - _Why:_ the test guidance moves into the brief because delegates, not the author, act on it. It keeps "exotic edges" and "new" tests from earlier upstream versions, so a delegate neither asks for tests on rare edges nor flags tests the change did not add.
+  - _Why:_ the test guidance moves into the brief because delegates, not the author, act on it. It keeps the rare-edge-case exemption from earlier upstream versions, in sol-loop's current "rare edge cases" wording, and "new" tests, so a delegate neither asks for tests on rare edges nor flags tests the change did not add.
   - _Why:_ one skill keeps the brief, reply format and stop rule common to every council. Revisit a split if code review needs its own invocation, or develops a distinct review process that the shared brief can no longer express clearly, such as its own standing checklist, evidence-gathering procedure or reply format. Before giving code review its own trigger, settle which requests justify starting costly cross-family reviews, and avoid colliding with an installed `code-review` skill.
-- In `## Running rounds`, replace the first bullet with: "Verify each delegate's findings against the subject as results arrive and decide what to fix while the other delegates run, but do not edit files while a delegate still reviews the same checkout. If the user's instructions mark a delegate as non-blocking, do not wait for it; treat a late result as feedback and do not record it in the table."
+- In `## Running rounds`, replace the first bullet with: "Verify each delegate's findings against the subject as results arrive and decide what to fix while the other delegates run, but do not edit files while a delegate still reviews the same checkout."
   - _Why:_ every council has a subject, which is code only for a code review; the word matches the brief's Subject field. Deciding what to fix while the others run uses the wait.
-  - _Why:_ "while a delegate still reviews the same checkout" rather than upstream's "until all delegates finish the round": it protects the files a delegate reads without blocking edits it cannot see.
-  - _Why:_ the non-blocking rule, kept from earlier upstream versions, lets the user's instructions keep a slow family from holding up every round, and keeps its late result out of the table, whose rounds it did not take part in.
-- Replace upstream's "Fix real bugs and run fresh rounds until every delegate hits `N/10` (or is satisfied)." with these bullets:
+  - _Why:_ "while a delegate still reviews the same checkout" rather than upstream's "until all delegates finish the round": it protects the files a delegate reads without blocking edits it cannot see.- Replace upstream's "Fix real bugs and run fresh rounds until every delegate hits `N/10` (or is satisfied)." with these bullets:
   - "Fix the findings you agree with and run fresh rounds until every delegate is satisfied, or until a round limit the user's instructions set. Each full review pass counts as one round, including a fresh review after fixes."
   - "A delegate is satisfied when none of its must or should findings is still open, other than disputed ones it held after seeing your evidence. Its score does not decide unless the user set a target: then its latest score must also reach N, and a delegate that gives no score has not reached it."
   - "Fixes to could findings, comments, docs or formatting, and deleting redundant tests, need no fresh review."
@@ -126,7 +124,7 @@ Compared with [upstream commit `b4260d887cf2`](https://github.com/t3dotgg/tstack
  ---
  
  # Council
-@@ -8,39 +8,143 @@
+@@ -8,39 +8,141 @@
  Before auditing, address outstanding PR comments, fix known issues, and run
  checks (skip fixes to code being replaced).
  
@@ -200,7 +198,7 @@ Compared with [upstream commit `b4260d887cf2`](https://github.com/t3dotgg/tstack
 +proposal, write `SCORE: no score` and label each suggestion could.
 +
 +For code, do not raise findings or lower the score for missing permanent tests
-+on narrow fixes, UI polish, or exotic edges when the author provides
++on narrow fixes, UI polish, or rare edge cases when the author provides
 +verification proof, and flag low-value or redundant new tests in the diff.
 +
 +Reply in this format, most important finding first:
@@ -231,9 +229,7 @@ Compared with [upstream commit `b4260d887cf2`](https://github.com/t3dotgg/tstack
 -  immediately and check with the user.
 +- Verify each delegate's findings against the subject as results arrive and
 +  decide what to fix while the other delegates run, but do not edit files
-+  while a delegate still reviews the same checkout. If the user's
-+  instructions mark a delegate as non-blocking, do not wait for it; treat a
-+  late result as feedback and do not record it in the table.
++  while a delegate still reviews the same checkout.
 +- Fix the findings you agree with and run fresh rounds until every delegate
 +  is satisfied, or until a round limit the user's instructions set. Each full
 +  review pass counts as one round, including a fresh review after fixes.

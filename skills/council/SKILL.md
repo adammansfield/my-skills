@@ -72,7 +72,7 @@ it. If several options are compared and none is chosen yet, or there is no
 proposal, write `SCORE: no score` and label each suggestion could.
 
 For code, do not raise findings or lower the score for missing permanent tests
-on narrow fixes, UI polish, or exotic edges when the author provides
+on narrow fixes, UI polish, or rare edge cases when the author provides
 verification proof, and flag low-value or redundant new tests in the diff.
 
 Reply in this format, most important finding first:
@@ -96,9 +96,7 @@ or none>.
 
 - Verify each delegate's findings against the subject as results arrive and
   decide what to fix while the other delegates run, but do not edit files
-  while a delegate still reviews the same checkout. If the user's
-  instructions mark a delegate as non-blocking, do not wait for it; treat a
-  late result as feedback and do not record it in the table.
+  while a delegate still reviews the same checkout.
 - Fix the findings you agree with and run fresh rounds until every delegate
   is satisfied, or until a round limit the user's instructions set. Each full
   review pass counts as one round, including a fresh review after fixes.
