@@ -89,8 +89,9 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ a small, sound change can honestly score below the target; rescoring unchanged work only invites score shopping.
 - In the scope-creep bullet, replace "nits" with "could findings" and "the PR size starts to grow meaningfully from review changes" with "the change starts to grow meaningfully from review fixes".
   - _Why:_ it names the optional tier by its label, and a council also reviews branches, working trees and plans with no PR.
-- After the scope-creep bullet, add: "When the loop stops before every delegate is satisfied, list any fixes made after the last review as not re-reviewed, name each delegate still short of a target, show each open disagreement with both sides in two or three lines, and let the user decide."
-  - _Why:_ the loop can stop on a user limit, a stalled target, a growing change or held disputes; fixes made after the last review were never checked, so the user should know before relying on them, and each dispute is the user's call.
+- After the scope-creep bullet, add: "When the loop stops, show each held dispute with both sides in two or three lines and let the user decide. If it stops before every delegate is satisfied, also list any fixes made after the last review as not re-reviewed and name each delegate still short of a target."
+  - _Why:_ each held dispute is the user's call, and a delegate holding only disputes counts as satisfied, so disputes are shown however the loop stops.
+  - _Why:_ the loop can also stop early on a user limit, a stalled target or a growing change; fixes made after the last review were never checked, so the user should know before relying on them.
 - In `## Reporting`, replace "Report all results in the thread. If a PR is open, edit the PR description (do not post a comment) to place this table before the final attribution line:" with "Report all results in the thread, with the useful findings, disagreements, and recommended next steps. If the work ends in a pull request, place this table in its description before the final attribution line; if the PR is open, edit the description (do not post a comment):"
   - _Why:_ naming what the thread report holds keeps the summary earlier upstream versions asked for.
   - _Why:_ any council, including one on a design, can explain the decisions behind a PR opened after it, not only one already open.
@@ -251,10 +252,10 @@ Compared with [upstream commit `b4260d887cf2`](https://github.com/t3dotgg/tstack
 +- Fight scope creep: never add tests or helpers just to chase could findings
 +  or higher scores. If the change starts to grow meaningfully from review
 +  fixes, stop immediately and check with the user.
-+- When the loop stops before every delegate is satisfied, list any fixes made
-+  after the last review as not re-reviewed, name each delegate still short of
-+  a target, show each open disagreement with both sides in two or three
-+  lines, and let the user decide.
++- When the loop stops, show each held dispute with both sides in two or three
++  lines and let the user decide. If it stops before every delegate is
++  satisfied, also list any fixes made after the last review as not
++  re-reviewed and name each delegate still short of a target.
  
  ## Reporting
  

@@ -117,10 +117,10 @@ or none>.
 - Fight scope creep: never add tests or helpers just to chase could findings
   or higher scores. If the change starts to grow meaningfully from review
   fixes, stop immediately and check with the user.
-- When the loop stops before every delegate is satisfied, list any fixes made
-  after the last review as not re-reviewed, name each delegate still short of
-  a target, show each open disagreement with both sides in two or three
-  lines, and let the user decide.
+- When the loop stops, show each held dispute with both sides in two or three
+  lines and let the user decide. If it stops before every delegate is
+  satisfied, also list any fixes made after the last review as not
+  re-reviewed and name each delegate still short of a target.
 
 ## Reporting
 
