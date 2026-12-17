@@ -8,7 +8,7 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
 
 ## Influences
 
-- [council](https://github.com/t3dotgg/tstack/blob/1b7c50ecfdd85154180fa0282a75a7f635ea451e/skills/council/SKILL.md): a second opinion from a different model family.
+- [council](https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/council/SKILL.md): a second opinion from a different model family.
 
 ## Upstream
 
@@ -37,11 +37,11 @@ Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `U
   - _Why:_ "model family" rather than "provider", because T3 Code lists each account as its own provider, and another account with the same models adds no independence.
   - _Why:_ one other model family, not one per available family, keeps the one-call budget.
   - _Why:_ the most capable model makes the review strong, and high effort suits reviewing consequential decisions. A provider's default model was not enough: a host may list several models without marking a default, and a default may be a small, fast model.
-  - _Why:_ "most capable" rather than council's "latest flagship", because recency is a weak proxy for review quality, a newer small model can be the latest, and an agent may not know which models are newest; comparing the tiers a host lists is a judgment it can make.
+  - _Why:_ "most capable" rather than council's "flagship", because the newest or headline model is a weak proxy for review quality, and an agent may not know which models are newest; comparing the tiers a host lists is a judgment it can make.
   - _Why:_ "from that family" spans every account of the family, so an account offering only a small model does not limit the pick when another offers a stronger one.
   - _Why:_ it names no specific models, which would age and rank models on the host's behalf; "such as GPT for a Claude agent" already shows what a different family means.
   - _Why:_ naming the account lets user rules about which accounts to use pick among several eligible instances, so the skill needs no preference order.
-  - _Why:_ unlike council, which reports a missing provider rather than substitutes, Carry Me falls back to its own sub-agent so the interview keeps moving.
+  - _Why:_ unlike [Council](council.md), which reports a missing family and leaves its seat empty, Carry Me falls back to its own sub-agent so the interview keeps moving.
   - _Why:_ it names no host tools: a host that runs other model families, such as T3 Code with `orchestrator_capabilities` and `delegate_task`, already says how, so naming them here would cache the host's instructions.
   - _Why:_ "ends without an answer" rather than "times out", because T3 Code's `delegate_task` stops waiting after 45 seconds while a sub-agent at high effort keeps running; only a sub-agent that finishes or fails without an answer triggers the fallback.
   - _Why:_ naming the model every round makes a skipped cross-family review visible, whether none was available, the agent never looked, or the call failed; silence would look the same as success. One phrase per round is the cost.
