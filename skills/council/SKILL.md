@@ -5,36 +5,31 @@ description: Use when the user requests "council".
 
 # Council
 
-Before an audit, address outstanding PR comments, fix known issues, and run
-relevant checks. Give council the updated implementation; do not defer known
-fixes until reviews return. If the user wants to discard the implementation
-and explore new ideas, skip fixes to code being replaced.
+Before auditing, address outstanding PR comments, fix known issues, and run
+checks (skip fixes to code being replaced).
 
-Bring in delegates to help with the user's request, usually for review or
-feedback. Seat one strong model from each of up to three model families, such
-as Claude, GPT and Gemini. If the user's instructions name council members,
-use those, with the account, model and effort they name. Otherwise pick the
-most capable model available from each family at high reasoning effort.
+Run read-only delegates in parallel to help with the user's request, usually
+for review or feedback. Seat one strong model from each of up to three model
+families, such as Claude, GPT and Gemini. If the user's instructions name
+council members, use those, with the account, model and effort they name.
+Otherwise pick the most capable model available from each family at high
+reasoning effort.
 
-Start one delegate per model in parallel, and run with every family you can
-reach, even one. If a family has no reachable model, or a named member is
-unavailable, report it, quoting the exact error message, if there was one,
-without its stack trace. Leave its seat empty rather than giving it to another
-model from a family already seated.
-
-Collect the delegates' responses and summarize the useful findings,
-disagreements, and recommended next steps.
-
-Do not wait idle. When a result arrives, check its findings against the subject
-at once and decide what to fix while the other delegates run. Do not edit
-files while a delegate still reviews the same checkout. If the user's
-instructions mark a delegate as non-blocking, do not wait for it; treat a
-late result as feedback and do not record it in the table.
+Run with every family you can reach, even one. If a family has no reachable
+model, or a named member is unavailable, report it, quoting the exact error
+message, if there was one, without its stack trace. Leave its seat empty
+rather than giving it to another model from a family already seated.
 
 For a code review, the change spans its merge base with the default branch,
 or the base the user names, through the working tree, untracked files
 included. Confirm the base resolves and the diff is not empty before starting
 any delegate.
+
+For `council N`, N is a target score on the brief's scale, from -1 to 1 in
+steps of 0.25. If N is outside that range or off its steps, ask the user
+before starting any delegate. If several options are compared and none is
+chosen yet, or there is no proposal, say at the start that the target does
+not apply.
 
 Give every delegate the same brief, with each field filled in:
 
@@ -97,8 +92,42 @@ resolved. Disputed findings, with the author's evidence: <ids and evidence,
 or none>.
 ```
 
-If the work ends in a pull request, put the results in the PR description.
-Put this section before the model and harness line at the end:
+## Running rounds
+
+- Verify each delegate's findings against the subject as results arrive and
+  decide what to fix while the other delegates run, but do not edit files
+  while a delegate still reviews the same checkout. If the user's
+  instructions mark a delegate as non-blocking, do not wait for it; treat a
+  late result as feedback and do not record it in the table.
+- Fix the findings you agree with and run fresh rounds until every delegate
+  is satisfied, or until a round limit the user's instructions set. Each full
+  review pass counts as one round, including a fresh review after fixes.
+- A delegate is satisfied when none of its must or should findings is still
+  open, other than disputed ones it held after seeing your evidence. Its
+  score does not decide unless the user set a target: then its latest score
+  must also reach N, and a delegate that gives no score has not reached it.
+- Fixes to could findings, comments, docs or formatting, and deleting
+  redundant tests, need no fresh review.
+- If you disagree with a must or should finding, send it back once in the
+  next round with your evidence. If the delegate still holds it open, leave
+  it for the user rather than another round. When you drop an option, its
+  findings close.
+- If a delegate falls short only of the target and no justified fix within
+  scope remains, stop rather than rescore unchanged work.
+- Fight scope creep: never add tests or helpers just to chase could findings
+  or higher scores. If the change starts to grow meaningfully from review
+  fixes, stop immediately and check with the user.
+- When the loop stops before every delegate is satisfied, list any fixes made
+  after the last review as not re-reviewed, name each delegate still short of
+  a target, show each open disagreement with both sides in two or three
+  lines, and let the user decide.
+
+## Reporting
+
+Report all results in the thread, with the useful findings, disagreements,
+and recommended next steps. If the work ends in a pull request, place this
+table in its description before the final attribution line; if the PR is
+open, edit the description (do not post a comment):
 
 ```markdown
 ## Council review
@@ -113,26 +142,9 @@ Reviewed: the diff from `main`
 | Gemini Pro | 0 must, 2 should, 0 could (+0.5) | 0 must, 0 should, 1 could (+0.75) |
 ```
 
-Name what was reviewed. In each cell, count by label the findings the delegate
-had open in that round, earlier ones it marked open plus new ones, before your
+Name what was reviewed. If the user set a target, add `Target: <signed N>`
+after `Rounds:`. In each cell, count by label the findings the delegate had
+open in that round, earlier ones it marked open plus new ones, before your
 fixes, then give its score with its sign.
 
-If a delegate gives no score, write `no score`. Do not invent one.
-If the PR is open, edit the description. Do not post a comment for this.
-If there is no PR, put the same results in the final reply only.
-
-If you agree with their recommendations, make the changes and request a fresh
-review after. Continue this process until all delegates are satisfied with the
-outcome, for at most three rounds unless the user's instructions set another
-limit. Each full review pass counts as one round, including a fresh review
-after fixes. A delegate is satisfied when none of its must or should findings is
-still open; its score does not decide. Fixes to could findings, comments or
-docs need no fresh review. If you disagree with a must or should finding, send
-it back in the next round with your evidence. When you drop an option, its
-findings close. When the rounds run out, list any fixes made after the last
-review as not re-reviewed, show each open disagreement with both sides in two
-or three lines, and let the user decide.
-
-Do not let repeated reviews result in scope creep. It is your job to fight to
-keep scope limited. Never add tests or extract helpers solely to satisfy
-could findings or chase a higher score once real bugs are fixed.
+Write `no score` if a delegate omits one; never invent a score.
