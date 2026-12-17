@@ -15,12 +15,18 @@ Try each capability on a single change before automating delivery or running sev
 | 5 | Fully autonomous delivery | With explicit permission to merge, recheck the final revision and confirm what landed. Reuse the readiness checks from the human merge workflow so the two paths agree about when a change is safe to merge. | Theo’s [full-send][tstack-full-send] and Lauren’s [Autopilot-full][play-autopilot-full] |
 | 6 | Parallel implementation | Assign independent work to separate workers, integrate their changes and verify the combined result. Parallel work saves time but multiplies coordination costs and the risk of missing an interaction. | Matt’s [implement-spec][matt-implement-spec] and Lauren’s [Feature][play-feature] and [swarm][pstack-swarm] |
 
+Also planned, outside the delivery sequence:
+
+- **Thread recap** (working name `fill-me-in`). After a long thread, explain what it produced overall, one sentence per independent change first, and call [Tutor Me](skills/tutor-me.md) for depth. Verify against the actual work, claim only the thread's own changes, and give items waiting on the user at most one line, leaving loose ends to [Settle Thread](skills/settle-thread.md). Study Lauren’s [ketchup][pstack-ketchup].
+- **Decision records and glossary.** A documentation skill that could replace the separately installed `domain-modeling` that [Guide With Docs](skills/guide-with-docs.md) and [Carry With Docs](skills/carry-with-docs.md) require. Study Matt’s [domain-modeling][matt-domain-modeling] and Addy’s [documentation-and-adrs][addy-documentation-and-adrs].
+
 ## Workflow comparison
 
-Compared on 2026-12-15. A dash means the collection has no dedicated equivalent. A repeated entry can cover several stages in one run.
+Compared on 2026-12-15, and the "Understand existing code" row on 2026-12-17. A dash means the collection has no dedicated equivalent. A repeated entry can cover several stages in one run.
 
 | Stage | This collection | Theo Browne · tstack | Addy Osmani · Agent Skills | Matt Pocock · Skills | Lauren Tan · pstack |
 | --- | --- | --- | --- | --- | --- |
+| Understand existing code | [Tutor Me](skills/tutor-me.md) explains what it is, how it works and why | — | — | [wait-what][matt-wait-what] re-pitches a message, [teach][matt-teach] runs a course across sessions | [teach][pstack-teach] runs [how][pstack-how] and [why][pstack-why] |
 | Clarify the goal | [Guide Me](skills/guide-me.md), [Carry Me](skills/carry-me.md) | Lead agent, optionally [council][tstack-council] | [interview-me][addy-interview-me] | [grill-me][matt-grill-me], [grill-with-docs][matt-grill-with-docs] | [sharpen][pstack-sharpen], [Prototype][play-prototype] |
 | Design and plan | [Guide With Docs](skills/guide-with-docs.md), [Carry With Docs](skills/carry-with-docs.md) | Lead agent | [/spec][cmd-spec], [/planning][cmd-planning] | [to-spec][matt-to-spec], [to-tickets][matt-to-tickets] | [architect][pstack-architect], [Multi-phase plan][play-multi-phase-plan] |
 | Implement | [Implement](skills/implement.md) orders changes and commits verified increments | Lead agent in [full-send][tstack-full-send] | [/build or /build auto][cmd-build] | [implement][matt-implement], [implement-spec][matt-implement-spec] | [Feature][play-feature] delegates coding, [arena][pstack-arena] compares alternatives |
@@ -69,6 +75,7 @@ Update the local column and priorities as skills ship. The external links pin th
 [addy-code-review-and-quality]: https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/code-review-and-quality/SKILL.md
 [addy-git-workflow-and-versioning]: https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/git-workflow-and-versioning/SKILL.md
 [addy-ci-cd-and-automation]: https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/ci-cd-and-automation/SKILL.md
+[addy-documentation-and-adrs]: https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/documentation-and-adrs/SKILL.md
 [cmd-spec]: https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/commands/spec.toml
 [cmd-planning]: https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/commands/planning.toml
 [cmd-build]: https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/commands/build.toml
@@ -85,6 +92,8 @@ Update the local column and priorities as skills ship. The external links pin th
 [matt-tdd]: https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/tdd/SKILL.md
 [matt-code-review]: https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/code-review/SKILL.md
 [matt-pr]: https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/pr/SKILL.md
+[matt-wait-what]: https://github.com/mattpocock/skills/blob/61703f8f71d668e40369940cc95e0d758d02e67b/skills/productivity/wait-what/SKILL.md
+[matt-teach]: https://github.com/mattpocock/skills/blob/61703f8f71d668e40369940cc95e0d758d02e67b/skills/productivity/teach/SKILL.md
 
 [pstack-poteto-mode]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/SKILL.md
 [pstack-sharpen]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/sharpen/SKILL.md
@@ -94,6 +103,10 @@ Update the local column and priorities as skills ship. The external links pin th
 [pstack-tdd]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/tdd/SKILL.md
 [pstack-interrogate]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/interrogate/SKILL.md
 [pstack-swarm]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/swarm/SKILL.md
+[pstack-teach]: https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/teach/SKILL.md
+[pstack-how]: https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/how/SKILL.md
+[pstack-why]: https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/why/SKILL.md
+[pstack-ketchup]: https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/ketchup/SKILL.md
 [play-prototype]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/prototype.md
 [play-multi-phase-plan]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md
 [play-feature]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/feature.md
