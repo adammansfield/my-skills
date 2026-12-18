@@ -21,6 +21,15 @@
 npx skills add adammansfield/my-skills --skill '*'
 ```
 
+## Maintaining
+
+Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
+
+- **Set up:** run `git config core.hooksPath .githooks` once per clone.
+- **Adapt a skill:** ask it to adapt one, as in "adapt unslop from Lauren Tan's pstack". Say "explore upstreams" to look for candidates first.
+- **Update from upstream:** say "sync upstreams". Agents also check upstream every 30 days on their own.
+- **Use your edits locally:** say "link skills".
+
 [matt-grill-with-docs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/SKILL.md
 [matt-grilling]: https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
 [matt-tdd]: https://github.com/mattpocock/skills/blob/main/skills/engineering/tdd/SKILL.md
