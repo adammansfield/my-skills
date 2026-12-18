@@ -96,12 +96,12 @@ def _coverage_errors(tree, skill_catalog):
         readme = tree.read("README.md") if "README.md" in skill_catalog.paths else ""
     except (OSError, ValueError) as error:
         return [("README.md", str(error))]
-    bullets = [line for line in readme.splitlines() if re.match(r"\s*[-*] ", line)]
+    lines = readme.splitlines()
     for name, skill in skill_catalog.skills.items():
         if name not in skill_catalog.docs:
             errors.append((skill.path, "missing intent doc " + catalog.doc_path(name)))
-        if not any("(`{}`)".format(name) in line for line in bullets):
-            errors.append((skill.path, "README.md must list (`{}`) in a bullet".format(name)))
+        if not any(re.match(r"\s*[-*] `{}`:".format(re.escape(name)), line) for line in lines):
+            errors.append((skill.path, "README.md must start a bullet with `{}`:".format(name)))
     return errors
 
 

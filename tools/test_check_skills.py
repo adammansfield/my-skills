@@ -34,7 +34,7 @@ An example skill.
 
 Use the example trigger.
 '''
-README = '- **Example** (`example`): an example skill.\n'
+README = '- `example`: an example skill.\n'
 UPSTREAM = '''
 ## Upstream
 
@@ -106,7 +106,7 @@ class MetadataChecks(unittest.TestCase):
         self.files.update({"skills/{}/SKILL.md".format(name): SKILL.replace("example", name),
                            "skills/{}/agents/openai.yaml".format(name): UI,
                            "docs/skills/{}.md".format(name): DOC + IN_REPO.format(source)})
-        self.files["README.md"] += "- **{0}** (`{0}`): adapted.\n".format(name)
+        self.files["README.md"] += "- `{0}`: adapted.\n".format(name)
 
     def refresh_in_repo_snapshots(self):
         pending, _ = snapshots.prepare_in_repo(snapshots.repo.MemoryTree(self.files))
@@ -170,10 +170,11 @@ class MetadataChecks(unittest.TestCase):
         self.assertIn("docs/skills/stray.md: no skill at skills/stray/SKILL.md", self.check()[0])
 
     def test_each_skill_has_a_readme_bullet(self):
-        for readme in ["- **Other** (`other`): another skill.\n", "Install (`example`) first.\n"]:
+        for readme in ["- `other`: another skill.\n", "`example`: not a bullet.\n",
+                       "- `other`: calls `example`: mentioned later.\n"]:
             with self.subTest(readme=readme):
                 self.files["README.md"] = readme
-                self.assertIn("skills/example/SKILL.md: README.md must list (`example`) in a bullet", self.check()[0])
+                self.assertIn("skills/example/SKILL.md: README.md must start a bullet with `example`:", self.check()[0])
 
     def test_quoted_description_must_match_skill(self):
         quoted = DOC.replace("Use the example trigger.", 'Use the description `Use when the user requests "example".`')
