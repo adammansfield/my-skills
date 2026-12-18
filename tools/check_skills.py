@@ -90,7 +90,7 @@ def _wrapper_errors(skill_catalog):
 
 
 def _coverage_errors(tree, skill_catalog):
-    """Require one intent doc and one README bullet per skill under SKILLS."""
+    """Require one intent doc and one README table row per skill under SKILLS."""
     errors = []
     try:
         readme = tree.read("README.md") if "README.md" in skill_catalog.paths else ""
@@ -100,8 +100,8 @@ def _coverage_errors(tree, skill_catalog):
     for name, skill in skill_catalog.skills.items():
         if name not in skill_catalog.docs:
             errors.append((skill.path, "missing intent doc " + catalog.doc_path(name)))
-        if not any(re.match(r"\s*[-*] `{}`:".format(re.escape(name)), line) for line in lines):
-            errors.append((skill.path, "README.md must start a bullet with `{}`:".format(name)))
+        if not any(re.match(r"\s*\|\s*`{}`\s*\|".format(re.escape(name)), line) for line in lines):
+            errors.append((skill.path, "README.md must start a table row with `{}`".format(name)))
     return errors
 
 
