@@ -11,6 +11,7 @@
 - **Scripting** (`scripting`): choose Python, TypeScript, Go, Rust or C# for a cross-platform script that a skill or repository ships, then write it on the standard library and pass a strict check before it runs.
 - **Tutor Me** (`tutor-me`): explain a subsystem or a change plainly, at your pace: what it is, how it works and why, with diagrams built up one part at a time.
 - **Settle Thread** (`settle-thread`): an end-of-thread check that ties off or lists the thread's loose ends and settles the T3 Code thread once none are left.
+- **Unslop** (`unslop`): cut AI tells from any writing.
 
 ## Install
 

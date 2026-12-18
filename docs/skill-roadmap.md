@@ -57,6 +57,8 @@ Consider a form that loses a draft on reload. The implementer uses [TDD](skills/
 
 [Scripting](skills/scripting.md) picks the language and strict checks for scripts that skills or repositories ship. A new skill that ships a helper script should use it.
 
+[Unslop](skills/unslop.md) edits writing to remove the patterns that mark it as AI-written. It is Lauren’s [unslop][pstack-unslop] unchanged apart from its trigger.
+
 ## Keeping this roadmap current
 
 Update the local column and priorities as skills ship. The external links pin the revisions examined. Refresh them when revisiting a comparison. The [upstream candidates list](../.agents/skills/explore-upstreams/references/upstream-candidates.md) tracks suites worth exploring. Only the individual intent docs determine which upstreams and influences the repository checks.
@@ -107,6 +109,7 @@ Update the local column and priorities as skills ship. The external links pin th
 [pstack-how]: https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/how/SKILL.md
 [pstack-why]: https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/why/SKILL.md
 [pstack-ketchup]: https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/ketchup/SKILL.md
+[pstack-unslop]: https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/unslop/SKILL.md
 [play-prototype]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/prototype.md
 [play-multi-phase-plan]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/multi-phase-plan.md
 [play-feature]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/feature.md
