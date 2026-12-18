@@ -61,6 +61,8 @@ Consider a form that loses a draft on reload. The implementer uses [TDD](skills/
 
 [Unslop](skills/unslop.md) edits writing to remove the patterns that mark it as AI-written. It is Lauren’s [unslop][pstack-unslop] unchanged apart from its trigger.
 
+[Writing for Agents](skills/writing-for-agents.md) guides writing skills, `AGENTS.md` files and other documents agents read. It is Matt’s [writing-for-agents][matt-writing-for-agents] with its reference file moved into `references/`.
+
 ## Keeping this roadmap current
 
 Update the local column and priorities as skills ship. The external links pin the revisions examined. Refresh them when revisiting a comparison. The [upstream candidates list](../.agents/skills/explore-upstreams/references/upstream-candidates.md) tracks suites worth exploring. Only the individual intent docs determine which upstreams and influences the repository checks.
@@ -97,6 +99,7 @@ Update the local column and priorities as skills ship. The external links pin th
 [matt-code-review]: https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/code-review/SKILL.md
 [matt-pr]: https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/pr/SKILL.md
 [matt-diagnosing-bugs]: https://github.com/mattpocock/skills/blob/349eb107553f051004ac8fb48323ba4e0e804193/skills/engineering/diagnosing-bugs/SKILL.md
+[matt-writing-for-agents]: https://github.com/mattpocock/skills/blob/349eb107553f051004ac8fb48323ba4e0e804193/skills/productivity/writing-for-agents/SKILL.md
 [matt-wait-what]: https://github.com/mattpocock/skills/blob/61703f8f71d668e40369940cc95e0d758d02e67b/skills/productivity/wait-what/SKILL.md
 [matt-teach]: https://github.com/mattpocock/skills/blob/61703f8f71d668e40369940cc95e0d758d02e67b/skills/productivity/teach/SKILL.md
 

@@ -20,7 +20,7 @@ The [skill roadmap](../../../../docs/skill-roadmap.md) compares their workflows 
 
 ## How we use these suites
 
-- **Matt Pocock Skills** is the upstream for [Guide Me](../../../../docs/skills/guide-me.md#sources) (`grilling`), [Guide With Docs](../../../../docs/skills/guide-with-docs.md#sources) (`grill-with-docs`), [TDD](../../../../docs/skills/tdd.md#sources) (`tdd`) and [Diagnosing Bugs](../../../../docs/skills/diagnosing-bugs.md#sources) (`diagnosing-bugs`).
+- **Matt Pocock Skills** is the upstream for [Guide Me](../../../../docs/skills/guide-me.md#sources) (`grilling`), [Guide With Docs](../../../../docs/skills/guide-with-docs.md#sources) (`grill-with-docs`), [TDD](../../../../docs/skills/tdd.md#sources) (`tdd`), [Diagnosing Bugs](../../../../docs/skills/diagnosing-bugs.md#sources) (`diagnosing-bugs`) and [Writing for Agents](../../../../docs/skills/writing-for-agents.md#sources) (`writing-for-agents`).
 - **Matt Pocock Skills**’ `codebase-design`, **Agent Skills**’ `test-driven-development` and **pstack**’s `tdd` and `principle-test-behavior-not-implementation` are [influences](../../../../docs/skills/tdd.md#influences) on TDD.
 - **Agent Skills**' `interview-me` is an [influence](../../../../docs/skills/guide-me.md#influences) on Guide Me, which states the goal it designs for and names what is out of scope.
 - **tstack** is the upstream for [Council](../../../../docs/skills/council.md#sources) (`council`).
