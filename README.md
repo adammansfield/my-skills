@@ -21,7 +21,7 @@
 npx skills add adammansfield/my-skills --skill '*'
 ```
 
-## Maintaining
+## Development
 
 Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 
