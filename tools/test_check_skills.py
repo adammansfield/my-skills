@@ -34,7 +34,7 @@ An example skill.
 
 Use the example trigger.
 '''
-README = '| `example` | An example skill. | |\n'
+README = '| Build | `example` | An example skill. | |\n'
 UPSTREAM = '''
 ## Upstream
 
@@ -106,7 +106,7 @@ class MetadataChecks(unittest.TestCase):
         self.files.update({"skills/{}/SKILL.md".format(name): SKILL.replace("example", name),
                            "skills/{}/agents/openai.yaml".format(name): UI,
                            "docs/skills/{}.md".format(name): DOC + IN_REPO.format(source)})
-        self.files["README.md"] += "| `{0}` | Adapted. | `{1}` |\n".format(name, source)
+        self.files["README.md"] += "| Adapted {0} | `{0}` | Adapted. | `{1}` |\n".format(name, source)
 
     def refresh_in_repo_snapshots(self):
         pending, _ = snapshots.prepare_in_repo(snapshots.repo.MemoryTree(self.files))
@@ -170,11 +170,31 @@ class MetadataChecks(unittest.TestCase):
         self.assertIn("docs/skills/stray.md: no skill at skills/stray/SKILL.md", self.check()[0])
 
     def test_each_skill_has_a_readme_row(self):
-        for readme in ["| `other` | Another skill. | |\n", "- `example`: a bullet, not a row.\n",
-                       "| `other` | Calls `example`. | `example` |\n"]:
+        for readme in ["| Build | `other` | Another skill. | |\n", "- `example`: a bullet, not a row.\n",
+                       "| `example` | No stage column. | |\n",
+                       "| Build | `other` | Calls `example`. | `example` |\n"]:
             with self.subTest(readme=readme):
                 self.files["README.md"] = readme
-                self.assertIn("skills/example/SKILL.md: README.md must start a table row with `example`", self.check()[0])
+                self.assertIn("skills/example/SKILL.md: README.md must list `example` in the Skill column of a table row",
+                              self.check()[0])
+
+    def test_readme_rows_are_grouped_by_stage_and_sorted_by_name(self):
+        self.files.update({"skills/other/SKILL.md": SKILL.replace("example", "other"),
+                           "skills/other/agents/openai.yaml": UI, "docs/skills/other.md": DOC})
+        header = "| Stage | Skill | Description |\n| --- | --- | --- |\n"
+        valid = header + "| Build | `example` | One. |\n| Build | `other` | Two. |\n"
+        self.files["README.md"] = valid
+        self.assertEqual(self.check(), [])
+        cases = {
+            "| Build | `other` | Two. |\n| Build | `example` | One. |\n":
+                "README.md: `example` must come before `other` in stage Build",
+            "| Build | `example` | One. |\n| Review | `x` | Three. |\n| Build | `other` | Two. |\n":
+                "README.md: stage Build rows must be adjacent; `other` follows stage Review",
+        }
+        for rows, error in cases.items():
+            with self.subTest(rows=rows):
+                self.files["README.md"] = header + rows
+                self.assertIn(error, self.check())
 
     def test_quoted_description_must_match_skill(self):
         quoted = DOC.replace("Use the example trigger.", 'Use the description `Use when the user requests "example".`')

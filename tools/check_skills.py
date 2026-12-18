@@ -90,18 +90,45 @@ def _wrapper_errors(skill_catalog):
 
 
 def _coverage_errors(tree, skill_catalog):
-    """Require one intent doc and one README table row per skill under SKILLS."""
+    """Require one intent doc and one README table row per skill under SKILLS, in README order."""
     errors = []
     try:
         readme = tree.read("README.md") if "README.md" in skill_catalog.paths else ""
     except (OSError, ValueError) as error:
         return [("README.md", str(error))]
-    lines = readme.splitlines()
+    rows = _readme_rows(readme)
+    listed = {skill for _, skill in rows}
     for name, skill in skill_catalog.skills.items():
         if name not in skill_catalog.docs:
             errors.append((skill.path, "missing intent doc " + catalog.doc_path(name)))
-        if not any(re.match(r"\s*\|\s*`{}`\s*\|".format(re.escape(name)), line) for line in lines):
-            errors.append((skill.path, "README.md must start a table row with `{}`".format(name)))
+        if name not in listed:
+            errors.append((skill.path, "README.md must list `{}` in the Skill column of a table row".format(name)))
+    return errors + [("README.md", error) for error in _readme_order_errors(rows)]
+
+
+def _readme_rows(readme):
+    """Return (stage, skill) for each README table row whose second cell is a backticked skill name."""
+    rows = []
+    for line in readme.splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if line.lstrip().startswith("|") and len(cells) > 1:
+            skill = re.fullmatch(r"`([a-z0-9-]+)`", cells[1])
+            if skill:
+                rows.append((cells[0], skill.group(1)))
+    return rows
+
+
+def _readme_order_errors(rows):
+    """Require each stage's rows to be adjacent and sorted by skill name."""
+    errors, finished = [], set()
+    for (stage, skill), (next_stage, next_skill) in zip(rows, rows[1:]):
+        if next_stage == stage:
+            if next_skill < skill:
+                errors.append("`{}` must come before `{}` in stage {}".format(next_skill, skill, stage))
+        else:
+            finished.add(stage)
+            if next_stage in finished:
+                errors.append("stage {} rows must be adjacent; `{}` follows stage {}".format(next_stage, next_skill, stage))
     return errors
 
 

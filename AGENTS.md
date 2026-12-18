@@ -1,6 +1,6 @@
 # Maintenance
 
-- Keep `README.md` to a table of skills, with each skill's name, description and the skill it is adapted from, and install commands.
+- Keep `README.md` to install commands and a table of skills, with each skill's workflow stage, name, description and the skill it is adapted from. Keep each stage's rows together, in workflow order, and sort them by skill name.
 - Keep skill instructions in `SKILL.md`, reference files in `references/`, scripts in `scripts/`, and UI metadata in `agents/openai.yaml`.
 - Keep licensing and attribution in the root `LICENSE` and `THIRD_PARTY_NOTICES.md`. Add an attribution before adopting a skill, or copying or adapting text, from a new external repository. An influence whose ideas alone a skill borrows needs none; its intent doc credits it.
 - Keep domain terms in `GLOSSARY.md`.
