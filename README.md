@@ -7,6 +7,7 @@
 | Design | `carry-with-docs` | `carry-me` with glossary and design decision documentation. | `guide-with-docs` |
 | Design | `guide-me` | A guided design interview that makes reasonable decisions by default and asks when missing goals or priorities could change a consequential choice. | Matt Pocock's [`grilling`][matt-grilling] |
 | Design | `guide-with-docs` | `guide-me` with glossary and design decision documentation. | Matt Pocock's [`grill-with-docs`][matt-grill-with-docs] |
+| Build | `diagnosing-bugs` | Diagnose a hard bug or performance regression by building a fast check that fails on it before testing any hypothesis. | Matt Pocock's [`diagnosing-bugs`][matt-diagnosing-bugs] |
 | Build | `implement` | Turn an agreed design, spec or ticket into checked commits on the current branch. Uses `tdd` for testable behavior and `review-code` for the completed change. | |
 | Build | `tdd` | Build features and fix bugs one behavior at a time, with a failing test before each change and a passing test afterward. | Matt Pocock's [`tdd`][matt-tdd] |
 | Review | `council` | Review or feedback from one strong model in each of up to three model families, repeated after fixes until they are satisfied. | Theo Browne's [`council`][tstack-council] |
@@ -30,6 +31,7 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 - **Update from upstream:** say "sync upstreams". Agents also check upstream every 30 days on their own.
 - **Use your edits locally:** say "link skills".
 
+[matt-diagnosing-bugs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md
 [matt-grill-with-docs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/SKILL.md
 [matt-grilling]: https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
 [matt-tdd]: https://github.com/mattpocock/skills/blob/main/skills/engineering/tdd/SKILL.md

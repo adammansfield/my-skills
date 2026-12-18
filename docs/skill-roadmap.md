@@ -57,6 +57,8 @@ Consider a form that loses a draft on reload. The implementer uses [TDD](skills/
 
 [Scripting](skills/scripting.md) picks the language and strict checks for scripts that skills or repositories ship. A new skill that ships a helper script should use it.
 
+[Diagnosing Bugs](skills/diagnosing-bugs.md) finds the cause of a hard bug or performance regression. It builds a fast check that fails on the bug before testing any hypothesis. It is Matt’s [diagnosing-bugs][matt-diagnosing-bugs] unchanged.
+
 [Unslop](skills/unslop.md) edits writing to remove the patterns that mark it as AI-written. It is Lauren’s [unslop][pstack-unslop] unchanged apart from its trigger.
 
 ## Keeping this roadmap current
@@ -94,6 +96,7 @@ Update the local column and priorities as skills ship. The external links pin th
 [matt-tdd]: https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/tdd/SKILL.md
 [matt-code-review]: https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/code-review/SKILL.md
 [matt-pr]: https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/pr/SKILL.md
+[matt-diagnosing-bugs]: https://github.com/mattpocock/skills/blob/349eb107553f051004ac8fb48323ba4e0e804193/skills/engineering/diagnosing-bugs/SKILL.md
 [matt-wait-what]: https://github.com/mattpocock/skills/blob/61703f8f71d668e40369940cc95e0d758d02e67b/skills/productivity/wait-what/SKILL.md
 [matt-teach]: https://github.com/mattpocock/skills/blob/61703f8f71d668e40369940cc95e0d758d02e67b/skills/productivity/teach/SKILL.md
 
