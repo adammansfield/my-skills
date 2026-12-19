@@ -16,9 +16,15 @@ Use one reviewer from the same provider by default to keep routine review afford
 
 [Council](council.md) supplies the must, should and could severity meanings. Review Code omits scoring and cross-family comparison. The caller owns edits and can request one recheck, so a standalone review leaves the checkout intact. An explicitly requested Council review of the same completed change can take the place of this review.
 
+## Quality areas
+
+The reviewer weighs correctness, readability, architecture, security and performance, a middle ground between a one-line reminder and Addy Osmani’s full per-area checklists. Each area lists only the checks reviewers tend to miss, not its guiding question, which mostly restates the area’s name. A brief focused on the spec would otherwise crowd these areas out.
+
+Structural findings name the smallest restructuring that addresses the cause. They stay **could** unless they meet the failure criteria for must or should, since raising them would change what [Implement](implement.md) must fix and break consistency with Council. Priority over cosmetic suggestions keeps them from being dismissed.
+
 ## Influences
 
 - [sol-loop](https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/sol-loop/SKILL.md) informs the single reviewer, concrete evidence for findings and limiting follow-up to corrections and open issues.
 - [code-review](https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/code-review/SKILL.md) informs the fixed comparison point and separate checks of requirements and repository standards.
-- [code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/code-review-and-quality/SKILL.md) informs reading tests first, the five quality dimensions and checking findings against callers and guards.
+- [code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/code-review-and-quality/SKILL.md) informs reading tests first, the five quality areas with the checks agents tend to miss in each, naming structural fixes and checking findings against callers and guards.
 - [interrogate](https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/interrogate/SKILL.md) informs reproducing failures where practical, comparing observed and expected outcomes and combining findings that share a cause.

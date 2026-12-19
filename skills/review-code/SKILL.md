@@ -25,12 +25,18 @@ Give the reviewer the checks and reporting instructions below. If delegation is 
 
 - Work read-only. Leave edits, commits and posting to the caller. Do not delegate further.
 - Read the tests first. Identify the behavior they protect and any realistic regression they would miss. Trace changed paths through their callers and error handling.
-- Check the implementation against the agreed scope for omissions, incorrect behavior and unwanted additions. Separately check applicable project rules and cite any rule violated. Consider correctness, readability, architecture, security and performance where they matter.
+- Check the implementation against the agreed scope for omissions, incorrect behavior and unwanted additions. Separately check applicable project rules and cite any rule violated.
+- Weigh correctness, readability, architecture, security and performance where they matter:
+  - **Correctness.** Empty, null and boundary inputs, error paths, and races or state left inconsistent after a failure.
+  - **Readability.** Whether another engineer or agent could follow it without the author: dead code, abstractions that do not earn their cost, and repeated conditionals that express one decision.
+  - **Architecture.** Fit with existing patterns, module boundaries and dependency direction, feature logic leaking into shared modules, and refactors that move complexity rather than reduce it.
+  - **Security.** External data treated as untrusted and validated at the boundary, secrets kept out of code and logs, and authorization on every path.
+  - **Performance.** N+1 queries, unbounded loops or fetches, missing pagination and expensive work in hot paths.
 - Test each suspected problem against the surrounding code, guards and existing checks. Reproduce failures when practical without changing the checkout. Give the command or input, what you expected and what happened, or trace the concrete failure in the code. Drop disproven concerns and combine findings with the same cause.
 
 ## Return findings
 
-Lead with the most important findings. Give each a stable ID, severity, file and line, impact, supporting evidence and a focused correction. Use these severities without a numerical score.
+Lead with the most important findings. Give each a stable ID, severity, file and line, impact, supporting evidence and a focused correction. For a structural problem, name the smallest restructuring that addresses its cause. Give structural regressions with a concrete maintenance cost priority over cosmetic suggestions. Use these severities without a numerical score.
 
 - **must** — the intended case fails.
 - **should** — another realistic case breaks for callers.
