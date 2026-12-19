@@ -1,10 +1,13 @@
 """Exercise the babysit-pr watcher's pure logic and its cross-platform lock, using only stdlib."""
 
+import contextlib
 import importlib.util
+import io
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 
 SCRIPT = Path(__file__).resolve().parent.parent / "skills" / "babysit-pr" / "scripts" / "pr_wait.py"
@@ -65,7 +68,7 @@ class DecideTest(unittest.TestCase):
             "conflict": (pull_request(merge_state="DIRTY"), gate(), "merge state is DIRTY"),
             "failed check": (pull_request(), gate(green=False, fail_lines=["check failed: ci x"]), "check failed"),
             "thread": (pull_request(), gate(unresolved=["u1"]), "blocked by 1 unresolved threads"),
-            "changes": (pull_request(review_decision="CHANGES_REQUESTED"), gate(), "requests changes"),
+            "changes": (pull_request(review_decision="CHANGES_REQUESTED"), gate(), "changes requested"),
             "draft": (pull_request(is_draft=True), gate(), "draft"),
             "behind": (pull_request(merge_state="BEHIND"), gate(), "merge state is BEHIND"),
         }
@@ -76,10 +79,29 @@ class DecideTest(unittest.TestCase):
                 self.assertIn(expected, outcome.lines[0])
 
     def test_missing_approval_reports_once_per_head_and_keeps_watching(self):
-        outcome = pr_wait.decide("ready", pull_request(review_decision="REVIEW_REQUIRED"), gate())
+        # GitHub reports BLOCKED while a required approval is missing.
+        pr = pull_request(review_decision="REVIEW_REQUIRED", merge_state="BLOCKED")
+        outcome = pr_wait.decide("ready", pr, gate())
         self.assertIsNone(outcome.code)
         self.assertEqual(outcome.key, "approval:abcdef1234")
         self.assertTrue(outcome.lines[0].startswith("waiting for approval on abcdef1"))
+
+    def test_a_branch_rule_blocking_the_merge_is_blocked(self):
+        outcome = pr_wait.decide("ready", pull_request(merge_state="BLOCKED"), gate())
+        self.assertEqual(outcome.code, 1)
+        self.assertIn("a branch rule blocks merging", outcome.lines[0])
+
+    def test_an_unknown_merge_state_keeps_watching(self):
+        self.assertIsNone(pr_wait.decide("ready", pull_request(merge_state="UNKNOWN"), gate()))
+
+    def test_requested_changes_name_the_reviewers_and_mark_bots(self):
+        reviews = [pr_wait.Note("r1", "u1", "", "ana", False, state="CHANGES_REQUESTED"),
+                   pr_wait.Note("r2", "u2", "", "ana", False, state="APPROVED"),
+                   pr_wait.Note("r3", "u3", "", "bob", False, state="CHANGES_REQUESTED"),
+                   pr_wait.Note("r4", "u4", "", "lint-bot", True, state="CHANGES_REQUESTED")]
+        pr = pull_request(review_decision="CHANGES_REQUESTED", reviews=reviews)
+        outcome = pr_wait.decide("ready", pr, gate())
+        self.assertEqual(outcome.lines, ["blocked on abcdef1: changes requested by bob, lint-bot (bot)"])
 
 
 @unittest.skipUnless(SUPPORTED, "pr_wait.py needs Python 3.11 or newer")
@@ -126,6 +148,89 @@ class CheckStateTest(unittest.TestCase):
         self.assertTrue(state.gate_done())
         self.assertFalse(state.all_done())  # Greptile's own check is still pending
         self.assertNotIn("CodeRabbit", state.watched)  # advisory bots are never waited on
+
+    def test_no_ci_checks_are_done_only_once_settled(self):
+        self.assertFalse(pr_wait.CheckState({}, set()).gate_done())
+        self.assertTrue(pr_wait.CheckState({}, set(), settled=True).gate_done())
+        self.assertFalse(pr_wait.CheckState({}, {"test"}, settled=True).gate_done())  # required, not started
+
+
+class FakeGh:
+    """Answers the gh calls a watcher makes from canned PR data."""
+
+    def __init__(self, checks, reviews=()):
+        self.checks = checks
+        self.reviews = list(reviews)
+
+    def run(self, args, allow=(0,)):
+        if args[:2] == ["api", "graphql"]:
+            pr = {"url": "https://github.com/o/r/pull/7", "state": "OPEN", "headRefOid": "h" * 40,
+                  "baseRefName": "main", "mergeStateStatus": "CLEAN", "reviewDecision": None, "isDraft": False,
+                  "author": {"login": "me"}, "baseRef": {"target": {"oid": "b" * 40}},
+                  "comments": {"nodes": []}, "reviews": {"nodes": self.reviews}, "reviewThreads": {"nodes": []}}
+            payload = {"data": {"viewer": {"login": "me"}, "repository": {"pullRequest": pr}}}
+            return pr_wait.subprocess.CompletedProcess(args, 0, pr_wait.json.dumps(payload), "")
+        if args[:2] == ["pr", "checks"]:
+            if not self.checks:
+                return pr_wait.subprocess.CompletedProcess(args, 1, "", "no checks reported on the 'x' branch")
+            return pr_wait.subprocess.CompletedProcess(args, 0, pr_wait.json.dumps(self.checks), "")
+        if args[0] == "api" and "/compare/" in args[1]:
+            return pr_wait.subprocess.CompletedProcess(args, 0, "0", "")
+        raise pr_wait.GhError("HTTP 404", transient=False)  # no branch protection
+
+    def lines(self, args):
+        return [line for line in self.run(args).stdout.splitlines() if line]
+
+
+@unittest.skipUnless(SUPPORTED, "pr_wait.py needs Python 3.11 or newer")
+class WatcherTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        environ = {"LOCALAPPDATA": self.tmp.name, "XDG_STATE_HOME": self.tmp.name}
+        patcher = unittest.mock.patch.dict(pr_wait.os.environ, environ)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def watch(self, gh, polls, **options):
+        """Poll up to `polls` times; return (exit code or None, poll count, printed lines)."""
+        watcher = pr_wait.Watcher(gh, "o/r", 7, "ready", 5, **options)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            for count in range(1, polls + 1):
+                try:
+                    watcher.poll()
+                except SystemExit as stop:
+                    return stop.code, count, out.getvalue().splitlines()
+                watcher.save()
+                watcher.baseline = False
+        return None, polls, out.getvalue().splitlines()
+
+    def test_ready_needs_two_identical_polls(self):
+        code, count, lines = self.watch(FakeGh([{"name": "ci", "bucket": "pass"}]), polls=3)
+        self.assertEqual((code, count), (0, 2))
+        self.assertTrue(lines[-1].startswith("#7 ready on hhhhhhh"))
+
+    def test_a_named_bot_is_waited_for_before_it_posts(self):
+        gh = FakeGh([{"name": "ci", "bucket": "pass"}])
+        self.assertEqual(self.watch(gh, polls=3, bots=["copilot"])[0], None)
+        gh.reviews.append({"id": "r1", "url": "u", "state": "COMMENTED", "body": "ok", "commit": {"oid": "h" * 40},
+                           "author": {"login": "copilot-pull-request-reviewer", "__typename": "Bot"}})
+        code, _, lines = self.watch(gh, polls=3, bots=["copilot"])
+        self.assertEqual(code, 0)
+        self.assertIn("copilot done", lines[-1])
+
+    def test_no_checks_count_as_done_after_six_polls(self):
+        code, count, lines = self.watch(FakeGh([]), polls=8)
+        self.assertEqual((code, count), (0, pr_wait.NO_CHECKS_POLLS))
+        self.assertIn("#7 no CI checks on hhhhhhh after 6 polls; treating CI as done", lines)
+
+    def test_a_malformed_state_file_starts_fresh_without_crashing(self):
+        path = pr_wait.state_file("o/r", 7, "json")
+        path.parent.mkdir(parents=True)
+        path.write_text('{"reported": 5, "summaries": [1]}', encoding="utf-8")
+        watcher = pr_wait.Watcher(FakeGh([]), "o/r", 7, "ready", 5)
+        self.assertEqual((watcher.reported, watcher.summaries), (set(), {}))
 
 
 @unittest.skipUnless(SUPPORTED, "pr_wait.py needs Python 3.11 or newer")
