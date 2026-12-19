@@ -75,24 +75,25 @@ class Unreadable(snapshots.repo.MemoryTree):
         return super().read(path)
 
 
-WRAPPER = SKILL[:SKILL.index("\n---", 3) + 4] + "\n\nRead and follow `.agents/skills/example/SKILL.md` from this repository's root.\n"
+CLAUDE_LINK = ".claude/skills: must be a symlink to ../.agents/skills"
 
 
 class MetadataChecks(unittest.TestCase):
     def setUp(self):
         self.files = {"skills/example/SKILL.md": SKILL, "skills/example/agents/openai.yaml": UI,
                       "docs/skills/example.md": DOC, "README.md": README}
+        self.links = {}
 
     def check(self):
-        return checker.check(snapshots.repo.MemoryTree(self.files))
+        return checker.check(snapshots.repo.MemoryTree(self.files, self.links))
 
     def edit(self, path, old, new):
         self.files[path] = self.files[path].replace(old, new)
 
     def internal_skill(self):
         self.files.update({".agents/skills/example/SKILL.md": SKILL,
-                           ".agents/skills/example/agents/openai.yaml": UI,
-                           ".claude/skills/example/SKILL.md": WRAPPER})
+                           ".agents/skills/example/agents/openai.yaml": UI})
+        self.links[".claude/skills"] = "../.agents/skills"
 
     def test_valid_model_callable_skill(self):
         self.assertEqual(self.check(), [])
@@ -146,9 +147,10 @@ class MetadataChecks(unittest.TestCase):
 
     def test_unreadable_files_are_reported_not_raised(self):
         self.internal_skill()
-        for path in ("README.md", ".claude/skills/example/SKILL.md", "skills/example/SKILL.md", "docs/skills/example.md"):
+        for path in ("README.md", ".agents/skills/example/SKILL.md", "skills/example/SKILL.md", "docs/skills/example.md"):
             with self.subTest(path=path):
                 tree = Unreadable(self.files, path)
+                tree.links = self.links
                 errors = checker.check(tree)
                 self.assertTrue([e for e in errors if e.startswith(path + ": ") and "utf-8" in e], errors)
 
@@ -311,39 +313,33 @@ class MetadataChecks(unittest.TestCase):
         self.edit(".agents/skills/example/agents/openai.yaml", "true", "false")
         self.assertIn("opposite", self.check()[0])
 
-    def test_matching_wrapper_needs_no_ui_file(self):
+    def test_internal_skills_reach_claude_through_the_link(self):
         self.internal_skill()
         self.assertEqual(self.check(), [])
 
-    def test_wrapper_drift_reports_the_rendered_wrapper(self):
+    def test_internal_skills_require_the_claude_link(self):
         self.internal_skill()
-        for text in [WRAPPER.replace("Use when", "Trigger when"),
-                     WRAPPER.replace("name: example", "name: example\nmetadata:\n  internal: true"),
-                     WRAPPER.replace(".agents/skills/example/", ".agents/skills/missing/"),
-                     WRAPPER + "\nExtra workflow instructions.\n",
-                     WRAPPER.replace("description: Use", "description:  Use")]:
-            with self.subTest(text=text):
-                self.files[".claude/skills/example/SKILL.md"] = text
+        for target in (None, "../.agents/skills/example", ".agents/skills"):
+            with self.subTest(target=target):
+                self.links = {} if target is None else {".claude/skills": target}
                 errors = self.check()
                 self.assertEqual(len(errors), 1, errors)
-                self.assertIn(".claude/skills/example/SKILL.md: Claude wrapper must match", errors[0])
-                self.assertIn(WRAPPER, errors[0])
+                self.assertTrue(errors[0].startswith(CLAUDE_LINK), errors)
 
-    def test_crlf_wrapper_matches_crlf_internal_skill(self):
-        self.internal_skill()
-        for path in (".agents/skills/example/SKILL.md", ".claude/skills/example/SKILL.md"):
-            self.files[path] = self.files[path].replace("\n", "\r\n")
+    def test_claude_link_is_optional_without_internal_skills(self):
         self.assertEqual(self.check(), [])
 
-    def test_internal_skill_requires_claude_wrapper(self):
-        self.internal_skill()
-        del self.files[".claude/skills/example/SKILL.md"]
-        self.assertIn(".claude/skills/example/SKILL.md: Claude wrapper must match", self.check()[0])
-
-    def test_orphaned_wrapper_is_rejected(self):
-        self.internal_skill()
-        del self.files[".agents/skills/example/SKILL.md"]
-        self.assertIn("wrapper is missing its internal skill", self.check()[0])
+    def test_claude_skills_folder_is_rejected(self):
+        for internal in (False, True):
+            with self.subTest(internal=internal):
+                self.setUp()
+                if internal:
+                    self.internal_skill()
+                self.links = {}
+                self.files[".claude/skills/example/SKILL.md"] = SKILL
+                errors = self.check()
+                self.assertEqual(len(errors), 1, errors)
+                self.assertTrue(errors[0].startswith(CLAUDE_LINK), errors)
 
 
 class Hook(unittest.TestCase):

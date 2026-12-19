@@ -10,36 +10,30 @@ import sys
 from typing import NamedTuple
 
 import catalog
-from catalog import INTERNAL, SKILLS, WRAPPERS, skill_path
+from catalog import SKILLS, skill_path
 from intent_docs import EXTERNAL
 import upstream_snapshots
 from repo import IndexTree, WorkingTree, git_list, toplevel
 
 # The README's workflow stages, in table order. AGENTS.md lists the same stages.
 README_STAGES = ("Understand", "Design", "Build", "Review", "Integrate", "Wrap up", "End to end", "Support")
-
-
-def render_wrapper(frontmatter, source_path):
-    """Return the Claude wrapper for an internal skill: its frontmatter verbatim, then a pointer to it."""
-    newline = "\r\n" if "\r\n" in frontmatter else "\n"
-    pointer = "\nRead and follow `{}` from this repository's root.\n".format(source_path)
-    return frontmatter + pointer.replace("\n", newline)
+# Claude Code reads project skills only from .claude/skills, so it links to the internal skills.
+CLAUDE_SKILLS, CLAUDE_TARGET = ".claude/skills", "../.agents/skills"
 
 
 def check(tree):
     """Return error strings for the skills and intent docs in `tree` (see repo)."""
     skill_catalog = catalog.read(tree)
     misplaced = [path for path, _ in skill_catalog.problems if path.endswith("/SKILL.md")]
-    if not (skill_catalog.skills or skill_catalog.internal or skill_catalog.wrappers or misplaced):
+    if not (skill_catalog.skills or skill_catalog.internal or misplaced):
         return ["no skills found"]
-    problems = (skill_catalog.problems + _metadata_errors(skill_catalog) + _wrapper_errors(skill_catalog)
+    problems = (skill_catalog.problems + _metadata_errors(skill_catalog) + _claude_link_errors(tree, skill_catalog)
                 + _coverage_errors(tree, skill_catalog) + _doc_errors(skill_catalog)
                 + _in_repo_errors(tree, skill_catalog))
     return ["{}: {}".format(path, message) for path, message in problems]
 
 
 def _metadata_errors(skill_catalog):
-    # Claude wrappers are rendered from their internal skill, which owns Codex UI metadata.
     errors = []
     for skill in list(skill_catalog.skills.values()) + list(skill_catalog.internal.values()):
         try:
@@ -77,21 +71,14 @@ def _check_metadata(skill):
             raise ValueError("allow_implicit_invocation must be the opposite of disable-model-invocation")
 
 
-def _wrapper_errors(skill_catalog):
-    """Compare each Claude wrapper with the one rendered from its internal skill."""
-    errors = []
-    for name, source in skill_catalog.internal.items():
-        wrapper = skill_catalog.wrappers.get(name)
-        if source.frontmatter is None or (wrapper and wrapper.text is None):
-            continue  # The catalog reported why.
-        expected = render_wrapper(source.frontmatter, source.path)
-        if not wrapper or wrapper.text != expected:
-            path = wrapper.path if wrapper else skill_path(WRAPPERS, name)
-            errors.append((path, "Claude wrapper must match {}; expected:\n{}".format(source.path, expected)))
-    for name, wrapper in skill_catalog.wrappers.items():
-        if name not in skill_catalog.internal:
-            errors.append((wrapper.path, "wrapper is missing its internal skill: " + skill_path(INTERNAL, name)))
-    return errors
+def _claude_link_errors(tree, skill_catalog):
+    """Require CLAUDE_SKILLS to be a symlink to CLAUDE_TARGET while internal skills exist, and never a folder."""
+    folder = any(path.startswith(CLAUDE_SKILLS + "/") for path in skill_catalog.paths)
+    if folder or (skill_catalog.internal and tree.link(CLAUDE_SKILLS) != CLAUDE_TARGET):
+        return [(CLAUDE_SKILLS, "must be a symlink to {} so Claude Code loads the internal skills; on Windows, "
+                                "enable Developer Mode, run git config core.symlinks true, delete {} and check it "
+                                "out again".format(CLAUDE_TARGET, CLAUDE_SKILLS))]
+    return []
 
 
 def _coverage_errors(tree, skill_catalog):

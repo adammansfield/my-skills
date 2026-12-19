@@ -1,4 +1,4 @@
-"""Read every skill, internal skill, Claude wrapper and intent doc in a tree once. Python 3.8+, standard library only.
+"""Read every skill, internal skill and intent doc in a tree once. Python 3.8+, standard library only.
 
 `read(tree)` never raises for one bad file: a file that cannot be read or parsed becomes a
 problem on its own path, and the entry it belongs to carries None for what failed. Rules
@@ -17,8 +17,8 @@ from typing import Dict, FrozenSet, List, Optional, Tuple
 import intent_docs
 
 
-SKILLS, INTERNAL, WRAPPERS = "skills/", ".agents/skills/", ".claude/skills/"
-ROOTS = (SKILLS, INTERNAL, WRAPPERS)
+SKILLS, INTERNAL = "skills/", ".agents/skills/"
+ROOTS = (SKILLS, INTERNAL)
 FILES = ("SKILL.md", "agents/openai.yaml")  # A skill's files, relative to its directory.
 DOCS = re.compile(r"docs/skills/[^/]+\.md")  # Intent docs.
 
@@ -39,14 +39,6 @@ class Skill:
     fields: Optional[Dict[Tuple[str, ...], object]]
     frontmatter: Optional[str]  # The raw block, delimiters and original newlines included.
     ui: Optional[Dict[Tuple[str, ...], object]]
-
-
-@dataclass(frozen=True)
-class Wrapper:
-    """A Claude wrapper. `text` is None when unreadable."""
-    name: str
-    path: str
-    text: Optional[str]
 
 
 @dataclass(frozen=True)
@@ -72,7 +64,6 @@ class Catalog:
     paths: FrozenSet[str]
     skills: Dict[str, Skill]
     internal: Dict[str, Skill]
-    wrappers: Dict[str, Wrapper]
     docs: Dict[str, Doc]
     problems: List[Tuple[str, str]] = field(default_factory=list)
 
@@ -118,8 +109,6 @@ def read(tree):
         paths=paths,
         skills={name: _skill(tree, paths, SKILLS, name, problems) for name in sorted(groups[SKILLS])},
         internal={name: _skill(tree, paths, INTERNAL, name, problems) for name in sorted(groups[INTERNAL])},
-        wrappers={name: Wrapper(name, path, _read(tree, path, problems))
-                  for name, path in sorted(groups[WRAPPERS].items())},
         docs=docs, problems=problems)
 
 

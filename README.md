@@ -33,7 +33,7 @@ npx skills add adammansfield/my-skills --skill '*'
 
 Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 
-- **Set up:** run `git config core.hooksPath .githooks` once per clone.
+- **Set up:** run `git config core.hooksPath .githooks` once per clone. On Windows, turn on Developer Mode and clone with `git clone -c core.symlinks=true` so Claude Code finds the internal skills.
 - **Adapt a skill:** ask it to adapt one, as in "adapt unslop from Lauren Tan's pstack". Say "explore upstreams" to look for candidates first.
 - **Update from upstream:** say "sync upstreams". Agents also check upstream every 30 days on their own.
 - **Check upstream weekly:** in a T3 Code thread in this checkout, say "schedule upstream checks". The agent proposes a day and time, creates the scheduled task, and runs it once. Say it again to change the time.

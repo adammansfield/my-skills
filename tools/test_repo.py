@@ -1,6 +1,7 @@
 """Exercise the Git index and working-directory tree adapters against real Git."""
 
 import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -93,10 +94,33 @@ class Trees(unittest.TestCase):
             with self.subTest(ref=ref), self.assertRaises(ValueError):
                 repo.CommitTree(self.root, ref)
 
+    def test_index_and_commit_trees_read_symlink_targets(self):
+        # Stage the link directly so the test needs no permission to create symlinks.
+        blob = subprocess.run(["git", "-C", str(self.root), "hash-object", "-w", "--stdin"], input=b"skills/example",
+                              stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+        self.git("update-index", "--add", "--cacheinfo", "120000,{},link".format(blob))
+        self.git("-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "Link")
+        for tree in (self.index, repo.CommitTree(self.root, "HEAD")):
+            with self.subTest(tree=type(tree).__name__):
+                self.assertEqual(tree.link("link"), "skills/example")
+                for path in ("skills", "skills/example/SKILL.md", "missing"):
+                    self.assertIsNone(tree.link(path), path)
+
+    def test_working_tree_reads_symlink_targets_with_slashes(self):
+        try:
+            os.symlink(os.path.join("skills", "example"), str(self.root / "link"), target_is_directory=True)
+        except OSError:
+            self.skipTest("this account cannot create symlinks")
+        self.assertEqual(self.working.link("link"), "skills/example")
+        for path in ("skills", "skills/example/SKILL.md", "missing"):
+            self.assertIsNone(self.working.link(path), path)
+
     def test_memory_tree_holds_files_without_git(self):
-        tree = repo.MemoryTree({"b.md": "b\n", "a.md": "a\n"})
+        tree = repo.MemoryTree({"b.md": "b\n", "a.md": "a\n"}, {"link": "a.md"})
         self.assertEqual(tree.paths(), ["a.md", "b.md"])
         self.assertEqual(tree.read("a.md"), "a\n")
+        self.assertEqual(tree.link("link"), "a.md")
+        self.assertIsNone(tree.link("a.md"))
         with self.assertRaises(OSError):
             tree.read("missing.md")
 

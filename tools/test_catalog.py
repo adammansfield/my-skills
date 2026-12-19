@@ -20,14 +20,13 @@ class Catalog(unittest.TestCase):
         skill_catalog = catalog.read(MemoryTree({
             "skills/example/SKILL.md": SKILL, "skills/example/agents/openai.yaml": UI,
             ".agents/skills/tool/SKILL.md": SKILL, ".agents/skills/tool/agents/openai.yaml": UI,
-            ".claude/skills/tool/SKILL.md": "wrapper", "docs/skills/example.md": "# Example\n\nA skill.\n",
+            "docs/skills/example.md": "# Example\n\nA skill.\n",
             "docs/skills/notes/extra.md": "ignored"}))
         skill = skill_catalog.skills["example"]
         self.assertEqual(skill.fields[("description",)], "It's an example")
         self.assertEqual(skill.frontmatter, SKILL[:SKILL.index("\r\n\r\n") + 2])
         self.assertEqual(skill.ui[("interface", "display_name")], "Example")
         self.assertEqual(list(skill_catalog.internal), ["tool"])
-        self.assertEqual(skill_catalog.wrappers["tool"].text, "wrapper")
         self.assertEqual(list(skill_catalog.docs), ["example"])
         self.assertIsNone(skill_catalog.docs["example"].parsed)
         self.assertFalse(skill_catalog.docs["example"].declares_sources)
