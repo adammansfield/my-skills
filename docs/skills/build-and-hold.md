@@ -21,31 +21,38 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 ### Desired differences
 
-- Use the name `build-and-hold`, the description quoted in `## Invocation`, the display name "Build and Hold", and the short description "Build, prove, file and babysit a pull request, then hold it", matching Build and Land's "Build, prove, file, babysit and merge a pull request unattended" within the 64-character limit.
+- Use the name `build-and-hold`, the description quoted in `## Invocation`, the display name "Build and Hold", and the short description "Build, prove, file and babysit a pull request, then hold it".
+  - _Why:_ the short description mirrors Build and Land's "Build, prove, file, babysit and merge a pull request unattended" within the 64-character limit.
 - Open with: "Take the task from its current state to a pull request ready to merge without the user watching, then hold it for the user's merge decision."
 - In the permissions, replace "Merge the pull request once `babysit-pr` reports it ready." with permission to convert the pull request to draft and back to ready, turn off its auto-merge and remove it from a merge queue, followed by "Merge the pull request when the user asks for the merge in this thread, once `babysit-pr` reports it ready." Branch deletion follows "that merge".
   - _Why:_ the draft, auto-merge and queue changes are how the hold keeps the PR from merging; a run that could not make them would have to ask at every pushback.
   - _Why:_ the user's request to merge, not the readiness report, is the go-ahead, and the thread is where it comes. Deleting the run's branches then needs no separate yes: the user is present and asked to finish, and a branch whose commits are on the base can be restored.
-- Add a `## The hold` section after the permissions: the merge is the user's decision; leave the PR open with automatic merging off; never merge on the agent's own initiative, enable auto-merge, enter a merge queue, push to the default branch or delegate a merge; turn off auto-merge and leave any merge queue when taking over an existing PR, before each push and at the handoff; if that cannot be done or confirmed, the PR is blocked.
+- Add a `## The hold` section after the permissions: the merge is the user's decision; leave the PR open with automatic merging off; on the agent's own initiative, never merge, enable auto-merge, enter a merge queue or delegate a merge, and never push to the default branch; turn off auto-merge and leave any merge queue when taking over an existing PR, before each push and at the handoff; if that cannot be done or confirmed, the PR is blocked; a merge the user asks for lifts the hold for that merge, including the repository's merge queue or auto-merge.
   - _Why:_ running `babysit-pr` without a merge request stops the agent from merging, but not an auto-merge or a queue entry that is already set, which would merge the PR as soon as it is ready. Auto-merge stays legal for Build and Land, so the guard belongs here rather than in Babysit PR's readiness gate.
-  - _Why:_ "on its own initiative" leaves the user's own request to merge in force, so the guard never refuses the user.
+  - _Why:_ "on your own initiative" leads the list so that it covers every way to merge, and the lifting sentence lets `babysit-pr` merge through a required merge queue, so the guard never refuses the user.
 - Drop `settle-thread` from step 1's dependency check.
-  - _Why:_ only a merge the user requests in the thread uses it, so a missing copy must not block delivery; that path says so and leaves the thread unsettled.
+  - _Why:_ only the cases after the handoff use it, so a missing copy must not block delivery.
 - Step 6 is "**Babysit to the gate.**", following `babysit-pr` without a merge request.
-- Replace the cleanup and report steps, and the line on a run that ends without a merge, with step 7, "**Hand off.**": when `babysit-pr` reports the PR ready or waiting for approval, stop watching and report the PR link, the head SHA assessed, the state with its evidence, the proof, the review outcome, the decisions made on the user's behalf and the remaining risks; confirm on live GitHub that the PR is open, unmerged, not a draft, with auto-merge off and outside any merge queue, assessing again if the head moved; say that watching stopped and that the user can review in the thread or on GitHub and then ask the agent to address it; leave the thread unsettled.
+- Replace the cleanup and report steps, and the line on a run that ends without a merge, with step 7, "**Hand off.**": when `babysit-pr` reports the PR ready or waiting for approval, confirm on live GitHub that the PR is open, unmerged, not a draft, with auto-merge off and outside any merge queue, at the head assessed, returning to step 6 if the head moved; then stop watching and report the PR link, the head SHA, the state with its evidence, what was confirmed on GitHub, the proof, the review outcome, the decisions made on the user's behalf and the remaining risks; say that watching stopped and that the user can review in the thread or on GitHub and then ask the agent to address it; leave the thread unsettled.
   - _Why:_ Babysit PR already stops watching when it reports without a merge request, and T3 Code asks for the watch to end at a handback. A watch kept until the user merges would wake on every comment, check and conflict for days, and acting on those wakes would push without the user's go.
   - _Why:_ the thread stays unsettled because the merge decision is still pending there; a blocked state asks with the question tool, as before.
+  - _Why:_ the confirmation comes before the report so a head that moved after the assessment goes back through the gate, and the report carries what was confirmed.
 - Add after the steps: "If someone merges or closes the pull request during the run, stop and report that outcome."
   - _Why:_ it is neither a held PR nor a fourth readiness state, so the report must not present it as either.
-- Add a `## After the handoff` section before `## Asking the user`, opening "Push nothing until the user asks for a change or a merge.", with three cases:
-  - A change or disagreement, including a request to address the user's review on GitHub: convert the PR to draft before investigating, read the user's unresolved review comments and requested changes when pointed to GitHub, make and prove the revision, push, reply to each of the user's review comments through `leaving-pr-comments`, mark the PR ready, then repeat steps 6 and 7.
+- Add a `## After the handoff` section before `## Asking the user`, opening "Push nothing until the user asks for a change or a merge.", with four cases, then "If `settle-thread` is not available when a case calls for it, say so and leave the thread unsettled.":
+  - A change or disagreement, including a request to address the user's review on GitHub: convert the PR to draft before investigating, read the user's unresolved review comments and requested changes when pointed to GitHub, make and prove the revision, push, reply to each of the user's review comments through `leaving-pr-comments` and resolve each addressed thread once the reply posts, mark the PR ready, then repeat steps 6 and 7. If no change is needed, or the revision cannot be finished, explain why and ask, keeping the PR a draft until the user decides.
   - A question: answer it and leave the PR as it is, handling it as a change if the answer leads to one.
-  - A request to merge, such as "merge it": follow `babysit-pr` with the merge requested on the current head, report the state if it is not ready, and once GitHub shows the merge delete the run's branches, report the merge commit and follow `settle-thread`.
+  - A request to merge, with "merge it" as the only example: follow `babysit-pr` with the merge requested on the current head, asking as in `## Asking the user` if it reports the PR blocked, and once GitHub shows the merge delete the run's branches, report the merge commit and follow `settle-thread`.
+  - The user merged or closed the PR on GitHub: confirm that there, then follow `settle-thread`, which asks before deleting the run's branches.
   - _Why:_ "nothing pushes without the user's go" follows Lauren's [Autopilot-stack](https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/autopilot-stack.md). It is a playbook within `poteto-mode` rather than a skill, and the sync tooling compares only `SKILL.md` files, so it is credited here rather than listed as an influence.
   - _Why:_ a draft blocks the merge while a disputed change is reworked. Full-stop also prefixes the title with `WIP:`, but PR titles often become commit messages, and the draft already blocks merging.
   - _Why:_ a question alone leaves the PR ready, so answering one does not trigger the review bots that a return from draft would.
   - _Why:_ "address my review" lets a user who reviews on GitHub reach the agent without a watch running after the handoff.
-  - _Why:_ "take it home" is not a merge request here: it is Build and Land's trigger phrase, and saying it would also load that skill.
+  - _Why:_ resolving the user's addressed threads lets the gate pass, since Babysit PR's watcher reports any unresolved thread as blocking; the user can reopen one.
+  - _Why:_ a draft kept until the user decides cannot be merged by mistake while the disagreement stands, as full-stop keeps its draft when handing back unresolved.
+  - _Why:_ while `babysit-pr` has a merge requested it keeps watching for a missing approval and rebases a branch that fell behind, so only a blocked report stops the merge path.
+  - _Why:_ the example leaves out "take it home" because it is Build and Land's trigger phrase, and saying it would also load that skill.
+  - _Why:_ a merge from the GitHub button wakes nothing, so the user's later word reaches `settle-thread`, which asks before deleting branches: the permission to delete them without asking covers only a merge the user requested here.
 
 ### Inherited behavior to preserve
 
@@ -82,7 +89,7 @@ Compared with the working-tree [`build-and-land`](../../skills/build-and-land/SK
  
  ## Permissions granted
  
-@@ -13,23 +13,35 @@
+@@ -13,23 +13,38 @@
  - Force-push the task branch with `--force-with-lease` after a rebase.
  - Run whatever proof or tests the change needs without asking first, including browser, simulator or device, app and dev-server checks. This overrides rules that say to ask before testing, not repository rules on how to test or which permanent tests to keep.
  - Reply to, dismiss and resolve review feedback on the pull request, through `leaving-pr-comments`.
@@ -96,7 +103,7 @@ Compared with the working-tree [`build-and-land`](../../skills/build-and-land/SK
  
 +## The hold
 +
-+The merge is the user's decision. Leave the pull request open with automatic merging off: never merge on your own initiative, enable auto-merge, enter a merge queue, push to the default branch or delegate a merge. Turn off auto-merge and remove the pull request from any merge queue when you take over an existing pull request, before each push and at the handoff. If you cannot, or cannot confirm it, the pull request is blocked.
++The merge is the user's decision. Leave the pull request open with automatic merging off. On your own initiative, never merge, enable auto-merge, enter a merge queue or delegate a merge, and never push to the default branch. Turn off auto-merge and remove the pull request from any merge queue when you take over an existing pull request, before each push and at the handoff. If you cannot, or cannot confirm it, the pull request is blocked. A merge the user asks for lifts the hold for that merge, including the repository's merge queue or auto-merge.
 +
  ## Steps
  
@@ -110,7 +117,7 @@ Compared with the working-tree [`build-and-land`](../../skills/build-and-land/SK
 -7. **Clean up.** Once GitHub shows the merge, delete the branches this run created.
 -8. **Report.** Give the PR link, the merge commit, the proof, and the decisions you made on the user's behalf. Then follow `settle-thread`.
 +6. **Babysit to the gate.** Follow `babysit-pr` without a merge request. Prove each fix before pushing it.
-+7. **Hand off.** When `babysit-pr` reports the pull request ready or waiting for approval, stop watching it and report the PR link, the head SHA it assessed, the state with its evidence, the proof, the review outcome, the decisions you made on the user's behalf and the risks that remain. Confirm on live GitHub that the pull request is open, unmerged, not a draft, with auto-merge off and outside any merge queue, and assess again first if its head has moved. Say that you have stopped watching, and that the user can review here or on GitHub and then ask you to address it. Leave the thread unsettled.
++7. **Hand off.** When `babysit-pr` reports the pull request ready or waiting for approval, confirm on live GitHub that it is open, unmerged, not a draft, with auto-merge off and outside any merge queue, at the head `babysit-pr` assessed; if the head has moved, return to step 6. Then stop watching and report the PR link, the head SHA, the state with its evidence, what you confirmed on GitHub, the proof, the review outcome, the decisions you made on the user's behalf and the risks that remain. Say that you have stopped watching, and that the user can review here or on GitHub and then ask you to address it. Leave the thread unsettled.
  
 -If the run ends without a merge, report the state `babysit-pr` reported, with the PR link, and leave the thread unsettled.
 +If someone merges or closes the pull request during the run, stop and report that outcome.
@@ -119,9 +126,12 @@ Compared with the working-tree [`build-and-land`](../../skills/build-and-land/SK
 +
 +Push nothing until the user asks for a change or a merge.
 +
-+- **A change or disagreement**, including a request to address their review on GitHub: convert the pull request to draft before investigating. When they point you to GitHub, read their unresolved review comments and requested changes. Make and prove the revision, push it, reply to each of their review comments through `leaving-pr-comments`, mark the pull request ready, then repeat steps 6 and 7.
++- **A change or disagreement**, including a request to address their review on GitHub: convert the pull request to draft before investigating. When they point you to GitHub, read their unresolved review comments and requested changes. Make and prove the revision, push it, reply to each of their review comments through `leaving-pr-comments` and resolve each thread you addressed once your reply posts, mark the pull request ready, then repeat steps 6 and 7. If you find no change is needed, or cannot finish the revision, explain why and ask, keeping the pull request a draft until the user decides.
 +- **A question** about the change: answer it and leave the pull request as it is. If the answer leads to a change, handle it as a change.
-+- **A request to merge**, such as "merge it": follow `babysit-pr` with the merge requested, assessing the current head. If it is not ready, report its state. Once GitHub shows the merge, delete the branches this run created, report the merge commit, then follow `settle-thread`. If `settle-thread` is not available, say so and leave the thread unsettled.
++- **A request to merge**, such as "merge it": follow `babysit-pr` with the merge requested, assessing the current head, and ask as below if it reports the pull request blocked. Once GitHub shows the merge, delete the branches this run created, report the merge commit, then follow `settle-thread`.
++- **The user merged or closed it** on GitHub: confirm that there, then follow `settle-thread`, which asks before deleting the branches this run created.
++
++If `settle-thread` is not available when a case calls for it, say so and leave the thread unsettled.
  
  ## Asking the user
  

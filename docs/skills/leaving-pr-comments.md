@@ -4,7 +4,7 @@ Formats every comment an agent posts on GitHub on the user's behalf so readers c
 
 ## Invocation
 
-Follow the implicit model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user wants to leave or reply to comments on GitHub.` Keep model invocation enabled: `file-pr` and `babysit-pr` call it by name whenever they post, and a user can ask for a reply to a review without either.
+Follow the implicit model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user wants to leave or reply to comments on GitHub.` Keep model invocation enabled: `file-pr`, `babysit-pr`, `build-and-land` and `build-and-hold` call it by name whenever they post, and a user can ask for a reply to a review without either.
 
 ## Upstream
 

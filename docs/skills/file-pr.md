@@ -4,7 +4,7 @@ Opens a concise pull request whose title and description explain the problem and
 
 ## Invocation
 
-Follow the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "file a PR" or wants to open or create a pull request.` Keep model invocation enabled so `build-and-land` can call it by name and a plain request to open a PR selects it.
+Follow the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "file a PR" or wants to open or create a pull request.` Keep model invocation enabled so `build-and-land` and `build-and-hold` can call it by name and a plain request to open a PR selects it.
 
 ## Upstream
 
