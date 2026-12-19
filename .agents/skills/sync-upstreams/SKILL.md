@@ -1,6 +1,6 @@
 ---
 name: sync-upstreams
-description: Use when the user wants to check or sync this repository's adapted skills with their external upstreams and influences, or a session-entry freshness check is due.
+description: Use when the user wants to check or sync this repository's adapted skills with their external upstreams and influences, or schedule those checks in T3 Code, or a session-entry freshness check is due.
 metadata:
   internal: true
 ---
@@ -15,6 +15,7 @@ These documents define the source mappings, influences, desired differences, and
 
 - **Check**: report relevant upstream changes without editing tracked files. Use this for "check upstream", session-entry checks, or an ambiguous request to see what changed.
 - **Sync**: apply compatible local changes, refresh snapshots, and validate without another confirmation. Ask when upstream conflicts with documented intent. Commit, push, and reinstall only when the request includes those actions.
+- **Schedule**: set up the recurring T3 Code task that runs the session-entry check unattended, as in [Schedule](#schedule).
 
 An explicit request always checks immediately. For a session-entry check, `python3 tools/upstream_snapshots.py --status` reports which external upstreams are due; check only those. If fresh, continue the user's task. If fetching fails, briefly report it and continue; leave the successful-check record unchanged and avoid repeated attempts that session.
 
@@ -54,5 +55,19 @@ python3 tools/upstream_snapshots.py --upstream URL --record-check SHA
 ```
 
 This writes only checkout-local Git state, containing the UTC timestamp, upstream SHA, and comparison scope. Do not record a partial or failed check as a complete check. In check mode, record after reporting; in sync mode, record after the final snapshots and validation so the scope reflects the result.
+
+## Schedule
+
+Schedule mode keeps one T3 Code scheduled task, titled `Upstream check`, in this project. It needs T3's scheduling tools. Without them, tell the user that scheduling needs a T3 Code session, that no task was created, and that the session-entry check in `AGENTS.md` still applies, then stop.
+
+1. Propose Monday at 12:00 and ask the user to confirm or change the day and time.
+2. List the project's scheduled tasks and match by title. Create the task when none matches; otherwise update only the fields that differ, keeping a paused task paused. When several tasks share the title, show them to the user and stop. Set:
+   - a fixed-time schedule with the agreed time and weekday;
+   - `bindToCurrentThread: false` and `freshSession: true`, so runs share one thread, each in a fresh session;
+   - this prompt, which keeps the freshness gate by asking for the session-entry check rather than an explicit one:
+
+     > In this repository, run the session-entry upstream check from `AGENTS.md`: run `python3 tools/upstream_snapshots.py --status` and, for each external upstream that is due, follow the `sync-upstreams` skill in check mode. When nothing is due, say so and stop. When a check finds upstream changes relevant to a skill here, use the `carry-me` skill to decide with the user whether and how to adopt them, then adopt the confirmed changes in sync mode. Edit nothing before the user confirms.
+3. List the tasks again and confirm the schedule, prompt and next run time.
+4. Run the task once now, wait for that run to finish, and read its result in the task's thread. Report the result and the next run time. While every upstream is fresh, the run only proves that the task starts and can run commands here; the first due check proves the fetch.
 
 Keep fetching, history review, and adoption decisions in the agent workflow. Helpers use cross-platform Python and only the standard library; use `python` where that is the Python 3 command.

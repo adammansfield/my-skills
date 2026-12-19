@@ -29,7 +29,7 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 
 - **Set up:** run `git config core.hooksPath .githooks` once per clone.
 - **Adapt a skill:** ask it to adapt one, as in "adapt unslop from Lauren Tan's pstack". Say "explore upstreams" to look for candidates first.
-- **Update from upstream:** say "sync upstreams". Agents also check upstream every 30 days on their own.
+- **Update from upstream:** say "sync upstreams". Agents also check upstream every 30 days on their own, or weekly in T3 Code once you say "schedule upstream checks".
 - **Use your edits locally:** say "link skills".
 - **See which skills you use:** say "skill usage".
 

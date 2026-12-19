@@ -1,6 +1,6 @@
 ---
 name: sync-upstreams
-description: Use when the user wants to check or sync this repository's adapted skills with their external upstreams and influences, or a session-entry freshness check is due.
+description: Use when the user wants to check or sync this repository's adapted skills with their external upstreams and influences, or schedule those checks in T3 Code, or a session-entry freshness check is due.
 metadata:
   internal: true
 ---
