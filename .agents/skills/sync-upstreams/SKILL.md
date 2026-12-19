@@ -54,7 +54,7 @@ After a successful comparison of **all** skills adapted from or influenced by an
 python3 tools/upstream_snapshots.py --upstream URL --record-check SHA
 ```
 
-This writes only checkout-local Git state, containing the UTC timestamp, upstream SHA, and comparison scope. Do not record a partial or failed check as a complete check. In check mode, record after reporting; in sync mode, record after the final snapshots and validation so the scope reflects the result.
+This writes only Git state local to the clone and shared by its worktrees, containing the UTC timestamp, upstream SHA, and comparison scope. Do not record a partial or failed check as a complete check. In check mode, record after reporting; in sync mode, record after the final snapshots and validation so the scope reflects the result.
 
 ## Schedule
 

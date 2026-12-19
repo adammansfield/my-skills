@@ -36,7 +36,7 @@ The recorded difference between an adapted skill's upstream source and the local
 _Avoid_: patch, diff section
 
 **Check record**:
-The checkout-local note of when the skills adapted from or influenced by each external repository were last compared with it, and at which commit.
+The note, local to the clone and shared by its worktrees, of when the skills adapted from or influenced by each external repository were last compared with it, and at which commit.
 _Avoid_: freshness state, sync log
 
 **Skill catalog**:

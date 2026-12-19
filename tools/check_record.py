@@ -4,7 +4,7 @@ A Check record notes when the skills adapted from or influenced by an external u
 compared with it, at which upstream commit, and over which scope (skill names, kinds, sources and
 baselines or pins). A check is due
 30 days after its record, when the scope changes, or when the record is missing or malformed.
-`status` and `record` are pure; `load` and `save` keep records in the checkout's Git directory.
+`status` and `record` are pure; `load` and `save` keep records in the clone's Git directory.
 """
 
 from datetime import datetime, timedelta
@@ -44,9 +44,10 @@ def record(tracked, records, url, sha, now):
 
 
 def path(root):
-    """The checkout-local file that holds the records; Git neither tracks nor shares it."""
-    location = Path(repo.git(root, "rev-parse", "--git-path", "upstream-check.json").strip())
-    return location if location.is_absolute() else Path(root) / location
+    """The file that holds the records, in Git's common directory so every worktree of the clone
+    shares it; Git neither tracks nor pushes it."""
+    common = Path(repo.git(root, "rev-parse", "--git-common-dir").strip())
+    return (common if common.is_absolute() else Path(root) / common) / "upstream-check.json"
 
 
 def load(root):

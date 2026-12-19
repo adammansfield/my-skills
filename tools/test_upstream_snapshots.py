@@ -343,7 +343,7 @@ class Plans(unittest.TestCase):
 
 
 class CommandLine(unittest.TestCase):
-    """The CLI and checkout-local Check record against real Git repositories."""
+    """The CLI and the clone-local Check record against real Git repositories."""
 
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -470,6 +470,15 @@ class CommandLine(unittest.TestCase):
         state = snapshots.check_record.path(self.root)
         self.assertEqual(state.parent.resolve(), (self.root / ".git").resolve())
         self.assertNotIn("upstream-check.json", self.git(self.root, "ls-files", "--others", "--exclude-standard"))
+
+    def test_linked_worktrees_share_the_record(self):
+        self.git(self.root, "add", ".")
+        self.git(self.root, "commit", "-qm", "Local skills")
+        worktree = self.root.parent / "worktree"
+        self.git(self.root, "worktree", "add", "-q", str(worktree))
+        self.assertEqual(self.cli("--record-check", self.target, "--upstream", MATT).returncode, 0)
+        self.assertEqual(snapshots.check_record.path(worktree).resolve(), snapshots.check_record.path(self.root).resolve())
+        self.assertIn(MATT, snapshots.check_record.load(worktree))
 
     def test_unreadable_or_old_format_record_is_due(self):
         state = snapshots.check_record.path(self.root)
