@@ -35,8 +35,11 @@ silence alone cannot tell "no CI" from "not yet".
 
 --once polls twice, --interval apart, and exits, for a harness that wakes the
 agent on PR activity itself. Two polls are the least that show a set of checks
-has settled. It prints new events since the last run, then exits 0 or 1 as
-below, or 3 with one line saying what the PR is still waiting for.
+has settled; an otherwise-ready head that GitHub reports BLOCKED is polled until
+the BLOCKED grace runs out, since no later wake would judge it. It prints the
+events since the previous run, however long ago (the first run records a
+baseline and prints none), then exits 0 or 1 as below, or 3 with a last line
+saying what the PR is still waiting for.
 
 When only a required approval is missing, `ready` prints one
 "waiting for approval" line per head and keeps watching for the review.
@@ -51,8 +54,9 @@ Exit codes
      unreachable
   2  bad arguments, unknown PR, gh missing, Python older than 3.11, or another
      pr_wait already watches this PR
-  3  with --once, nothing to act on yet: the condition is not met and nothing
-     needs action
+  3  with --once, the condition is not met yet and nothing ends the watch; the
+     event lines printed before the last line, and a last line asking about
+     --no-ci, may still need action
 
 Events
   - a required check failed (name and link)
@@ -75,7 +79,8 @@ Windows, $XDG_STATE_HOME/pr_wait or ~/.local/state/pr_wait elsewhere), apart
 from upstream pr-wait's, whose state format differs. A lock
 makes a second watcher for the same PR exit at once. A state file lets a
 restarted watcher report what arrived while no watcher ran. The first run for a
-PR records what already exists and reports only what comes after.
+PR records what already exists and reports only what comes after; so does a run
+whose state is over six hours old, except with --once.
 """
 
 import argparse
@@ -681,10 +686,11 @@ class Watcher:
         *,
         bots: Sequence[str] = (),
         no_ci: bool = False,
+        once: bool = False,
     ) -> None:
         self.gh, self.repo, self.pr = gh, repo, pr
         self.until, self.interval = until, interval
-        self.no_ci = no_ci
+        self.no_ci, self.once = no_ci, once
         self.owner, self.name = repo.split("/")
         # Review bots named on the command line are waited for even before they
         # post, and naming an advisory bot makes it gate.
@@ -719,7 +725,9 @@ class Watcher:
 
     def load(self) -> JsonObject | None:
         try:
-            if time.time() - self.path.stat().st_mtime > STALE_STATE_SECONDS:
+            # A --once run follows a wake that may come hours after the last one.
+            age = time.time() - self.path.stat().st_mtime
+            if not self.once and age > STALE_STATE_SECONDS:
                 return None
             state: object = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -1050,7 +1058,7 @@ class Watcher:
         """What a poll that ends nothing is waiting for, for --once to report."""
         if outcome is not None:
             return outcome.lines[0]
-        if checks.no_ci() and not self.no_ci:
+        if checks.no_ci() and not self.no_ci and self.until != "any-change":
             return (
                 f"no CI checks registered on {pr.head[:7]} yet;"
                 " if the repository runs no CI on this change, rerun with --no-ci"
@@ -1059,9 +1067,12 @@ class Watcher:
 
     def run_once(self) -> NoReturn:
         """Poll twice, the least that shows a set of checks has settled, and exit
-        with the result, or 3 with what the PR is still waiting for."""
-        for poll_number in range(2):
-            if poll_number:
+        with the result, or 3 with what the PR is still waiting for. While an
+        otherwise-ready head is BLOCKED, keep polling until the grace runs out:
+        no later wake is coming to judge it."""
+        polls = 0
+        while True:
+            if polls:
                 time.sleep(self.interval)
             try:
                 self.poll()
@@ -1069,7 +1080,9 @@ class Watcher:
                 self.finish(1, [f"pr_wait stopped: {error}"])
             self.save()
             self.baseline = False
-        self.finish(3, [self.status])
+            polls += 1
+            if polls >= 2 and not self.blocked_polls:
+                self.finish(3, [self.status])
 
     def check_state(self, pr: PullRequest, required: set[str]) -> CheckState:
         """Fetch the checks. A head that shows no CI check for NO_CHECKS_SECONDS
@@ -1158,8 +1171,8 @@ def main() -> None:
     parser.add_argument(
         "--once",
         action="store_true",
-        help="poll twice, --interval apart, and exit: 0 and 1 as usual, or 3 with"
-        " what the PR is still waiting for; for harnesses that wake the agent",
+        help="poll at least twice, --interval apart, and exit: 0 and 1 as usual, or 3"
+        " with what the PR is still waiting for; for harnesses that wake the agent",
     )
     args = parser.parse_args()
     gh = Gh()
@@ -1169,8 +1182,9 @@ def main() -> None:
     _lock = lock(repo, pr)
     until, interval = cast("str", args.until), max(cast("int", args.interval), 5)
     bots, no_ci = cast("list[str]", args.bot), cast("bool", args.no_ci)
-    watcher = Watcher(gh, repo, pr, until, interval, bots=bots, no_ci=no_ci)
-    if cast("bool", args.once):
+    once = cast("bool", args.once)
+    watcher = Watcher(gh, repo, pr, until, interval, bots=bots, no_ci=no_ci, once=once)
+    if once:
         watcher.run_once()
     watcher.run()
 

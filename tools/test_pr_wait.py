@@ -302,9 +302,9 @@ class WatcherTest(unittest.TestCase):
         failing = FakeGh([{"name": "ci", "bucket": "fail"}])  # checks that do run still gate
         self.assertEqual(self.watch(failing, polls=3, no_ci=True)[0], 1)
 
-    def once(self, gh, **options):
+    def once(self, gh, until="ready", **options):
         """Run --once; return (exit code, printed lines)."""
-        watcher = pr_wait.Watcher(gh, "o/r", 7, "ready", 5, **options)
+        watcher = pr_wait.Watcher(gh, "o/r", 7, until, 5, once=True, **options)
         out = io.StringIO()
         with unittest.mock.patch.object(pr_wait.time, "sleep"), contextlib.redirect_stdout(out), \
                 contextlib.redirect_stderr(io.StringIO()):
@@ -331,6 +331,29 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertIn("rerun with --no-ci", lines[-1])
         self.assertEqual(self.once(FakeGh([]), no_ci=True)[0], 0)
+        code, lines = self.once(FakeGh([]), until="any-change")  # any-change ignores CI
+        self.assertEqual(code, 3)
+        self.assertNotIn("--no-ci", lines[-1])
+
+    def test_once_reaches_the_branch_rule_verdict_itself(self):
+        # No later wake comes for a PR that a branch rule holds.
+        gh = FakeGh([{"name": "ci", "bucket": "pass"}])
+        gh.review_decision, gh.merge_state = "APPROVED", "BLOCKED"
+        code, lines = self.once(gh)
+        self.assertEqual(code, 1)
+        self.assertIn("a branch rule blocks merging", lines[-1])
+
+    def test_once_reports_what_arrived_since_the_last_run_however_long_ago(self):
+        gh = FakeGh([{"name": "ci", "bucket": "pending"}])
+        self.assertEqual(self.once(gh)[0], 3)  # the first run records a baseline
+        gh.reviews.append({"id": "r1", "url": "u", "state": "COMMENTED", "body": "Please rename foo",
+                           "commit": {"oid": "h" * 40}, "author": {"login": "alice", "__typename": "User"}})
+        path = pr_wait.state_file("o/r", 7, "json")
+        stale = path.stat().st_mtime - pr_wait.STALE_STATE_SECONDS - 3600
+        pr_wait.os.utime(path, (stale, stale))
+        code, lines = self.once(gh)
+        self.assertEqual(code, 3)
+        self.assertTrue(any("alice" in line and "Please rename foo" in line for line in lines), lines)
 
     def test_a_malformed_state_file_starts_fresh_without_crashing(self):
         path = pr_wait.state_file("o/r", 7, "json")
