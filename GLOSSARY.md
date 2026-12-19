@@ -56,5 +56,9 @@ A skill kept in `.agents/skills/` for every agent that works in this repository,
 _Avoid_: shared skill, maintenance skill, agents skill
 
 **Workflow stage**:
-The step of the development workflow that a skill serves, given in the README's Workflow stage column: Understand, Design, Build, Review, Integrate, Wrap up, End to end or Support. Skills are grouped by the work they do, not by a role or persona that does it. The [skill roadmap](docs/skill-roadmap.md#workflow-comparison) compares collections over its own finer list of steps.
+The part of the development workflow that a skill serves, given in the README's Workflow stage column: Understand, Design, Build, Review, Integrate, Wrap up, End to end or Support. Skills are grouped by the work they do, not by a role or persona that does it.
 _Avoid_: role, persona, phase
+
+**Workflow step**:
+A finer division of a workflow stage, used by the [skill roadmap](docs/skill-roadmap.md#workflow-comparison) to compare collections. Each step is written after its stage, as in "Design / Clarify the goal".
+_Avoid_: substage
