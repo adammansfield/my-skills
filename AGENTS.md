@@ -5,6 +5,7 @@
 - Keep licensing and attribution in the root `LICENSE` and `THIRD_PARTY_NOTICES.md`. Add an attribution before adopting a skill, or copying or adapting text, from a new external repository. An influence whose ideas alone a skill borrows needs none; its intent doc credits it.
 - Keep domain terms in `GLOSSARY.md`.
 - Keep each skill's intent in `docs/skills/NAME.md`, following [Intent docs](#intent-docs).
+- Apply the `writing-for-agents` no-op test to whole skills: after reading a skill's intent doc and callers, propose retiring it if the current model and harness already do what it asks by default. Settle it by running tasks with and without the skill, not by debate. A line that makes the agent attend more reliably to something it sometimes overlooks is not a no-op.
 - Keep the workflow comparison and priorities for future skills in the [skill roadmap](docs/skill-roadmap.md). Consult it when proposing or designing new skills. Update it as skills ship or priorities change.
 
 ## Intent docs
