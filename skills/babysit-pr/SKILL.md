@@ -9,11 +9,13 @@ Watch one pull request through CI and review until it is ready to merge, then re
 
 ## Waiting
 
-Never write your own polling or `sleep` loop. Use one watcher per PR:
+Never write your own polling or `sleep` loop. Use one watcher per PR, and judge readiness with this skill's watcher script.
 
-- **When the harness has a pull request watcher:** handle the current checks and comments first, then start the watcher as the harness directs. Stop it before handing off, blocking or asking the user a question.
-- **Otherwise, with a monitor that wakes you on each line a command prints**, such as Claude Code's Monitor tool: run `<skill dir>/scripts/pr_wait.py <PR URL> [--until ready|green|any-change] [--bot NAME ...] [--no-ci]` by its full path, with `python3` on macOS and Linux and `py` on Windows (`python` where `py` is absent). Pass the PR's URL, not its number, so the watcher cannot pick up another repository from the working directory. Name each review bot the repository runs with `--bot` and part of its login, judged from its bot configuration (such as `.coderabbit.yaml`) and the reviewers on its recently merged PRs, so `ready` waits for a bot that has not posted yet. Pass `--no-ci` when the repository runs no CI on this change: no workflows in `.github/workflows` and no other CI service, or only workflows whose path filters skip the changed files. Without it, a head that shows no check for a minute stops the watcher with exit 1, so you can decide. The watcher prints one line per event. Exit 0 means the condition was met or the PR merged, 1 that it needs action, and 2 bad input or another watcher already on the PR. A `waiting for approval` line means only a required approval is missing; the watcher keeps running until a review arrives.
-- **Without either:** run the same command with `--until green` in the foreground, then reread the reviews, unresolved review threads and mergeability yourself. Report that reviews posted after that were not watched.
+Run `<skill dir>/scripts/pr_wait.py <PR URL> [--until ready|green|any-change] [--bot NAME ...] [--no-ci] [--once]` by its full path, with `python3` on macOS and Linux and `py` on Windows (`python` where `py` is absent). Pass the PR's URL, not its number, so the watcher cannot pick up another repository from the working directory. Name each review bot the repository runs with `--bot` and part of its login, judged from its bot configuration (such as `.coderabbit.yaml`) and the reviewers on its recently merged PRs, so `ready` waits for a bot that has not posted yet. Pass `--no-ci` when the repository runs no CI on this change: no workflows in `.github/workflows` and no other CI service, or only workflows whose path filters skip the changed files. Without it, a head that shows no check for a minute stops the watcher with exit 1, so you can decide. The watcher prints one line per event. Exit 0 means the condition was met or the PR merged, 1 that it needs action, 2 bad input or another watcher already on the PR, and 3, with `--once` only, that nothing needs action yet. A `waiting for approval` line means only a required approval is missing.
+
+- **In T3 Code:** handle the current checks and comments first, then call `watch_pull_request`, with `until: "merged"` when you will merge and `"checks"` otherwise, and end your turn. On each wake, run the watcher script with `--once`, which polls twice and exits, and act on its result. Call `unwatch_pull_request` before handing off, blocking or asking the user a question.
+- **Elsewhere, with a monitor that wakes you on each line a command prints**, such as Claude Code's Monitor tool: run the watcher script without `--once` under the monitor. On a `waiting for approval` line it keeps running until a review arrives.
+- **Without either:** run the watcher script with `--until green` in the foreground, then reread the reviews, unresolved review threads and mergeability yourself. Report that reviews posted after that were not watched.
 
 If watching fails on GitHub rate limits, check `gh api rate_limit --jq .resources.graphql` and use REST endpoints (`gh api repos/<owner>/<repo>/pulls/<n>` and `.../commits/<sha>/check-runs`) while GraphQL is low.
 
@@ -53,7 +55,7 @@ Assess again after every push. If merging was requested and only approval is mis
 Merge only when the user or a calling skill explicitly asked for it, and only when the PR is ready:
 
 - Use the repository's usual merge method, never an admin bypass.
-- Tie the merge to the head SHA you assessed, with `gh pr merge --match-head-commit <sha>` or the harness's equivalent, so that a commit pushed after the assessment stops it. If the merge is refused, assess again.
+- Tie the merge to the head SHA you assessed, with `gh pr merge --match-head-commit <sha>`, or in T3 Code `pull_request_merge` with `expectedHeadSha`, so that a commit pushed after the assessment stops it. If the merge is refused, assess again.
 - With a merge queue or auto-merge, wait until GitHub shows the PR merged.
 - Report the merge commit GitHub created.
 

@@ -3,7 +3,7 @@
 """pr_wait: watch one GitHub pull request and print one line per real event.
 
   pr_wait.py <pr> [--repo owner/name] [--until green|ready|any-change]
-             [--interval 20] [--bot NAME ...] [--no-ci]
+             [--interval 20] [--bot NAME ...] [--no-ci] [--once]
 
 <pr> is a PR number or PR URL. Without --repo, the repo comes from the URL or
 from the current checkout. Stdout carries only events, one line each, so a
@@ -33,6 +33,11 @@ check is green. Without it, a head that shows no CI check for a minute stops
 the watch with exit 1, because checks register some seconds after a push and
 silence alone cannot tell "no CI" from "not yet".
 
+--once polls twice, --interval apart, and exits, for a harness that wakes the
+agent on PR activity itself. Two polls are the least that show a set of checks
+has settled. It prints new events since the last run, then exits 0 or 1 as
+below, or 3 with one line saying what the PR is still waiting for.
+
 When only a required approval is missing, `ready` prints one
 "waiting for approval" line per head and keeps watching for the review.
 
@@ -46,6 +51,8 @@ Exit codes
      unreachable
   2  bad arguments, unknown PR, gh missing, Python older than 3.11, or another
      pr_wait already watches this PR
+  3  with --once, nothing to act on yet: the condition is not met and nothing
+     needs action
 
 Events
   - a required check failed (name and link)
@@ -689,6 +696,7 @@ class Watcher:
         self.empty_head = ""
         self.blocked_polls = 0
         self.blocked_head = ""
+        self.status = ""
         self.path = state_file(repo, pr, "json")
         state = self.load()
         # First run for this PR: record what exists and report nothing.
@@ -1032,8 +1040,36 @@ class Watcher:
             self.emit(outcome.key, outcome.lines[0])
         if checks.all_done() and (stable or self.baseline):
             self.emit(checks_key, f"checks finished on {pr.head[:7]}: {summary}")
+        self.status = self.waiting_line(pr, checks, outcome, summary)
         if self.until == "any-change" and self.events:
             self.finish(0)
+
+    def waiting_line(
+        self, pr: PullRequest, checks: CheckState, outcome: Outcome | None, summary: str
+    ) -> str:
+        """What a poll that ends nothing is waiting for, for --once to report."""
+        if outcome is not None:
+            return outcome.lines[0]
+        if checks.no_ci() and not self.no_ci:
+            return (
+                f"no CI checks registered on {pr.head[:7]} yet;"
+                " if the repository runs no CI on this change, rerun with --no-ci"
+            )
+        return f"waiting on {pr.head[:7]}: {summary}"
+
+    def run_once(self) -> NoReturn:
+        """Poll twice, the least that shows a set of checks has settled, and exit
+        with the result, or 3 with what the PR is still waiting for."""
+        for poll_number in range(2):
+            if poll_number:
+                time.sleep(self.interval)
+            try:
+                self.poll()
+            except GhError as error:
+                self.finish(1, [f"pr_wait stopped: {error}"])
+            self.save()
+            self.baseline = False
+        self.finish(3, [self.status])
 
     def check_state(self, pr: PullRequest, required: set[str]) -> CheckState:
         """Fetch the checks. A head that shows no CI check for NO_CHECKS_SECONDS
@@ -1119,6 +1155,12 @@ def main() -> None:
         help="the repository runs no CI on this change, so a head with no checks is"
         " green; without it, no checks for a minute stops the watch with exit 1",
     )
+    parser.add_argument(
+        "--once",
+        action="store_true",
+        help="poll twice, --interval apart, and exit: 0 and 1 as usual, or 3 with"
+        " what the PR is still waiting for; for harnesses that wake the agent",
+    )
     args = parser.parse_args()
     gh = Gh()
     repo, pr = resolve_target(
@@ -1127,7 +1169,10 @@ def main() -> None:
     _lock = lock(repo, pr)
     until, interval = cast("str", args.until), max(cast("int", args.interval), 5)
     bots, no_ci = cast("list[str]", args.bot), cast("bool", args.no_ci)
-    Watcher(gh, repo, pr, until, interval, bots=bots, no_ci=no_ci).run()
+    watcher = Watcher(gh, repo, pr, until, interval, bots=bots, no_ci=no_ci)
+    if cast("bool", args.once):
+        watcher.run_once()
+    watcher.run()
 
 
 if __name__ == "__main__":

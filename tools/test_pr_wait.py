@@ -302,6 +302,36 @@ class WatcherTest(unittest.TestCase):
         failing = FakeGh([{"name": "ci", "bucket": "fail"}])  # checks that do run still gate
         self.assertEqual(self.watch(failing, polls=3, no_ci=True)[0], 1)
 
+    def once(self, gh, **options):
+        """Run --once; return (exit code, printed lines)."""
+        watcher = pr_wait.Watcher(gh, "o/r", 7, "ready", 5, **options)
+        out = io.StringIO()
+        with unittest.mock.patch.object(pr_wait.time, "sleep"), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(io.StringIO()):
+            try:
+                watcher.run_once()
+            except SystemExit as stop:
+                return stop.code, out.getvalue().splitlines()
+        self.fail("run_once returned")
+
+    def test_once_reports_ready_or_what_the_pr_still_waits_for(self):
+        self.assertEqual(self.once(FakeGh([{"name": "ci", "bucket": "pass"}]))[0], 0)
+        code, lines = self.once(FakeGh([{"name": "ci", "bucket": "pending"}]))
+        self.assertEqual(code, 3)
+        self.assertTrue(lines[-1].startswith("#7 waiting on hhhhhhh:"), lines)
+        approval = FakeGh([{"name": "ci", "bucket": "pass"}])
+        approval.review_decision, approval.merge_state = "REVIEW_REQUIRED", "BLOCKED"
+        code, lines = self.once(approval)
+        self.assertEqual((code, len(lines)), (3, 1))
+        self.assertTrue(lines[0].startswith("#7 waiting for approval on hhhhhhh:"), lines)
+        self.assertEqual(self.once(FakeGh([{"name": "ci", "bucket": "fail"}]))[0], 1)
+
+    def test_once_without_checks_suggests_no_ci_and_honors_it(self):
+        code, lines = self.once(FakeGh([]))
+        self.assertEqual(code, 3)
+        self.assertIn("rerun with --no-ci", lines[-1])
+        self.assertEqual(self.once(FakeGh([]), no_ci=True)[0], 0)
+
     def test_a_malformed_state_file_starts_fresh_without_crashing(self):
         path = pr_wait.state_file("o/r", 7, "json")
         path.parent.mkdir(parents=True)
