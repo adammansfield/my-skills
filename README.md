@@ -31,6 +31,7 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 - **Adapt a skill:** ask it to adapt one, as in "adapt unslop from Lauren Tan's pstack". Say "explore upstreams" to look for candidates first.
 - **Update from upstream:** say "sync upstreams". Agents also check upstream every 30 days on their own.
 - **Use your edits locally:** say "link skills".
+- **See which skills you use:** say "skill usage".
 
 [matt-diagnosing-bugs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md
 [matt-grill-with-docs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/SKILL.md

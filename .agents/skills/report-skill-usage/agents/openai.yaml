@@ -1,0 +1,3 @@
+interface:
+  display_name: "Report Skill Usage"
+  short_description: "Report how often installed skills are used"
