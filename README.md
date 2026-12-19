@@ -12,6 +12,7 @@
 | Build | `tdd` | Build features and fix bugs one behavior at a time, with a failing test before each change and a passing test afterward. | Matt Pocock's [`tdd`][matt-tdd] (influence) |
 | Review | `council` | Review or feedback from one strong model in each of up to three model families, repeated after fixes until they are satisfied. | Theo Browne's [`council`][tstack-council] |
 | Review | `review-code` | Get a fresh code review from one reviewer and a focused follow-up after fixes. Falls back to self-review if delegation is unavailable. | Theo Browne's [`sol-loop`][tstack-sol-loop] (influence) |
+| Integrate | `leaving-pr-comments` | Mark each comment an agent posts on GitHub with the model that wrote it on your behalf, and keep the comment short and grounded. | Theo Browne's [`leaving-pr-comments`][tstack-leaving-pr-comments] |
 | Wrap up | `settle-thread` | An end-of-thread check that ties off or lists the thread's loose ends and settles the T3 Code thread once none are left. | |
 | Support | `scripting` | Choose Python, TypeScript, Go, Rust or C# for a cross-platform script that a skill or repository ships, then write it on the standard library and pass a strict check before it runs. | |
 | Support | `unslop` | Cut AI tells from any writing. | Lauren Tan's [`unslop`][pstack-unslop] |
@@ -43,4 +44,5 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 [pstack-teach]: https://github.com/cursor/plugins/blob/main/pstack/skills/teach/SKILL.md
 [pstack-unslop]: https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md
 [tstack-council]: https://github.com/t3dotgg/tstack/blob/main/skills/council/SKILL.md
+[tstack-leaving-pr-comments]: https://github.com/t3dotgg/tstack/blob/main/skills/leaving-pr-comments/SKILL.md
 [tstack-sol-loop]: https://github.com/t3dotgg/tstack/blob/main/skills/sol-loop/SKILL.md
