@@ -278,11 +278,29 @@ class WatcherTest(unittest.TestCase):
         self.assertIsNone(watcher.bot_of(human))
         self.assertEqual(watcher.bot_of(pr_wait.Note("c2", "u", "", "copilot-reviewer", True)), "copilot")
 
-    def test_no_checks_count_as_done_after_two_minutes(self):
+    def test_no_checks_for_a_minute_asks_whether_the_repository_runs_ci(self):
         code, count, lines = self.watch(FakeGh([]), polls=12, seconds_per_poll=25)
-        self.assertEqual((code, count), (0, 6))  # first seen at 0s, settled at 125s
-        self.assertIn("#7 no CI checks on hhhhhhh after 120s; treating CI as done", lines)
+        self.assertEqual((code, count), (1, 4))  # first seen at 0s, a minute passed at 75s
+        self.assertEqual(lines[-1], "#7 no CI checks registered on hhhhhhh after 60s;"
+                         " if the repository runs no CI on this change, rerun with --no-ci")
         self.assertEqual(self.watch(FakeGh([]), polls=4, seconds_per_poll=5)[0], None)  # fast polls wait longer
+
+    def test_checks_that_register_late_reset_the_minute(self):
+        gh = FakeGh([])
+
+        def register_at_poll_3(count):
+            if count == 3:
+                gh.checks = [{"name": "ci", "bucket": "pending"}]
+
+        code, _, _ = self.watch(gh, polls=8, seconds_per_poll=25, before_poll=register_at_poll_3)
+        self.assertIsNone(code)
+
+    def test_no_ci_makes_a_head_without_checks_green_at_once(self):
+        code, count, lines = self.watch(FakeGh([]), polls=3, no_ci=True)
+        self.assertEqual((code, count), (0, 2))
+        self.assertTrue(lines[-1].startswith("#7 ready on hhhhhhh"))
+        failing = FakeGh([{"name": "ci", "bucket": "fail"}])  # checks that do run still gate
+        self.assertEqual(self.watch(failing, polls=3, no_ci=True)[0], 1)
 
     def test_a_malformed_state_file_starts_fresh_without_crashing(self):
         path = pr_wait.state_file("o/r", 7, "json")

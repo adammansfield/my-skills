@@ -3,7 +3,7 @@
 """pr_wait: watch one GitHub pull request and print one line per real event.
 
   pr_wait.py <pr> [--repo owner/name] [--until green|ready|any-change]
-             [--interval 20] [--bot NAME ...]
+             [--interval 20] [--bot NAME ...] [--no-ci]
 
 <pr> is a PR number or PR URL. Without --repo, the repo comes from the URL or
 from the current checkout. Stdout carries only events, one line each, so a
@@ -12,8 +12,8 @@ end the run go to stderr.
 
 --until
   green       required checks passed on the current head (every CI check when
-              the base branch requires none; with no CI check at all, once
-              none has appeared for two minutes)
+              the base branch requires none; with no CI check at all, only
+              with --no-ci)
   ready       green, every expected review bot finished on the current head, no
               review thread is unresolved, no review requests changes, the PR
               is not a draft, the branch is not behind its base, GitHub allows
@@ -22,9 +22,16 @@ end the run go to stderr.
 
 --bot NAME names a review bot the repository runs, by part of its login; repeat
 it for each. Greptile and Macroscope are expected once they post on the PR; a
-named bot is expected from the start, and is recognized only by reviews and
-comments from an account GitHub marks as a bot, never by check names. Naming
-CodeRabbit makes it gate instead of being advisory.
+named bot is expected from the start. A name that contains a known bot's name,
+or is part of one, means that bot (coderabbitai names CodeRabbit); any other
+named bot is recognized only by reviews and comments from an account GitHub
+marks as a bot, never by check names. Naming CodeRabbit makes it gate instead
+of being advisory.
+
+--no-ci says the repository runs no CI on this change, so a head with no CI
+check is green. Without it, a head that shows no CI check for a minute stops
+the watch with exit 1, because checks register some seconds after a push and
+silence alone cannot tell "no CI" from "not yet".
 
 When only a required approval is missing, `ready` prints one
 "waiting for approval" line per head and keeps watching for the review.
@@ -34,7 +41,8 @@ Exit codes
   1  the condition cannot be met without action: a required check failed, the
      branch conflicts with its base, the PR closed, or `ready` is blocked by
      unresolved threads, requested changes, a draft, a BEHIND branch or a
-     branch rule (BLOCKED for three polls in a row), or GitHub stayed
+     branch rule (BLOCKED for three polls in a row that are otherwise ready),
+     no CI check registered for a minute without --no-ci, or GitHub stayed
      unreachable
   2  bad arguments, unknown PR, gh missing, Python older than 3.11, or another
      pr_wait already watches this PR
@@ -46,7 +54,6 @@ Events
     PR author or the gh user
   - an expected review bot or CodeRabbit finished on the head, or a gating bot's
     summary changed after that
-  - no CI check appeared on the head for two minutes
   - the base branch moved and the new commits touch files in this PR
   - merge state became BEHIND or DIRTY
   - the PR merged or closed
@@ -98,9 +105,10 @@ STATUS_BOTS = ("github-actions", "vercel", "netlify", "railway", "cloudflare")
 # instead of replaying hours of comments as new events.
 STALE_STATE_SECONDS = 6 * 3600
 MAX_FAILED_POLLS = 10
-# Checks register a few seconds after a push. After this long watching one head
-# with no CI check at all, the repository runs none on it.
-NO_CHECKS_SECONDS = 120
+# Checks register a few seconds after a push, so a head with no CI check may
+# just be early. After this long with none, stop and let the agent decide
+# whether the repository runs CI on the change; --no-ci says it does not.
+NO_CHECKS_SECONDS = 60
 # GitHub can report BLOCKED for a poll or two while a late check or a fresh
 # approval registers. Only this many BLOCKED polls in a row on one head count.
 BLOCKED_POLLS = 3
@@ -498,6 +506,13 @@ class Outcome:
 BLOCKED_GRACE = Outcome(None, key="blocked-grace")
 
 
+def no_checks_line(head: str, seconds: int) -> str:
+    return (
+        f"no CI checks registered on {head[:7]} after {seconds}s;"
+        " if the repository runs no CI on this change, rerun with --no-ci"
+    )
+
+
 def dirty_line(base: str) -> str:
     return f"merge state is DIRTY: the branch conflicts with {base}, rebase it"
 
@@ -579,9 +594,8 @@ class CheckState:
     With no required checks configured, every CI check gates except the known
     review bots' own checks; a bot named with --bot owns no checks, so a CI job
     whose name contains it still gates. A required check that has not started
-    yet is pending. With no CI check at all, the gate is done once the watcher
-    has seen none for long enough that late-registering checks would have
-    appeared (`settled`).
+    yet is pending. With no CI check at all, the gate is done only when the
+    caller said the repository runs no CI on the change (`settled`).
     """
 
     def __init__(
@@ -659,9 +673,11 @@ class Watcher:
         interval: int,
         *,
         bots: Sequence[str] = (),
+        no_ci: bool = False,
     ) -> None:
         self.gh, self.repo, self.pr = gh, repo, pr
         self.until, self.interval = until, interval
+        self.no_ci = no_ci
         self.owner, self.name = repo.split("/")
         # Review bots named on the command line are waited for even before they
         # post, and naming an advisory bot makes it gate.
@@ -1020,7 +1036,8 @@ class Watcher:
             self.finish(0)
 
     def check_state(self, pr: PullRequest, required: set[str]) -> CheckState:
-        """Fetch the checks, timing how long this head has shown no CI check."""
+        """Fetch the checks. A head that shows no CI check for NO_CHECKS_SECONDS
+        stops the watch unless --no-ci said the repository runs none on it."""
         fetched = self.fetch_checks()
         now = self.clock()
         if not CheckState(fetched, required).no_ci():
@@ -1028,13 +1045,12 @@ class Watcher:
         elif self.empty_since is None or self.empty_head != pr.head:
             self.empty_since = now
         self.empty_head = pr.head
-        settled = (
-            self.empty_since is not None and now - self.empty_since >= NO_CHECKS_SECONDS
+        waited = self.empty_since is not None and (
+            now - self.empty_since >= NO_CHECKS_SECONDS
         )
-        if settled:
-            line = f"no CI checks on {pr.head[:7]} after {NO_CHECKS_SECONDS}s"
-            self.emit(f"nochecks:{pr.head}", f"{line}; treating CI as done")
-        return CheckState(fetched, required, settled=settled)
+        if waited and not self.no_ci and self.until != "any-change":
+            self.finish(1, [no_checks_line(pr.head, NO_CHECKS_SECONDS)])
+        return CheckState(fetched, required, settled=self.no_ci)
 
     def judge(self, pr: PullRequest, gate: Gate) -> Outcome | None:
         """Decide this poll. Only polls that stopped at BLOCKED extend the streak,
@@ -1097,6 +1113,12 @@ def main() -> None:
         help="a review bot the repository runs, by login or check name; repeatable."
         " `ready` waits for it even before it posts",
     )
+    parser.add_argument(
+        "--no-ci",
+        action="store_true",
+        help="the repository runs no CI on this change, so a head with no checks is"
+        " green; without it, no checks for a minute stops the watch with exit 1",
+    )
     args = parser.parse_args()
     gh = Gh()
     repo, pr = resolve_target(
@@ -1104,7 +1126,8 @@ def main() -> None:
     )
     _lock = lock(repo, pr)
     until, interval = cast("str", args.until), max(cast("int", args.interval), 5)
-    Watcher(gh, repo, pr, until, interval, bots=cast("list[str]", args.bot)).run()
+    bots, no_ci = cast("list[str]", args.bot), cast("bool", args.no_ci)
+    Watcher(gh, repo, pr, until, interval, bots=bots, no_ci=no_ci).run()
 
 
 if __name__ == "__main__":
