@@ -1,6 +1,6 @@
 # My skills
 
-| Stage | Skill | Description | Adapted from |
+| Stage | Skill | Description | Builds on |
 | --- | --- | --- | --- |
 | Understand | `tutor-me` | Explain a subsystem or a change plainly, at your pace: what it is, how it works and why, with diagrams built up one part at a time. | Lauren Tan's [`teach`][pstack-teach] |
 | Design | `carry-me` | An agent-led design interview that accepts its own recommendations for nearly every decision and asks only when it cannot infer a goal and a wrong guess would be costly. | `guide-me` |
@@ -8,10 +8,10 @@
 | Design | `guide-me` | A guided design interview that makes reasonable decisions by default and asks when missing goals or priorities could change a consequential choice. | Matt Pocock's [`grilling`][matt-grilling] |
 | Design | `guide-with-docs` | `guide-me` with glossary and design decision documentation. | Matt Pocock's [`grill-with-docs`][matt-grill-with-docs] |
 | Build | `diagnosing-bugs` | Diagnose a hard bug or performance regression by building a fast check that fails on it before testing any hypothesis. | Matt Pocock's [`diagnosing-bugs`][matt-diagnosing-bugs] |
-| Build | `implement` | Turn an agreed design, spec or ticket into checked commits on the current branch. Uses `tdd` for testable behavior and `review-code` for the completed change. | |
-| Build | `tdd` | Build features and fix bugs one behavior at a time, with a failing test before each change and a passing test afterward. | |
+| Build | `implement` | Turn an agreed design, spec or ticket into checked commits on the current branch. Uses `tdd` for testable behavior and `review-code` for the completed change. | Matt Pocock's [`implement`][matt-implement] (influence) |
+| Build | `tdd` | Build features and fix bugs one behavior at a time, with a failing test before each change and a passing test afterward. | Matt Pocock's [`tdd`][matt-tdd] (influence) |
 | Review | `council` | Review or feedback from one strong model in each of up to three model families, repeated after fixes until they are satisfied. | Theo Browne's [`council`][tstack-council] |
-| Review | `review-code` | Get a fresh code review from one reviewer and a focused follow-up after fixes. Falls back to self-review if delegation is unavailable. | |
+| Review | `review-code` | Get a fresh code review from one reviewer and a focused follow-up after fixes. Falls back to self-review if delegation is unavailable. | Theo Browne's [`sol-loop`][tstack-sol-loop] (influence) |
 | Wrap up | `settle-thread` | An end-of-thread check that ties off or lists the thread's loose ends and settles the T3 Code thread once none are left. | |
 | Support | `scripting` | Choose Python, TypeScript, Go, Rust or C# for a cross-platform script that a skill or repository ships, then write it on the standard library and pass a strict check before it runs. | |
 | Support | `unslop` | Cut AI tells from any writing. | Lauren Tan's [`unslop`][pstack-unslop] |
@@ -35,7 +35,10 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 [matt-diagnosing-bugs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md
 [matt-grill-with-docs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/SKILL.md
 [matt-grilling]: https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
+[matt-implement]: https://github.com/mattpocock/skills/blob/main/skills/engineering/implement/SKILL.md
+[matt-tdd]: https://github.com/mattpocock/skills/blob/main/skills/engineering/tdd/SKILL.md
 [matt-writing-for-agents]: https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md
 [pstack-teach]: https://github.com/cursor/plugins/blob/main/pstack/skills/teach/SKILL.md
 [pstack-unslop]: https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md
 [tstack-council]: https://github.com/t3dotgg/tstack/blob/main/skills/council/SKILL.md
+[tstack-sol-loop]: https://github.com/t3dotgg/tstack/blob/main/skills/sol-loop/SKILL.md

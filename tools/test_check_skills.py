@@ -184,7 +184,7 @@ class MetadataChecks(unittest.TestCase):
         for name in ("other", "third"):
             self.files.update({"skills/{}/SKILL.md".format(name): SKILL.replace("example", name),
                                "skills/{}/agents/openai.yaml".format(name): UI, "docs/skills/{}.md".format(name): DOC})
-        header = "| Stage | Skill | Description | Adapted from |\n| --- | --- | --- | --- |\n"
+        header = "| Stage | Skill | Description | Builds on |\n| --- | --- | --- | --- |\n"
         self.files["README.md"] = header + "| Design | `third` | Three. | |\n| Build | `example` | One. | |\n| Build | `other` | Two. | |\n"
         self.assertEqual(self.check(), [])
         cases = {
@@ -204,19 +204,21 @@ class MetadataChecks(unittest.TestCase):
         self.files["README.md"] = README + "| Build | `gone` | Removed. | |\n"
         self.assertEqual(self.check(), ["README.md: `gone` has a table row but no skill at skills/gone/SKILL.md"])
 
-    def test_adapted_from_must_match_the_intent_doc(self):
+    def test_builds_on_must_match_the_intent_doc(self):
         upstream = "https://github.com/mattpocock/skills/blob/main/example/SKILL.md"
         other = "https://github.com/mattpocock/skills/blob/main/other/SKILL.md"
-        missing = "README.md: `example` must link only its upstream {} in Adapted from".format(upstream)
+        missing = "README.md: `example` must link only its upstream {}, unmarked, in Builds on".format(upstream)
         cases = [
             (DOC, "| Build | `example` | One. | |\n", []),
             (DOC, "| Build | `example` | One. | `other` |\n",
-             ["README.md: `example` has no upstream, so leave Adapted from empty"]),
+             ["README.md: `example` has no upstream or influences, so leave Builds on empty"]),
             (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`example`]({}) |\n".format(upstream), []),
             (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`example`][e] |\n\n[e]: {}\n".format(upstream), []),
             (DOC + UPSTREAM, "| Build | `example` | One. | |\n", [missing]),
             (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`other`]({}) |\n".format(other), [missing]),
             (DOC + UPSTREAM, "| Build | `example` | One. | [a]({}), [b]({}) |\n".format(upstream, other), [missing]),
+            (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`example`]({}) (influence) |\n".format(upstream),
+             [missing]),
         ]
         for doc, readme, errors in cases:
             with self.subTest(readme=readme):
@@ -224,11 +226,35 @@ class MetadataChecks(unittest.TestCase):
                 self.files["README.md"] = readme
                 self.assertEqual(self.check(), errors)
 
-    def test_in_repo_adapted_from_names_the_source_skill(self):
+    def test_builds_on_names_the_first_influence(self):
+        first = "https://github.com/t3dotgg/tstack/blob/main/skills/loop/SKILL.md"
+        second = "https://github.com/mattpocock/skills/blob/main/skills/grill/SKILL.md"
+        influences = (
+            "\n## Influences\n\n"
+            "- [loop](https://github.com/t3dotgg/tstack/blob/{0}/skills/loop/SKILL.md): the round limit.\n"
+            "- [grill](https://github.com/mattpocock/skills/blob/{0}/skills/grill/SKILL.md): the questions.\n"
+        ).format("b" * 40)
+        missing = ("README.md: `example` must link only its first influence "
+                   "https://github.com/t3dotgg/tstack/blob/main/skills/loop/SKILL.md, marked (influence), in Builds on")
+        cases = [
+            ("| Build | `example` | One. | Theo's [`loop`]({}) (influence) |\n".format(first), []),
+            ("| Build | `example` | One. | Theo's [`loop`][l] (influence) |\n\n[l]: {}\n".format(first), []),
+            ("| Build | `example` | One. | Theo's [`loop`]({}) |\n".format(first), [missing]),
+            ("| Build | `example` | One. | |\n", [missing]),
+            ("| Build | `example` | One. | Matt's [`grill`]({}) (influence) |\n".format(second), [missing]),
+            ("| Build | `example` | One. | [a]({}), [b]({}) (influence) |\n".format(first, second), [missing]),
+        ]
+        self.files["docs/skills/example.md"] = DOC + influences
+        for readme, errors in cases:
+            with self.subTest(readme=readme):
+                self.files["README.md"] = readme
+                self.assertEqual(self.check(), errors)
+
+    def test_in_repo_builds_on_names_the_source_skill(self):
         self.add_in_repo_adaptation("variant", "example")
         self.refresh_in_repo_snapshots()
         self.edit("README.md", "| `example` |\n", "| |\n")
-        self.assertEqual(self.check(), ["README.md: `variant` must give `example` as Adapted from"])
+        self.assertEqual(self.check(), ["README.md: `variant` must give `example` as Builds on"])
 
     def test_quoted_description_must_match_skill(self):
         quoted = DOC.replace("Use the example trigger.", 'Use the description `Use when the user requests "example".`')

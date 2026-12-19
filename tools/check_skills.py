@@ -113,14 +113,14 @@ def _coverage_errors(tree, skill_catalog):
         if row.skill not in skill_catalog.skills:
             readme_errors.append("`{}` has a table row but no skill at {}".format(row.skill, skill_path(SKILLS, row.skill)))
         elif row.skill in skill_catalog.docs and skill_catalog.docs[row.skill].parsed is not None:
-            readme_errors.extend(_adapted_from_errors(row, skill_catalog.docs[row.skill].upstream, readme))
+            readme_errors.extend(_builds_on_errors(row, skill_catalog.docs[row.skill], readme))
     return errors + [("README.md", error) for error in readme_errors]
 
 
 class _ReadmeRow(NamedTuple):
     stage: str
     skill: str
-    adapted_from: str
+    builds_on: str
 
 
 def _readme_rows(readme):
@@ -150,23 +150,31 @@ def _readme_order_errors(rows):
     return errors
 
 
-def _adapted_from_errors(row, upstream, readme):
-    """Require a row's Adapted from cell to match its intent doc: the upstream's SKILL.md link, the
-    in-repo upstream's backticked name, or nothing."""
-    if upstream is None:
-        return [] if not row.adapted_from else ["`{}` has no upstream, so leave Adapted from empty".format(row.skill)]
-    if upstream.in_repo:
-        if row.adapted_from == "`{}`".format(upstream.skill):
+INFLUENCE_MARK = "(influence)"
+
+
+def _builds_on_errors(row, doc, readme):
+    """Require a row's Builds on cell to match its intent doc: the upstream's SKILL.md link, the in-repo
+    upstream's backticked name, the first influence's SKILL.md link marked INFLUENCE_MARK, or nothing."""
+    upstream, influences = doc.upstream, doc.influences
+    marked = INFLUENCE_MARK in row.builds_on
+    if upstream is None and not influences:
+        return [] if not row.builds_on else [
+            "`{}` has no upstream or influences, so leave Builds on empty".format(row.skill)]
+    if upstream is not None and upstream.in_repo:
+        if row.builds_on == "`{}`".format(upstream.skill):
             return []
-        return ["`{}` must give `{}` as Adapted from".format(row.skill, upstream.skill)]
+        return ["`{}` must give `{}` as Builds on".format(row.skill, upstream.skill)]
+    source, kind = (upstream, "its upstream") if upstream is not None else (influences[0], "its first influence")
     references = dict(re.findall(r"^\[([^\]]+)\]:\s*(\S+)", readme, re.MULTILINE))
-    urls = re.findall(r"\]\(([^)\s]+)\)", row.adapted_from)
-    urls += [references.get(label, "") for label in re.findall(r"\]\[([^\]]+)\]", row.adapted_from)]
+    urls = re.findall(r"\]\(([^)\s]+)\)", row.builds_on)
+    urls += [references.get(label, "") for label in re.findall(r"\]\[([^\]]+)\]", row.builds_on)]
     linked = {(repo, str(PurePosixPath(path).parent)) for url in urls for repo, path in EXTERNAL.findall(url)}
-    if linked == {(upstream.repo, upstream.source)}:
+    if linked == {(source.repo, source.source)} and marked == (upstream is None):
         return []
-    return ["`{}` must link only its upstream {}/blob/main/{}/SKILL.md in Adapted from".format(
-        row.skill, upstream.repo, upstream.source)]
+    mark = ", marked {},".format(INFLUENCE_MARK) if upstream is None else ", unmarked,"
+    return ["`{}` must link only {} {}/blob/main/{}/SKILL.md{} in Builds on".format(
+        row.skill, kind, source.repo, source.source, mark)]
 
 
 def _doc_errors(skill_catalog):
