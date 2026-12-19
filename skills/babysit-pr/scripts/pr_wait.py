@@ -13,16 +13,18 @@ end the run go to stderr.
 --until
   green       required checks passed on the current head (every CI check when
               the base branch requires none; with no CI check at all, once
-              none has appeared for six polls)
+              none has appeared for two minutes)
   ready       green, every expected review bot finished on the current head, no
               review thread is unresolved, no review requests changes, the PR
               is not a draft, the branch is not behind its base, GitHub allows
               the merge, and every required approval is present (default)
   any-change  stop after the first poll that prints an event
 
---bot NAME names a review bot the repository runs, by part of its login or
-check name; repeat it for each. Greptile, Macroscope and any named bot are
-expected once they post on the PR; a named bot is expected from the start.
+--bot NAME names a review bot the repository runs, by part of its login; repeat
+it for each. Greptile and Macroscope are expected once they post on the PR; a
+named bot is expected from the start, and is recognized only by reviews and
+comments from an account GitHub marks as a bot, never by check names. Naming
+CodeRabbit makes it gate instead of being advisory.
 
 When only a required approval is missing, `ready` prints one
 "waiting for approval" line per head and keeps watching for the review.
@@ -32,7 +34,8 @@ Exit codes
   1  the condition cannot be met without action: a required check failed, the
      branch conflicts with its base, the PR closed, or `ready` is blocked by
      unresolved threads, requested changes, a draft, a BEHIND branch or a
-     branch rule, or GitHub stayed unreachable
+     branch rule (BLOCKED for three polls in a row), or GitHub stayed
+     unreachable
   2  bad arguments, unknown PR, gh missing, Python older than 3.11, or another
      pr_wait already watches this PR
 
@@ -43,12 +46,13 @@ Events
     PR author or the gh user
   - an expected review bot or CodeRabbit finished on the head, or a gating bot's
     summary changed after that
-  - no CI check appeared on the head for six polls
+  - no CI check appeared on the head for two minutes
   - the base branch moved and the new commits touch files in this PR
   - merge state became BEHIND or DIRTY
   - the PR merged or closed
 
-CodeRabbit is advisory: pr_wait reports it but never waits for it. Comment
+Unless named with --bot, CodeRabbit is advisory: pr_wait reports it but never
+waits for it. Comment
 edits are never events, and top-level comments from CI and deploy bots
 (github-actions, Vercel) are skipped, because checks already carry that news.
 
@@ -94,9 +98,12 @@ STATUS_BOTS = ("github-actions", "vercel", "netlify", "railway", "cloudflare")
 # instead of replaying hours of comments as new events.
 STALE_STATE_SECONDS = 6 * 3600
 MAX_FAILED_POLLS = 10
-# Checks register a few seconds after a push. After this many polls of one head
+# Checks register a few seconds after a push. After this long watching one head
 # with no CI check at all, the repository runs none on it.
-NO_CHECKS_POLLS = 6
+NO_CHECKS_SECONDS = 120
+# GitHub can report BLOCKED for a poll or two while a late check or a fresh
+# approval registers. Only this many BLOCKED polls in a row on one head count.
+BLOCKED_POLLS = 3
 GH_TIMEOUT_SECONDS = 120
 TRANSIENT = re.compile(
     r"HTTP (5\d\d|429)|rate limit|timed? ?out|connection (reset|refused)|EOF|"
@@ -464,6 +471,10 @@ class Gate:
     bots_pending: list[str]
     unresolved: list[str]
     summary: str
+    blocked_polls: int = (
+        0  # consecutive polls of this head that GitHub reported BLOCKED
+    )
+    required_known: bool = True  # whether any required check could be read
 
 
 @dataclass(frozen=True)
@@ -539,8 +550,12 @@ def ready_outcome(pr: PullRequest, gate: Gate) -> Outcome | None:
     if pr.review_decision == "REVIEW_REQUIRED":
         line = f"waiting for approval on {short}: {gate.summary}"
         return Outcome(None, [line], key=f"approval:{pr.head}")
+    if pr.merge_state == "BLOCKED" and gate.blocked_polls < BLOCKED_POLLS:
+        return None
     if pr.merge_state == "BLOCKED":
         rule = "a branch rule blocks merging; check the repository's merge requirements"
+        if not gate.required_known:
+            rule += " (no required checks were readable, so one may still be pending)"
         return Outcome(1, [f"blocked on {short}: {rule}"])
     return Outcome(0, [f"ready on {short}: {gate.summary}"])
 
@@ -548,28 +563,23 @@ def ready_outcome(pr: PullRequest, gate: Gate) -> Outcome | None:
 class CheckState:
     """The checks on the head, judged against the required set.
 
-    With no required checks configured, every CI check gates except the review
-    bots' own checks. A required check that has not started yet is pending. With
-    no CI check at all, the gate is done once the watcher has seen none for long
-    enough that late-registering checks would have appeared (`settled`).
+    With no required checks configured, every CI check gates except the known
+    review bots' own checks; a bot named with --bot owns no checks, so a CI job
+    whose name contains it still gates. A required check that has not started
+    yet is pending. With no CI check at all, the gate is done once the watcher
+    has seen none for long enough that late-registering checks would have
+    appeared (`settled`).
     """
 
     def __init__(
-        self,
-        checks: dict[str, Check],
-        required: set[str],
-        bots: Sequence[str] = GATING_BOTS + ADVISORY_BOTS,
-        *,
-        settled: bool = False,
+        self, checks: dict[str, Check], required: set[str], *, settled: bool = False
     ) -> None:
         self.checks = checks
         self.required = required
         self.settled = settled
-        self.gate = required or {name for name in checks if not bot_name(name, bots)}
+        self.gate = required or {name for name in checks if not bot_name(name)}
         self.watched = {
-            name: c
-            for name, c in checks.items()
-            if bot_name(name, bots) not in ADVISORY_BOTS
+            name: c for name, c in checks.items() if bot_name(name) not in ADVISORY_BOTS
         }
 
     def no_ci(self) -> bool:
@@ -640,13 +650,16 @@ class Watcher:
         self.gh, self.repo, self.pr = gh, repo, pr
         self.until, self.interval = until, interval
         self.owner, self.name = repo.split("/")
-        # Review bots named on the command line are waited for even before they post.
-        self.named = tuple(dict.fromkeys(b.lower() for b in bots if b.strip()))
-        gating = tuple(dict.fromkeys(GATING_BOTS + self.named))
-        self.gating = tuple(b for b in gating if b not in ADVISORY_BOTS)
-        self.bots = self.gating + ADVISORY_BOTS
-        self.empty_polls = 0
+        # Review bots named on the command line are waited for even before they
+        # post, and naming an advisory bot makes it gate.
+        self.named = tuple(dict.fromkeys(b.strip().lower() for b in bots if b.strip()))
+        self.advisory = tuple(b for b in ADVISORY_BOTS if b not in self.named)
+        self.bots = tuple(dict.fromkeys(GATING_BOTS + self.named)) + self.advisory
+        self.clock = time.monotonic
+        self.empty_since: float | None = None
         self.empty_head = ""
+        self.blocked_polls = 0
+        self.blocked_head = ""
         self.path = state_file(repo, pr, "json")
         state = self.load()
         # First run for this PR: record what exists and report nothing.
@@ -812,14 +825,21 @@ class Watcher:
             return ""
         return f"; {count} commit{'' if count == '1' else 's'} behind {pr.base}"
 
+    def bot_of(self, note: Note) -> str | None:
+        """The review bot that wrote a note: a known bot by its login, or a bot
+        named with --bot only when GitHub marks the author as a bot."""
+        known = bot_name(note.login)
+        if known or not note.is_bot:
+            return known
+        return bot_name(note.login, self.named)
+
     def report_talk(self, pr: PullRequest) -> list[str]:
         """Emit new comments, reviews and thread comments; return unresolved threads."""
         for comment in pr.comments:
             status_bot = comment.is_bot and any(
                 bot in comment.login for bot in STATUS_BOTS
             )
-            review_bot = bot_name(comment.login, self.bots)
-            if comment.login in pr.mine or review_bot or status_bot:
+            if comment.login in pr.mine or self.bot_of(comment) or status_bot:
                 continue
             said = f"{snippet(comment.body)} {comment.url}"
             self.emit(f"c:{comment.node_id}", f"comment from {comment.login}: {said}")
@@ -859,12 +879,10 @@ class Watcher:
         status: dict[str, str] = {}
         for bot in self.bots:
             own_checks = {
-                name: c
-                for name, c in checks.items()
-                if bot_name(name, self.bots) == bot
+                name: c for name, c in checks.items() if bot_name(name) == bot
             }
-            summaries = [c for c in pr.comments if bot_name(c.login, self.bots) == bot]
-            own_reviews = [r for r in pr.reviews if bot_name(r.login, self.bots) == bot]
+            summaries = [c for c in pr.comments if self.bot_of(c) == bot]
+            own_reviews = [r for r in pr.reviews if self.bot_of(r) == bot]
             if own_checks:
                 done = all(c.bucket != "pending" for c in own_checks.values())
             else:
@@ -873,7 +891,7 @@ class Watcher:
                 )
             seen = bool(own_checks or summaries or own_reviews)
             expected = seen or bot in self.named
-            advisory = bot in ADVISORY_BOTS
+            advisory = bot in self.advisory
             if advisory and own_checks:
                 first = next(iter(own_checks.values()))
                 status[bot] = f"{bot} {first.description or first.bucket} (advisory)"
@@ -970,6 +988,8 @@ class Watcher:
             bots_pending=bots_pending,
             unresolved=unresolved,
             summary=summary,
+            blocked_polls=self.count_blocked(pr),
+            required_known=bool(self.required),
         )
         outcome = decide(self.until, pr, gate)
         checks_key = f"checks:{pr.head}"
@@ -987,19 +1007,32 @@ class Watcher:
             self.finish(0)
 
     def check_state(self, pr: PullRequest, required: set[str]) -> CheckState:
-        """Fetch the checks, counting polls of the same head that show no CI check."""
+        """Fetch the checks, timing how long this head has shown no CI check."""
         fetched = self.fetch_checks()
-        if CheckState(fetched, required, self.bots).no_ci():
-            same_head = self.empty_head == pr.head
-            self.empty_polls = self.empty_polls + 1 if same_head else 1
-        else:
-            self.empty_polls = 0
+        now = self.clock()
+        if not CheckState(fetched, required).no_ci():
+            self.empty_since = None
+        elif self.empty_since is None or self.empty_head != pr.head:
+            self.empty_since = now
         self.empty_head = pr.head
-        settled = self.empty_polls >= NO_CHECKS_POLLS
+        settled = (
+            self.empty_since is not None and now - self.empty_since >= NO_CHECKS_SECONDS
+        )
         if settled:
-            line = f"no CI checks on {pr.head[:7]} after {NO_CHECKS_POLLS} polls"
+            line = f"no CI checks on {pr.head[:7]} after {NO_CHECKS_SECONDS}s"
             self.emit(f"nochecks:{pr.head}", f"{line}; treating CI as done")
-        return CheckState(fetched, required, self.bots, settled=settled)
+        return CheckState(fetched, required, settled=settled)
+
+    def count_blocked(self, pr: PullRequest) -> int:
+        """Consecutive polls of this head that GitHub reported BLOCKED."""
+        if pr.merge_state != "BLOCKED":
+            self.blocked_polls = 0
+        elif self.blocked_head == pr.head:
+            self.blocked_polls += 1
+        else:
+            self.blocked_polls = 1
+        self.blocked_head = pr.head
+        return self.blocked_polls
 
     def run(self) -> NoReturn:
         failures = 0

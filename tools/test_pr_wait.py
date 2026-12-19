@@ -86,10 +86,14 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(outcome.key, "approval:abcdef1234")
         self.assertTrue(outcome.lines[0].startswith("waiting for approval on abcdef1"))
 
-    def test_a_branch_rule_blocking_the_merge_is_blocked(self):
-        outcome = pr_wait.decide("ready", pull_request(merge_state="BLOCKED"), gate())
+    def test_a_branch_rule_blocking_the_merge_is_blocked_once_it_persists(self):
+        blocked = pull_request(merge_state="BLOCKED")
+        self.assertIsNone(pr_wait.decide("ready", blocked, gate(blocked_polls=pr_wait.BLOCKED_POLLS - 1)))
+        outcome = pr_wait.decide("ready", blocked, gate(blocked_polls=pr_wait.BLOCKED_POLLS))
         self.assertEqual(outcome.code, 1)
         self.assertIn("a branch rule blocks merging", outcome.lines[0])
+        outcome = pr_wait.decide("ready", blocked, gate(blocked_polls=3, required_known=False))
+        self.assertIn("no required checks were readable", outcome.lines[0])
 
     def test_an_unknown_merge_state_keeps_watching(self):
         self.assertIsNone(pr_wait.decide("ready", pull_request(merge_state="UNKNOWN"), gate()))
@@ -192,9 +196,11 @@ class WatcherTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def watch(self, gh, polls, **options):
+    def watch(self, gh, polls, seconds_per_poll=20, **options):
         """Poll up to `polls` times; return (exit code or None, poll count, printed lines)."""
         watcher = pr_wait.Watcher(gh, "o/r", 7, "ready", 5, **options)
+        ticks = iter(range(0, 10_000, seconds_per_poll))
+        watcher.clock = lambda: float(next(ticks))
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             for count in range(1, polls + 1):
@@ -220,10 +226,27 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("copilot done", lines[-1])
 
-    def test_no_checks_count_as_done_after_six_polls(self):
-        code, count, lines = self.watch(FakeGh([]), polls=8)
-        self.assertEqual((code, count), (0, pr_wait.NO_CHECKS_POLLS))
-        self.assertIn("#7 no CI checks on hhhhhhh after 6 polls; treating CI as done", lines)
+    def test_naming_an_advisory_bot_makes_it_gate(self):
+        gh = FakeGh([{"name": "ci", "bucket": "pass"}])
+        self.assertEqual(self.watch(gh, polls=3, bots=["coderabbit"])[0], None)
+
+    def test_a_named_bot_never_takes_over_a_ci_check_or_a_human(self):
+        gh = FakeGh([{"name": "ci", "bucket": "pass"}, {"name": "copilot-setup-steps", "bucket": "fail"}])
+        code, _, lines = self.watch(gh, polls=3, bots=["copilot"])
+        self.assertEqual(code, 1)
+        self.assertTrue(lines[-1].startswith("#7 check failed: copilot-setup-steps"))
+        gh.checks[1]["bucket"] = "pass"  # a finished CI job is not the bot's review
+        self.assertEqual(self.watch(gh, polls=3, bots=["copilot"])[0], None)
+        watcher =pr_wait.Watcher(gh, "o/r", 7, "ready", 5, bots=["copilot"])
+        human = pr_wait.Note("c1", "u", "", "copilot-fan", False)
+        self.assertIsNone(watcher.bot_of(human))
+        self.assertEqual(watcher.bot_of(pr_wait.Note("c2", "u", "", "copilot-reviewer", True)), "copilot")
+
+    def test_no_checks_count_as_done_after_two_minutes(self):
+        code, count, lines = self.watch(FakeGh([]), polls=12, seconds_per_poll=25)
+        self.assertEqual((code, count), (0, 6))  # first seen at 0s, settled at 125s
+        self.assertIn("#7 no CI checks on hhhhhhh after 120s; treating CI as done", lines)
+        self.assertEqual(self.watch(FakeGh([]), polls=4, seconds_per_poll=5)[0], None)  # fast polls wait longer
 
     def test_a_malformed_state_file_starts_fresh_without_crashing(self):
         path = pr_wait.state_file("o/r", 7, "json")
