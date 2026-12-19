@@ -3,15 +3,20 @@
 
 import argparse
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+from typing import NamedTuple
 
 import catalog
 from catalog import INTERNAL, SKILLS, WRAPPERS, skill_path
+from intent_docs import EXTERNAL
 import upstream_snapshots
 from repo import IndexTree, WorkingTree, git_list, toplevel
+
+# The README's workflow stages, in table order. AGENTS.md lists the same stages.
+README_STAGES = ("Understand", "Design", "Build", "Review", "Wrap up", "Support")
 
 
 def render_wrapper(frontmatter, source_path):
@@ -97,39 +102,71 @@ def _coverage_errors(tree, skill_catalog):
     except (OSError, ValueError) as error:
         return [("README.md", str(error))]
     rows = _readme_rows(readme)
-    listed = {skill for _, skill in rows}
+    listed = {row.skill for row in rows}
     for name, skill in skill_catalog.skills.items():
         if name not in skill_catalog.docs:
             errors.append((skill.path, "missing intent doc " + catalog.doc_path(name)))
         if name not in listed:
             errors.append((skill.path, "README.md must list `{}` in the Skill column of a table row".format(name)))
-    return errors + [("README.md", error) for error in _readme_order_errors(rows)]
+    readme_errors = _readme_order_errors(rows)
+    for row in rows:
+        if row.skill not in skill_catalog.skills:
+            readme_errors.append("`{}` has a table row but no skill at {}".format(row.skill, skill_path(SKILLS, row.skill)))
+        elif row.skill in skill_catalog.docs and skill_catalog.docs[row.skill].parsed is not None:
+            readme_errors.extend(_adapted_from_errors(row, skill_catalog.docs[row.skill].upstream, readme))
+    return errors + [("README.md", error) for error in readme_errors]
+
+
+class _ReadmeRow(NamedTuple):
+    stage: str
+    skill: str
+    adapted_from: str
 
 
 def _readme_rows(readme):
-    """Return (stage, skill) for each README table row whose second cell is a backticked skill name."""
+    """Return each README table row whose second cell is a backticked skill name."""
     rows = []
     for line in readme.splitlines():
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
         if line.lstrip().startswith("|") and len(cells) > 1:
             skill = re.fullmatch(r"`([a-z0-9-]+)`", cells[1])
             if skill:
-                rows.append((cells[0], skill.group(1)))
+                rows.append(_ReadmeRow(cells[0], skill.group(1), cells[3] if len(cells) > 3 else ""))
     return rows
 
 
 def _readme_order_errors(rows):
-    """Require each stage's rows to be adjacent and sorted by skill name."""
-    errors, finished = [], set()
-    for (stage, skill), (next_stage, next_skill) in zip(rows, rows[1:]):
-        if next_stage == stage:
-            if next_skill < skill:
-                errors.append("`{}` must come before `{}` in stage {}".format(next_skill, skill, stage))
-        else:
-            finished.add(stage)
-            if next_stage in finished:
-                errors.append("stage {} rows must be adjacent; `{}` follows stage {}".format(next_stage, next_skill, stage))
+    """Require each row's stage to be one of README_STAGES, in that order, and rows within a stage sorted by name."""
+    errors = []
+    for row in rows:
+        if row.stage not in README_STAGES:
+            errors.append("`{}` has stage {!r}; use one of: {}".format(row.skill, row.stage, ", ".join(README_STAGES)))
+    known = [row for row in rows if row.stage in README_STAGES]
+    for row, after in zip(known, known[1:]):
+        if README_STAGES.index(after.stage) < README_STAGES.index(row.stage):
+            errors.append("stage {} row `{}` must come before stage {}".format(after.stage, after.skill, row.stage))
+        elif after.stage == row.stage and after.skill < row.skill:
+            errors.append("`{}` must come before `{}` in stage {}".format(after.skill, row.skill, row.stage))
     return errors
+
+
+def _adapted_from_errors(row, upstream, readme):
+    """Require a row's Adapted from cell to match its intent doc: the upstream's SKILL.md link, the
+    in-repo upstream's backticked name, or nothing."""
+    if upstream is None:
+        return [] if not row.adapted_from else ["`{}` has no upstream, so leave Adapted from empty".format(row.skill)]
+    if upstream.in_repo:
+        if row.adapted_from == "`{}`".format(upstream.skill):
+            return []
+        return ["`{}` must give `{}` as Adapted from".format(row.skill, upstream.skill)]
+    references = dict(re.findall(r"^\[([^\]]+)\]:\s*(\S+)", readme, re.MULTILINE))
+    urls = re.findall(r"\]\(([^)\s]+)\)", row.adapted_from)
+    urls += [references.get(label, "") for label in re.findall(r"\]\[([^\]]+)\]", row.adapted_from)]
+    linked = {(repo, str(PurePosixPath(path).parent)) for url in urls for repo, path in EXTERNAL.findall(url)}
+    if linked == {(upstream.repo, upstream.source)}:
+        return []
+    return ["`{}` must link only its upstream {}/blob/main/{}/SKILL.md in Adapted from".format(
+        row.skill, upstream.repo, upstream.source)]
 
 
 def _doc_errors(skill_catalog):

@@ -35,6 +35,7 @@ An example skill.
 Use the example trigger.
 '''
 README = '| Build | `example` | An example skill. | |\n'
+README_ADAPTED = '| Build | `example` | An example skill. | [`example`][e] |\n\n[e]: https://github.com/mattpocock/skills/blob/main/example/SKILL.md\n'
 UPSTREAM = '''
 ## Upstream
 
@@ -97,16 +98,17 @@ class MetadataChecks(unittest.TestCase):
         self.assertEqual(self.check(), [])
 
     def test_original_and_upstream_docs_are_valid(self):
-        for text in [DOC, DOC + UPSTREAM]:
+        for text, readme in [(DOC, README), (DOC + UPSTREAM, README_ADAPTED)]:
             with self.subTest(text=text):
                 self.files["docs/skills/example.md"] = text
+                self.files["README.md"] = readme
                 self.assertEqual(self.check(), [])
 
     def add_in_repo_adaptation(self, name, source):
         self.files.update({"skills/{}/SKILL.md".format(name): SKILL.replace("example", name),
                            "skills/{}/agents/openai.yaml".format(name): UI,
                            "docs/skills/{}.md".format(name): DOC + IN_REPO.format(source)})
-        self.files["README.md"] += "| Adapted {0} | `{0}` | Adapted. | `{1}` |\n".format(name, source)
+        self.files["README.md"] += "| Build | `{0}` | Adapted. | `{1}` |\n".format(name, source)
 
     def refresh_in_repo_snapshots(self):
         pending, _ = snapshots.prepare_in_repo(snapshots.repo.MemoryTree(self.files))
@@ -178,23 +180,55 @@ class MetadataChecks(unittest.TestCase):
                 self.assertIn("skills/example/SKILL.md: README.md must list `example` in the Skill column of a table row",
                               self.check()[0])
 
-    def test_readme_rows_are_grouped_by_stage_and_sorted_by_name(self):
-        self.files.update({"skills/other/SKILL.md": SKILL.replace("example", "other"),
-                           "skills/other/agents/openai.yaml": UI, "docs/skills/other.md": DOC})
-        header = "| Stage | Skill | Description |\n| --- | --- | --- |\n"
-        valid = header + "| Build | `example` | One. |\n| Build | `other` | Two. |\n"
-        self.files["README.md"] = valid
+    def test_readme_rows_follow_stage_order_then_name(self):
+        for name in ("other", "third"):
+            self.files.update({"skills/{}/SKILL.md".format(name): SKILL.replace("example", name),
+                               "skills/{}/agents/openai.yaml".format(name): UI, "docs/skills/{}.md".format(name): DOC})
+        header = "| Stage | Skill | Description | Adapted from |\n| --- | --- | --- | --- |\n"
+        self.files["README.md"] = header + "| Design | `third` | Three. | |\n| Build | `example` | One. | |\n| Build | `other` | Two. | |\n"
         self.assertEqual(self.check(), [])
         cases = {
-            "| Build | `other` | Two. |\n| Build | `example` | One. |\n":
+            "| Design | `third` | Three. | |\n| Build | `other` | Two. | |\n| Build | `example` | One. | |\n":
                 "README.md: `example` must come before `other` in stage Build",
-            "| Build | `example` | One. |\n| Review | `x` | Three. |\n| Build | `other` | Two. |\n":
-                "README.md: stage Build rows must be adjacent; `other` follows stage Review",
+            "| Build | `example` | One. | |\n| Design | `third` | Three. | |\n| Build | `other` | Two. | |\n":
+                "README.md: stage Design row `third` must come before stage Build",
+            "| Design | `third` | Three. | |\n| Build | `example` | One. | |\n| Planning | `other` | Two. | |\n":
+                "README.md: `other` has stage 'Planning'; use one of: Understand, Design, Build, Review, Wrap up, Support",
         }
         for rows, error in cases.items():
             with self.subTest(rows=rows):
                 self.files["README.md"] = header + rows
-                self.assertIn(error, self.check())
+                self.assertEqual(self.check(), [error])
+
+    def test_readme_rows_must_name_skills(self):
+        self.files["README.md"] = README + "| Build | `gone` | Removed. | |\n"
+        self.assertEqual(self.check(), ["README.md: `gone` has a table row but no skill at skills/gone/SKILL.md"])
+
+    def test_adapted_from_must_match_the_intent_doc(self):
+        upstream = "https://github.com/mattpocock/skills/blob/main/example/SKILL.md"
+        other = "https://github.com/mattpocock/skills/blob/main/other/SKILL.md"
+        missing = "README.md: `example` must link only its upstream {} in Adapted from".format(upstream)
+        cases = [
+            (DOC, "| Build | `example` | One. | |\n", []),
+            (DOC, "| Build | `example` | One. | `other` |\n",
+             ["README.md: `example` has no upstream, so leave Adapted from empty"]),
+            (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`example`]({}) |\n".format(upstream), []),
+            (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`example`][e] |\n\n[e]: {}\n".format(upstream), []),
+            (DOC + UPSTREAM, "| Build | `example` | One. | |\n", [missing]),
+            (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`other`]({}) |\n".format(other), [missing]),
+            (DOC + UPSTREAM, "| Build | `example` | One. | [a]({}), [b]({}) |\n".format(upstream, other), [missing]),
+        ]
+        for doc, readme, errors in cases:
+            with self.subTest(readme=readme):
+                self.files["docs/skills/example.md"] = doc
+                self.files["README.md"] = readme
+                self.assertEqual(self.check(), errors)
+
+    def test_in_repo_adapted_from_names_the_source_skill(self):
+        self.add_in_repo_adaptation("variant", "example")
+        self.refresh_in_repo_snapshots()
+        self.edit("README.md", "| `example` |\n", "| |\n")
+        self.assertEqual(self.check(), ["README.md: `variant` must give `example` as Adapted from"])
 
     def test_quoted_description_must_match_skill(self):
         quoted = DOC.replace("Use the example trigger.", 'Use the description `Use when the user requests "example".`')
