@@ -23,7 +23,7 @@ When several skills need the same reference, point each at one shared file. Make
 
 ## Splitting by invocation
 
-The invocation cut of splitting (the sequence cut lives in `SKILL.md`): split off a skill with its own implicit pattern when a distinct leading word should trigger it on its own (a phrase the user actually types), or another skill must reach it. You pay context load for the new always-loaded description, so that independent reach has to be worth it.
+The invocation cut of splitting (the branch and sequence cuts live in `SKILL.md`): split off a skill with its own implicit pattern when a distinct leading word should trigger it on its own (a phrase the user actually types), or another skill must reach it. You pay context load for the new always-loaded description, so that independent reach has to be worth it.
 
 ## Router skills
 

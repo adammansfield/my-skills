@@ -21,6 +21,8 @@ Matt Pocock's [writing-for-agents](https://github.com/mattpocock/skills/blob/mai
   - _Why:_ only the skill branch needs the patterns, so they load with this file instead of with `AGENTS.md`, and they travel with the skill to other repositories.
 - After the pointer to `SKILL-MECHANICS.md`, add the paragraph "A document is done when every rule here, and in `SKILL-MECHANICS.md` for a skill, has been applied to the lines you added or changed and to the pointers that reach them."
   - _Why:_ the skill says an all-reference document carries its exhaustiveness bar as "every rule applied" but set none for itself. Claude and GPT reviewers both said that without one they apply only the few levers they notice. Limiting it to changed lines keeps a small edit from becoming a full audit.
+- Make "When to split" the one place that lists each split with its conditions. End the Clarity bullet's defence at "split the sequence (see [When to split](#when-to-split))", moving the context-boundary caveat out of it. In "When to split", add "**By branch**: push behind a pointer what only some branches reach (see Progressive disclosure)." The sequence bullet adds "once sharpening its completion criterion has failed and you have observed the rush" and the context-boundary caveat, and ends "Beware the reverse: merging sequences puts each step's post-completion steps in view, inviting premature completion." `SKILL-MECHANICS.md` says "the branch and sequence cuts live in `SKILL.md`".
+  - _Why:_ upstream's "When to split", where an agent looks when deciding to split, dropped the conditions that make a sequence split safe, and named no branch split though Progressive disclosure splits by branch. Claude and GPT reviewers both flagged this.
 
 ### Inherited behavior to preserve
 
@@ -49,11 +51,23 @@ Compared with [upstream commit `349eb107553f`](https://github.com/mattpocock/ski
  
  ## Context pointers
  
-@@ -56,7 +58,7 @@
+@@ -46,7 +48,7 @@
+ 
+ Every step ends on a **completion criterion**, the condition that tells the agent the work is done. Two properties make it a lever:
+ 
+-- **Clarity**: can the agent tell done from not-done? A vague bound ("understanding reached") invites **premature completion**: ending the step before it is genuinely done, attention slipping to _being done_. The visible steps still ahead (the **post-completion steps**) supply the pull; the criterion's clarity is the resistance. Defend in order: **sharpen the bound first** (local and cheap); only if it is irreducibly fuzzy _and_ you observe the rush, hide the later steps by splitting the sequence. Hiding only works across a real context boundary (a hand-off or a subagent dispatch; an inline call leaves the later steps in context and clears nothing).
++- **Clarity**: can the agent tell done from not-done? A vague bound ("understanding reached") invites **premature completion**: ending the step before it is genuinely done, attention slipping to _being done_. The visible steps still ahead (the **post-completion steps**) supply the pull; the criterion's clarity is the resistance. Defend in order: **sharpen the bound first** (local and cheap); only if it is irreducibly fuzzy _and_ you observe the rush, split the sequence (see [When to split](#when-to-split)).
+ - **Demand**: how much it requires. "Every modified model accounted for" forces thorough work where "produce a change list" does not. Demand drives **legwork** (the digging the agent does within the work, latent in the wording rather than written as its own step), and it is not step-bound: "every rule applied" binds a body of flat reference just as "every step done" binds a sequence, which is how an all-reference document still carries an exhaustiveness bar.
+ 
+ The strongest criteria are both checkable and exhaustive.
+@@ -55,8 +57,9 @@
+ 
  Splitting one document into two spends one of the two loads, so split only when the cut earns it:
  
- - **By sequence**: split a run of steps where the post-completion steps tempt the agent to rush the one in front of it. Keeping them out of view drives more legwork on the current task. Beware the reverse: merging sequences exposes each step's later steps to what follows, inviting premature completion.
+-- **By sequence**: split a run of steps where the post-completion steps tempt the agent to rush the one in front of it. Keeping them out of view drives more legwork on the current task. Beware the reverse: merging sequences exposes each step's later steps to what follows, inviting premature completion.
 -- **By invocation**, skill-specific: see [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md).
++- **By branch**: push behind a pointer what only some branches reach (see Progressive disclosure).
++- **By sequence**: split a run of steps where the post-completion steps tempt the agent to rush the one in front of it, once sharpening its completion criterion has failed and you have observed the rush. Keeping them out of view drives more legwork on the current task. Hiding only works across a real context boundary (a hand-off or a subagent dispatch; an inline call leaves the later steps in context and clears nothing). Beware the reverse: merging sequences puts each step's post-completion steps in view, inviting premature completion.
 +- **By invocation**, skill-specific: see [`SKILL-MECHANICS.md`](references/SKILL-MECHANICS.md).
  
  ## Leading words
