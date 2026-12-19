@@ -39,10 +39,6 @@ _Avoid_: patch, diff section
 The checkout-local note of when the skills adapted from or influenced by each external repository were last compared with it, and at which commit.
 _Avoid_: freshness state, sync log
 
-**Usage ledger**:
-The checkout-local record of skill loads found in agent session logs, kept so usage history outlives transcript cleanup.
-_Avoid_: usage log, telemetry
-
 **Skill catalog**:
 Every skill, internal skill, Claude wrapper and intent doc in a tree, parsed once.
 _Avoid_: inventory, registry

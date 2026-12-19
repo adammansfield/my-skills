@@ -1,6 +1,6 @@
 """Exercise the report-skill-usage internal skill's script on synthetic session logs."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import importlib.util
 import json
 import os
@@ -62,7 +62,6 @@ class Report(unittest.TestCase):
         self.add_skill("beta", explicit_only=True)
         self.add_skill("gamma")
         self.add_skill("idle")
-        self.ledger = self.root / "ledger.json"
         self.projects = self.home / ".claude" / "projects" / "sample-project"
 
     def add_skill(self, name, explicit_only=False):
@@ -71,9 +70,9 @@ class Report(unittest.TestCase):
         extra = "disable-model-invocation: true\n" if explicit_only else ""
         (folder / "SKILL.md").write_text("---\nname: {}\n{}---\n".format(name, extra), encoding="utf-8")
 
-    def report(self, environ=None, now=NOW, **changes):
-        options = usage.Options(None, None, None, None, self.ledger, False, "", "", False)._replace(**changes)
-        return usage.build_report(options, self.home, environ or {}, self.root / "no-repo", now)
+    def report(self, environ=None, **changes):
+        options = usage.Options(None, None, None, None, "", "", False)._replace(**changes)
+        return usage.build_report(options, self.home, environ or {}, self.root / "no-repo", NOW)
 
     def installed(self, report):
         return {row["name"]: row for row in report["installed"]}
@@ -235,26 +234,6 @@ class Report(unittest.TestCase):
         self.assertIn("unrecognised T3 schema", report["warnings"][0])
         self.assertEqual(self.installed(report)["alpha"]["sessions"], 1)
 
-    def test_ledger_keeps_loads_after_their_transcript_is_deleted(self):
-        transcript = self.projects / "s1.jsonl"
-        write_jsonl(transcript, [marker(self.skills / "alpha", "s1", "2026-06-01T10:00:00Z", tool_use="toolu_1")])
-        self.report()
-        transcript.unlink()
-        report = self.report(now=NOW + timedelta(days=1))
-        self.assertEqual(self.installed(report)["alpha"]["sessions"], 1)
-        self.assertEqual(report["ledger"]["previous_run"], "2026-06-15T00:00:00Z")
-        saved = json.loads(self.ledger.read_text(encoding="utf-8"))["events"][0]
-        self.assertEqual(sorted(saved), sorted(usage.LEDGER_FIELDS))
-
-    def test_warns_when_the_previous_run_is_older_than_transcript_retention(self):
-        self.ledger.write_text(json.dumps({"version": 1, "last_run": "2026-05-01T00:00:00Z", "events": []}))
-        self.assertIn("over 30 days ago", " ".join(self.report()["warnings"]))
-
-    def test_leaves_an_unreadable_ledger_unchanged(self):
-        self.ledger.write_text("not json")
-        self.assertIn("unreadable", " ".join(self.report()["warnings"]))
-        self.assertEqual(self.ledger.read_text(), "not json")
-
     def test_lists_each_use_of_one_skill_since_a_date(self):
         write_jsonl(self.projects / "s1.jsonl", [
             user_text("<command-message>beta</command-message>\n<command-name>/beta</command-name>\n"
@@ -279,7 +258,7 @@ class Report(unittest.TestCase):
         identity = ["-c", "user.name=T", "-c", "user.email=t@example.invalid"]
         for args in (["init", "-q"], ["add", "."], [*identity, "commit", "-qm", "Add alpha"]):
             subprocess.run(["git", "-C", str(repo), *args], check=True, env=env)
-        options = usage.Options(None, None, [repo / "skills"], None, None, True, "", "", False)
+        options = usage.Options(None, None, [repo / "skills"], None, "", "", False)
         report = usage.build_report(options, self.home, {}, repo, NOW)
         self.assertTrue(report["installed"][0]["added"].startswith("2026-01-02T03:04:05"))
 

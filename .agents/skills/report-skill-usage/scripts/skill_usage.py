@@ -3,9 +3,8 @@
 """Report how often installed agent skills are used, from local session logs.
 
 Python 3.8+, standard library only. Reads Claude Code transcripts, Codex rollouts and,
-when T3 Code is installed, its thread store. Each run merges the skill loads it finds
-into a checkout-local usage ledger, so history outlives transcript cleanup. Prints the
-report as JSON on stdout.
+when T3 Code is installed, its thread store, which keeps loads older than Claude Code's
+transcripts. Keeps no state between runs. Prints the report as JSON on stdout.
 """
 
 from __future__ import annotations
@@ -18,17 +17,14 @@ import shutil
 import sqlite3
 import subprocess
 import sys
-import tempfile
 from contextlib import closing
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, NamedTuple, cast
 
 REPO = Path(__file__).resolve().parents[4]
-LEDGER_NAME = "skill-usage.json"
 MARKER = "Base directory for this skill:"
 MARKER_BYTES = MARKER.encode()
-RETENTION = timedelta(days=30)
 PROMPT_CHARS = 110
 GIT_TIMEOUT = 30
 TIME_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
@@ -109,7 +105,7 @@ JOIN projection_projects p ON p.project_id = t.project_id
 
 
 class Event(NamedTuple):
-    """One skill load. The ledger keeps the fields up to `time`."""
+    """One skill load."""
 
     key: str
     harness: str  # claude or codex
@@ -125,9 +121,6 @@ class Event(NamedTuple):
     time: str
     folder: str = ""
     prompt: str = ""
-
-
-LEDGER_FIELDS = Event._fields[:12]
 
 
 class Skill(NamedTuple):
@@ -148,17 +141,9 @@ class Options(NamedTuple):
     codex_dirs: list[Path] | None
     skills_dirs: list[Path] | None
     t3_dir: Path | None
-    ledger: Path | None
-    no_ledger: bool
     since: str
     skill: str
     with_prompt: bool
-
-
-class Ledger(NamedTuple):
-    events: list[Event]
-    last_run: str
-    readable: bool
 
 
 class Scan:
@@ -788,7 +773,7 @@ def scan_t3(scan: Scan, userdata: Path, classify: Classifier) -> None:
         scan.warnings.append(f"could not read {store}: {error}")
 
 
-# Merging, the ledger and the report.
+# Merging and the report.
 
 
 def root_of(session: str, parents: Mapping[str, str]) -> str:
@@ -809,26 +794,24 @@ def fold(events: Iterable[Event], parents: Mapping[str, str]) -> list[Event]:
     return folded
 
 
-def combine(scan: Scan, ledger: list[Event], installed: Iterable[str]) -> list[Event]:
-    """Merge this run's loads into the ledger's.
+def combine(scan: Scan, installed: Iterable[str]) -> list[Event]:
+    """Merge the loads from every source, counting each once.
 
     A session's own transcript wins over T3: T3 loads are dropped when the transcript
     holds the same call or still exists for that session.
     """
-    confirmed = (e.skill for e in scan.events + ledger if e.evidence == "confirmed")
+    confirmed = (e.skill for e in scan.events if e.evidence == "confirmed")
     known = set(installed) | set(confirmed)
     typed = [event for event in scan.typed if event.skill in known]
-    merged = {event.key: event for event in ledger}
+    merged: dict[str, Event] = {}
     for event in fold(scan.events + typed, scan.parents):
         current = merged.get(event.key)
         if current is None or current.via == "t3" or event.via == "log":
             merged[event.key] = event
-    logged = {event.session for event in merged.values() if event.via == "log"}
-    log_sessions = scan.sessions | logged
     return [
         event
         for event in merged.values()
-        if event.via == "log" or event.session not in log_sessions
+        if event.via == "log" or event.session not in scan.sessions
     ]
 
 
@@ -848,71 +831,6 @@ def git_output(repo: Path, *args: str) -> str | None:
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
         return None
     return result.stdout
-
-
-def default_ledger(repo: Path) -> Path | None:
-    """The ledger in the checkout's Git directory; Git neither tracks nor shares it."""
-    output = git_output(repo, "rev-parse", "--git-path", LEDGER_NAME)
-    if output is None:
-        return None
-    path = Path(output.strip())
-    return path if path.is_absolute() else repo / path
-
-
-def load_ledger(path: Path) -> Ledger:
-    """Read the ledger. A missing one is empty; an unreadable one is not overwritten."""
-    if not path.exists():
-        return Ledger([], "", readable=True)
-    try:
-        data = as_object(json.loads(path.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        return Ledger([], "", readable=False)
-    rows = data.get("events")
-    events: list[Event] = []
-    for row in as_list(rows):
-        values = [as_str(as_object(row).get(name)) for name in LEDGER_FIELDS]
-        if all(values[:-1]):
-            events.append(Event(*values))
-    return Ledger(events, as_str(data.get("last_run")), readable=isinstance(rows, list))
-
-
-def save_ledger(path: Path, events: Iterable[Event], now: str) -> None:
-    ordered = sorted(events, key=lambda event: (event.time, event.key))
-    rows = [dict(zip(LEDGER_FIELDS, event)) for event in ordered]
-    content = json.dumps({"version": 1, "last_run": now, "events": rows}, indent=1)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", dir=str(path.parent), delete=False
-    ) as stream:
-        temporary = Path(stream.name)
-        stream.write(content + "\n")
-    try:
-        temporary.replace(path)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
-
-
-def update_ledger(
-    scan: Scan, path: Path | None, installed: Iterable[str], now: datetime
-) -> tuple[list[Event], Ledger]:
-    """Merge this run into the ledger at `path`, if any, and warn about gaps."""
-    ledger = load_ledger(path) if path else Ledger([], "", readable=False)
-    events = combine(scan, ledger.events, installed)
-    if path and not ledger.readable:
-        scan.warnings.append(
-            f"the ledger at {path} is unreadable; it was left unchanged"
-        )
-    elif path:
-        save_ledger(path, events, iso(now))
-    if ledger.last_run:
-        last = datetime.strptime(ledger.last_run, "%Y-%m-%dT%H:%M:%S%z")
-        if now - last > RETENTION:
-            scan.warnings.append(
-                "the previous run was over 30 days ago, so Claude Code loads made"
-                " outside T3 during the gap may be missing"
-            )
-    return events, ledger
 
 
 def added_dates(repo: Path, installed: Mapping[str, Skill]) -> dict[str, str]:
@@ -1043,18 +961,12 @@ def build_report(
     scan_codex(scan, roots.codex, classify, want_prompt=options.with_prompt)
     if roots.t3 is not None:
         scan_t3(scan, roots.t3, classify)
-    path = None if options.no_ledger else options.ledger or default_ledger(repo)
-    events, ledger = update_ledger(scan, path, installed, now)
+    events = combine(scan, installed)
     shown = [event for event in events if event.time >= options.since]
-    ledger_info = None
-    if path:
-        ledger_info = {"path": str(path), "previous_run": ledger.last_run or None}
-        ledger_info["events"] = len(events)
     report: dict[str, object] = {
         "generated": iso(now),
         "since": options.since or None,
         "sources": scan.sources,
-        "ledger": ledger_info,
         "warnings": scan.warnings,
         "unrecognised_paths": sorted(scan.unrecognised),
     }
@@ -1088,10 +1000,6 @@ def parse_options(argv: list[str] | None) -> Options:
         help="installed skills folder" + folder_help,
     )
     parser.add_argument("--t3-dir", type=Path, help="T3 Code user data folder")
-    parser.add_argument("--ledger", type=Path, help="usage ledger file")
-    parser.add_argument(
-        "--no-ledger", action="store_true", help="neither read nor update the ledger"
-    )
     parser.add_argument("--since", default="", help="count loads from this YYYY-MM-DD")
     parser.add_argument("--skill", default="", help="list each load of this skill")
     parser.add_argument(
@@ -1108,8 +1016,6 @@ def parse_options(argv: list[str] | None) -> Options:
         codex_dirs=cast("list[Path] | None", args.codex_dir),
         skills_dirs=cast("list[Path] | None", args.skills_dir),
         t3_dir=cast("Path | None", args.t3_dir),
-        ledger=cast("Path | None", args.ledger),
-        no_ledger=cast("bool", args.no_ledger),
         since=since,
         skill=cast("str", args.skill),
         with_prompt=cast("bool", args.with_prompt),

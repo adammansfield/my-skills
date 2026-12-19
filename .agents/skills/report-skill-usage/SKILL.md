@@ -11,15 +11,11 @@ From this repository's root, run:
 python3 .agents/skills/report-skill-usage/scripts/skill_usage.py
 ```
 
-It counts skill loads in Claude Code transcripts, Codex rollouts and, when T3 Code is installed, its thread store, and prints a JSON report. Each run also merges the loads into a usage ledger in this checkout's Git directory, so history outlives Claude Code's 30-day transcript cleanup. Add `--since YYYY-MM-DD` to narrow the window. To check who loads one skill and why, add `--skill NAME`, plus `--with-prompt` for the user message before each load. `--help` lists the folder overrides. Use `python` where that is the Python 3 command.
+It counts skill loads in Claude Code transcripts, Codex rollouts and, when T3 Code is installed, its thread store, and prints a JSON report. It keeps no state: each report covers whatever the logs still hold, and Claude Code deletes transcripts after 30 days by default, so T3's store holds the longest Claude history. Add `--since YYYY-MM-DD` to narrow the window. To check who loads one skill and why, add `--skill NAME`, plus `--with-prompt` for the user message before each load. `--help` lists the folder overrides. Use `python` where that is the Python 3 command.
 
 ## Read the report
 
-Act on `warnings` first:
-
-- **Unrecognised T3 schema**: T3 Code changed its store. Inspect it read-only through SQLite's `?mode=ro`, looking at table names, columns and JSON keys only, never message text. Update the T3 queries and reader in the script and the synthetic store in `tools/test_skill_usage.py`, run `python3 tools/check_skills.py --tests`, stage the fix for the user's review, then rerun.
-- **Unreadable ledger**: show the user the path; the run left the file unchanged.
-- **Previous run over 30 days ago**: tell the user that Claude Code loads made outside T3 during the gap may be missing.
+Act on `warnings` first. An unrecognised T3 schema means T3 Code changed its store. Inspect it read-only through SQLite's `?mode=ro`, looking at table names, columns and JSON keys only, never message text. Update the T3 queries and reader in the script and the synthetic store in `tools/test_skill_usage.py`, run `python3 tools/check_skills.py --tests`, stage the fix for the user's review, then rerun.
 
 `unrecognised_paths` lists skill folders in Claude Code logs that match no known install location. A new location means the script's `Classifier` needs extending.
 
