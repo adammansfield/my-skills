@@ -12,7 +12,10 @@ Watch one pull request through CI and review until it is ready to merge, then re
 Never write your own polling or `sleep` loop. Use one watcher per PR:
 
 - **When the harness has a pull request watcher:** handle the current checks and comments first, then start the watcher as the harness directs. Stop it before handing off, blocking or asking the user a question.
-- **Otherwise:** run `gh pr checks <pr> --watch` until the checks finish, then reread the reviews, unresolved review threads and mergeability yourself. Report that reviews posted after that were not watched.
+- **Otherwise, with a monitor that wakes you on each line a command prints**, such as Claude Code's Monitor tool: run `scripts/pr_wait.py <pr> [--repo owner/name] [--until ready|green|any-change]` from this skill's directory, with `python3` on macOS and Linux and `py` on Windows (`python` where `py` is absent). It prints one line per event. Exit 0 means the condition was met or the PR merged, 1 that it needs action, and 2 bad input or another watcher already on the PR. A `waiting for approval` line means only a required approval is missing; the watcher keeps running until a review arrives.
+- **Without either:** run `scripts/pr_wait.py <pr> --until green` in the foreground, then reread the reviews, unresolved review threads and mergeability yourself. Report that reviews posted after that were not watched.
+
+If watching fails on GitHub rate limits, check `gh api rate_limit --jq .resources.graphql` and use REST endpoints (`gh api repos/<owner>/<repo>/pulls/<n>` and `.../commits/<sha>/check-runs`) while GraphQL is low.
 
 If a wake needs no action, end your turn without posting that you are still waiting. On every wake, carry forward what you were asked to deliver, the proof gathered so far and the work that remains.
 
