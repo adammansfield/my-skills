@@ -4,7 +4,7 @@ Gives reference for writing any document an agent reads, such as a skill or an `
 
 ## Invocation
 
-Keep upstream's model-invoked description `Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.` It is close to the implicit model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation). Keep model invocation enabled, so editing a skill or an agent instruction file selects the skill.
+Follow the implicit model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user wants to write or edit a skill, an AGENTS.md or a CLAUDE.md.` Keep model invocation enabled, so editing a skill or an agent instruction file selects the skill.
 
 ## Upstream
 
@@ -23,6 +23,8 @@ Matt Pocock's [writing-for-agents](https://github.com/mattpocock/skills/blob/mai
   - _Why:_ the skill says an all-reference document carries its exhaustiveness bar as "every rule applied" but set none for itself. Claude and GPT reviewers both said that without one they apply only the few levers they notice. Limiting it to changed lines keeps a small edit from becoming a full audit.
 - Make "When to split" the one place that lists each split with its conditions. End the Clarity bullet's defence at "split the sequence (see [When to split](#when-to-split))", moving the context-boundary caveat out of it. In "When to split", add "**By branch**: push behind a pointer what only some branches reach (see Progressive disclosure)." The sequence bullet adds "once sharpening its completion criterion has failed and you have observed the rush" and the context-boundary caveat, and ends "Beware the reverse: merging sequences puts each step's post-completion steps in view, inviting premature completion." `SKILL-MECHANICS.md` says "the branch and sequence cuts live in `SKILL.md`".
   - _Why:_ upstream's "When to split", where an agent looks when deciding to split, dropped the conditions that make a sequence split safe, and named no branch split though Progressive disclosure splits by branch. Claude and GPT reviewers both flagged this.
+- Replace upstream's description with the one in [Invocation](#invocation).
+  - _Why:_ upstream's opening "Writing documents for agents" repeats the skill's name in a pointer loaded every session, and "modifying AGENTS.md or CLAUDE.md" misses creating one. The repository's implicit model-invoked pattern fixes both.
 
 ### Inherited behavior to preserve
 
@@ -40,7 +42,12 @@ Compared with [upstream commit `349eb107553f`](https://github.com/mattpocock/ski
 ````diff
 --- upstream/skills/productivity/writing-for-agents/SKILL.md
 +++ skills/writing-for-agents/SKILL.md
-@@ -5,7 +5,9 @@
+@@ -1,11 +1,13 @@
+ ---
+ name: writing-for-agents
+-description: Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.
++description: Use when the user wants to write or edit a skill, an AGENTS.md or a CLAUDE.md.
+ ---
  
  Reference for writing any document an agent consumes: a skill, an `AGENTS.md` / `CLAUDE.md`, a doc reached by a pointer. The packaging differs; the writing does not: the same levers make each one predictable, since the agent takes the same _process_ every run rather than producing the same output.
  
