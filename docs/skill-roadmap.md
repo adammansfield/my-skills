@@ -1,6 +1,6 @@
 # Skill roadmap
 
-**Build `build-and-hold` next.** [Build and Land](skills/build-and-land.md) takes a change to a merged PR through [File PR](skills/file-pr.md) and [Babysit PR](skills/babysit-pr.md), merging at Babysit PR's readiness gate. Its sibling should stop at that same gate and hand the PR to the user.
+**Build independent verification next.** [Build and Land](skills/build-and-land.md) and [Build and Hold](skills/build-and-hold.md) take a change through [File PR](skills/file-pr.md) to [Babysit PR](skills/babysit-pr.md)'s readiness gate, one merging there and the other holding the PR for the user. In both, the author is the only one who exercises the change.
 
 ## What to build next
 
@@ -8,9 +8,8 @@ Try each capability on a single change before running several changes in paralle
 
 | Priority | Capability | What it should deliver and why it comes here | Sources to study |
 | --- | --- | --- | --- |
-| 1 | Autonomous delivery with human merge | `build-and-hold`, triggered by "build and hold" or "take me there". Run Build and Land's steps without the merge: leave the PR open with automatic merging off and report Babysit PR's state, ready, waiting for approval or blocked, so the user makes the merge decision. | Theo’s [full-stop][tstack-full-stop] and Lauren’s [Autopilot-stack][play-autopilot-stack] |
-| 2 | Independent verification | Have someone other than the author exercise the changed behavior. Record what they ran, what they observed and what remains unproven. [Implement](skills/implement.md) checks the work as it goes and [Review Code](skills/review-code.md) looks for defects, but neither has a second party run the result. | Lauren’s [proof principle][pstack-principle-prove-it-works] and [independent verification before merge][play-autopilot-full] |
-| 3 | Parallel implementation | Assign independent work to separate workers, integrate their changes and verify the combined result. Parallel work saves time but multiplies coordination costs and the risk of missing an interaction. | Matt’s [implement-spec][matt-implement-spec] and Lauren’s [Feature][play-feature] and [swarm][pstack-swarm] |
+| 1 | Independent verification | Have someone other than the author exercise the changed behavior. Record what they ran, what they observed and what remains unproven. [Implement](skills/implement.md) checks the work as it goes and [Review Code](skills/review-code.md) looks for defects, but neither has a second party run the result. | Lauren’s [proof principle][pstack-principle-prove-it-works] and [independent verification before merge][play-autopilot-full] |
+| 2 | Parallel implementation | Assign independent work to separate workers, integrate their changes and verify the combined result. Parallel work saves time but multiplies coordination costs and the risk of missing an interaction. | Matt’s [implement-spec][matt-implement-spec] and Lauren’s [Feature][play-feature] and [swarm][pstack-swarm] |
 
 Also planned, outside the delivery sequence:
 
@@ -19,7 +18,7 @@ Also planned, outside the delivery sequence:
 
 ## Workflow comparison
 
-Compared on 2026-12-15, and the "Understand / Existing code" row on 2026-12-17. A dash means the collection has no dedicated equivalent. A repeated entry can cover several steps in one run.
+Compared on 2026-12-15, the "Understand / Existing code" row on 2026-12-17, and the "End to end / Hold for your merge" row on 2026-12-19. A dash means the collection has no dedicated equivalent. A repeated entry can cover several steps in one run.
 
 | Workflow stage / step | This collection | Theo Browne · tstack | Addy Osmani · Agent Skills | Matt Pocock · Skills | Lauren Tan · pstack |
 | --- | --- | --- | --- | --- | --- |
@@ -34,11 +33,12 @@ Compared on 2026-12-15, and the "Understand / Existing code" row on 2026-12-17. 
 | Integrate / Handle PR comments | [Babysit PR](skills/babysit-pr.md) fixes or dismisses findings, and [Leaving PR Comments](skills/leaving-pr-comments.md) marks agent replies with the model that wrote them | [leaving-pr-comments][tstack-leaving-pr-comments], [babysit-pr][tstack-babysit-pr] | — | — | [Babysit][play-babysit] |
 | Integrate / Watch CI and fix failures | [Babysit PR](skills/babysit-pr.md) watches to a reported readiness state | [babysit-pr][tstack-babysit-pr] | — | — | [Babysit][play-babysit] in drive mode |
 | Wrap up / Hand off | [Settle Thread](skills/settle-thread.md) checks loose ends | [full-stop][tstack-full-stop] leaves a merge-ready PR | [/ship][cmd-ship] gives a launch decision and rollback plan | [implement-spec][matt-implement-spec] leaves an integration branch or PR ready for review | [Autopilot-stack][play-autopilot-stack] leaves verified PRs with passing checks |
+| End to end / Hold for your merge | [Build and Hold](skills/build-and-hold.md) stops at Babysit PR's readiness gate and hands you the PR | [full-stop][tstack-full-stop] | — | [implement-spec][matt-implement-spec] leaves an integration branch or PR ready for review | [Autopilot-stack][play-autopilot-stack] |
 | End to end / Merge automatically | [Build and Land](skills/build-and-land.md) merges at Babysit PR's readiness gate | [full-send][tstack-full-send] | — | — | [Autopilot-full][play-autopilot-full], [Shipping][play-shipping] |
 
 ## How the workflows fit together
 
-- **Our workflow starts from agreed scope.** [Implement](skills/implement.md) accepts a confirmed conversation, spec or ticket. It chooses the order of changes and calls [TDD](skills/tdd.md) for testable behavior. After checking the combined result, it calls [Review Code](skills/review-code.md) and handles any corrections. It leaves pushing and PRs to separate instructions. [Build and Land](skills/build-and-land.md) supplies them: it runs [Carry Me](skills/carry-me.md) when the scope is open, then Implement, [File PR](skills/file-pr.md) and [Babysit PR](skills/babysit-pr.md), merges at Babysit PR's readiness gate and ends with [Settle Thread](skills/settle-thread.md).
+- **Our workflow starts from agreed scope.** [Implement](skills/implement.md) accepts a confirmed conversation, spec or ticket. It chooses the order of changes and calls [TDD](skills/tdd.md) for testable behavior. After checking the combined result, it calls [Review Code](skills/review-code.md) and handles any corrections. It leaves pushing and PRs to separate instructions. [Build and Land](skills/build-and-land.md) supplies them: it runs [Carry Me](skills/carry-me.md) when the scope is open, then Implement, [File PR](skills/file-pr.md) and [Babysit PR](skills/babysit-pr.md), merges at Babysit PR's readiness gate and ends with [Settle Thread](skills/settle-thread.md). [Build and Hold](skills/build-and-hold.md) runs the same skills but stops at that gate, leaving the merge to the user.
 - **Theo automates delivery.** [full-stop][tstack-full-stop] and [full-send][tstack-full-send] both implement the change, gather direct evidence, open a PR and use [babysit-pr][tstack-babysit-pr] for checks and review. Full Stop leaves merging to the user. Full Send merges when ready. [sol-loop][tstack-sol-loop] and [council][tstack-council] offer separate reviews.
 - **Addy makes each task independently testable.** [/build][cmd-build] combines [incremental implementation][addy-incremental-implementation] with test-driven development. The default stops after one task. The auto variant works through an approved plan, testing and committing each task. [CI/CD automation][addy-ci-cd-and-automation] covers building pipelines. The separate [/ship][cmd-ship] command assesses launch readiness.
 - **Matt carries decisions from the interview into the build.** [grill-with-docs][matt-grill-with-docs] combines the interview with [domain-modeling][matt-domain-modeling]. Guide With Docs and Carry With Docs use that same dependency. [implement][matt-implement] uses test-driven development where practical and reviews each piece of work. [implement-spec][matt-implement-spec] gives each unblocked ticket its own worker and worktree, then reviews the integrated branch.
