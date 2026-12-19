@@ -187,13 +187,18 @@ class MetadataChecks(unittest.TestCase):
         header = "| Stage | Skill | Description | Builds on |\n| --- | --- | --- | --- |\n"
         self.files["README.md"] = header + "| Design | `third` | Three. | |\n| Build | `example` | One. | |\n| Build | `other` | Two. | |\n"
         self.assertEqual(self.check(), [])
+        self.files["README.md"] = header + "| Integrate | `third` | Three. | |\n| Wrap up | `example` | One. | |\n| End to end | `other` | Two. | |\n"
+        self.assertEqual(self.check(), [])
         cases = {
             "| Design | `third` | Three. | |\n| Build | `other` | Two. | |\n| Build | `example` | One. | |\n":
                 "README.md: `example` must come before `other` in stage Build",
             "| Build | `example` | One. | |\n| Design | `third` | Three. | |\n| Build | `other` | Two. | |\n":
                 "README.md: stage Design row `third` must come before stage Build",
+            "| Integrate | `example` | One. | |\n| End to end | `third` | Three. | |\n| Integrate | `other` | Two. | |\n":
+                "README.md: stage Integrate row `other` must come before stage End to end",
             "| Design | `third` | Three. | |\n| Build | `example` | One. | |\n| Planning | `other` | Two. | |\n":
-                "README.md: `other` has stage 'Planning'; use one of: Understand, Design, Build, Review, Wrap up, Support",
+                "README.md: `other` has stage 'Planning'; use one of: Understand, Design, Build, Review, Integrate, Wrap up,"
+                " End to end, Support",
         }
         for rows, error in cases.items():
             with self.subTest(rows=rows):

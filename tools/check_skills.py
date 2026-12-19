@@ -16,7 +16,7 @@ import upstream_snapshots
 from repo import IndexTree, WorkingTree, git_list, toplevel
 
 # The README's workflow stages, in table order. AGENTS.md lists the same stages.
-README_STAGES = ("Understand", "Design", "Build", "Review", "Wrap up", "Support")
+README_STAGES = ("Understand", "Design", "Build", "Review", "Integrate", "Wrap up", "End to end", "Support")
 
 
 def render_wrapper(frontmatter, source_path):
