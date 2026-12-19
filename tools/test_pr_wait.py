@@ -278,6 +278,18 @@ class WatcherTest(unittest.TestCase):
         self.assertIsNone(watcher.bot_of(human))
         self.assertEqual(watcher.bot_of(pr_wait.Note("c2", "u", "", "copilot-reviewer", True)), "copilot")
 
+    def test_a_person_is_never_taken_for_a_known_bot(self):
+        watcher = pr_wait.Watcher(FakeGh([]), "o/r", 7, "ready", 5)
+        self.assertIsNone(watcher.bot_of(pr_wait.Note("c1", "u", "", "greptile-fan", False)))
+        self.assertEqual(watcher.bot_of(pr_wait.Note("c2", "u", "", "greptile-apps", True)), "greptile")
+        gh = FakeGh([{"name": "ci", "bucket": "pass"}])
+        self.assertEqual(self.watch(gh, polls=3)[0], 0)
+        gh.reviews.append({"id": "r1", "url": "u", "state": "COMMENTED", "body": "I am not a bot",
+                           "commit": {"oid": "h" * 40}, "author": {"login": "greptile-fan", "__typename": "User"}})
+        code, _, lines = self.watch(gh, polls=3)
+        self.assertEqual(code, 0)
+        self.assertFalse(any("greptile done" in line for line in lines), lines)
+
     def test_no_checks_for_a_minute_asks_whether_the_repository_runs_ci(self):
         code, count, lines = self.watch(FakeGh([]), polls=12, seconds_per_poll=25)
         self.assertEqual((code, count), (1, 4))  # first seen at 0s, a minute passed at 75s

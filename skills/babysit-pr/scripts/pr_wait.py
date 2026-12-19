@@ -23,10 +23,10 @@ end the run go to stderr.
 --bot NAME names a review bot the repository runs, by part of its login; repeat
 it for each. Greptile and Macroscope are expected once they post on the PR; a
 named bot is expected from the start. A name that contains a known bot's name,
-or is part of one, means that bot (coderabbitai names CodeRabbit); any other
-named bot is recognized only by reviews and comments from an account GitHub
-marks as a bot, never by check names. Naming CodeRabbit makes it gate instead
-of being advisory.
+or is part of one, means that bot (coderabbitai names CodeRabbit). A review or
+comment counts as a bot's only when GitHub marks its author as a bot, and a
+named bot that is not a known one is never matched by check names. Naming
+CodeRabbit makes it gate instead of being advisory.
 
 --no-ci says the repository runs no CI on this change, so a head with no CI
 check is green. Without it, a head that shows no CI check for a minute stops
@@ -871,12 +871,12 @@ class Watcher:
         return f"; {count} commit{'' if count == '1' else 's'} behind {pr.base}"
 
     def bot_of(self, note: Note) -> str | None:
-        """The review bot that wrote a note: a known bot by its login, or a bot
-        named with --bot only when GitHub marks the author as a bot."""
-        known = bot_name(note.login)
-        if known or not note.is_bot:
-            return known
-        return bot_name(note.login, self.named)
+        """The review bot that wrote a note, matched by login, known bots first.
+        Only an author GitHub marks as a bot counts, so a person whose login
+        contains a bot's name is never taken for it."""
+        if not note.is_bot:
+            return None
+        return bot_name(note.login) or bot_name(note.login, self.named)
 
     def report_talk(self, pr: PullRequest) -> list[str]:
         """Emit new comments, reviews and thread comments; return unresolved threads."""
