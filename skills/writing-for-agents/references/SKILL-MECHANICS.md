@@ -21,6 +21,14 @@ These are authoring patterns; description-based matching is a convention, not an
 
 When several skills need the same reference, point each at one shared file. Make it a skill only when it needs reach of its own; an explicit user-invoked skill cannot hold it, since no other skill can invoke it.
 
+## Naming
+
+Name a skill for the way it is usually invoked, in lowercase words joined by hyphens:
+
+- A skill the user usually starts by name or trigger phrase takes that phrase, cut to its key words: `review-code` for "review code", `settle-thread` for "settle this thread". The user has to recall it, so the name is what they say.
+- A skill the agent usually selects from the task takes a gerund naming the activity and its object: `writing-for-agents`, `leaving-pr-comments`. Nobody types it; the agent reads it beside the description, so it labels the work.
+- Either way, name what sets the skill apart from its neighbours, not only its broad activity: `cross-platform-scripting`, not `scripting`.
+
 ## Splitting by invocation
 
 The invocation cut of splitting (the branch and sequence cuts live in `SKILL.md`): split off a skill with its own implicit pattern when a distinct leading word should trigger it on its own (a phrase the user actually types), or another skill must reach it. You pay context load for the new always-loaded description, so that independent reach has to be worth it.
