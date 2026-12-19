@@ -88,7 +88,8 @@ class DecideTest(unittest.TestCase):
 
     def test_a_branch_rule_blocking_the_merge_is_blocked_once_it_persists(self):
         blocked = pull_request(merge_state="BLOCKED")
-        self.assertIsNone(pr_wait.decide("ready", blocked, gate(blocked_polls=pr_wait.BLOCKED_POLLS - 1)))
+        grace = pr_wait.decide("ready", blocked, gate(blocked_polls=pr_wait.BLOCKED_POLLS - 1))
+        self.assertEqual(grace, pr_wait.BLOCKED_GRACE)
         outcome = pr_wait.decide("ready", blocked, gate(blocked_polls=pr_wait.BLOCKED_POLLS))
         self.assertEqual(outcome.code, 1)
         self.assertIn("a branch rule blocks merging", outcome.lines[0])
@@ -165,11 +166,14 @@ class FakeGh:
     def __init__(self, checks, reviews=()):
         self.checks = checks
         self.reviews = list(reviews)
+        self.merge_state = "CLEAN"
+        self.review_decision = None
 
     def run(self, args, allow=(0,)):
         if args[:2] == ["api", "graphql"]:
             pr = {"url": "https://github.com/o/r/pull/7", "state": "OPEN", "headRefOid": "h" * 40,
-                  "baseRefName": "main", "mergeStateStatus": "CLEAN", "reviewDecision": None, "isDraft": False,
+                  "baseRefName": "main", "mergeStateStatus": self.merge_state,
+                  "reviewDecision": self.review_decision, "isDraft": False,
                   "author": {"login": "me"}, "baseRef": {"target": {"oid": "b" * 40}},
                   "comments": {"nodes": []}, "reviews": {"nodes": self.reviews}, "reviewThreads": {"nodes": []}}
             payload = {"data": {"viewer": {"login": "me"}, "repository": {"pullRequest": pr}}}
@@ -196,14 +200,17 @@ class WatcherTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def watch(self, gh, polls, seconds_per_poll=20, **options):
-        """Poll up to `polls` times; return (exit code or None, poll count, printed lines)."""
+    def watch(self, gh, polls, seconds_per_poll=20, before_poll=None, **options):
+        """Poll up to `polls` times, calling before_poll(count) first if given;
+        return (exit code or None, poll count, printed lines)."""
         watcher = pr_wait.Watcher(gh, "o/r", 7, "ready", 5, **options)
         ticks = iter(range(0, 10_000, seconds_per_poll))
         watcher.clock = lambda: float(next(ticks))
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             for count in range(1, polls + 1):
+                if before_poll:
+                    before_poll(count)
                 try:
                     watcher.poll()
                 except SystemExit as stop:
@@ -229,6 +236,35 @@ class WatcherTest(unittest.TestCase):
     def test_naming_an_advisory_bot_makes_it_gate(self):
         gh = FakeGh([{"name": "ci", "bucket": "pass"}])
         self.assertEqual(self.watch(gh, polls=3, bots=["coderabbit"])[0], None)
+
+    def test_a_bot_named_by_its_full_login_or_part_of_it_is_the_known_bot(self):
+        self.assertEqual(pr_wait.known_bot(" CodeRabbitAI "), "coderabbit")
+        self.assertEqual(pr_wait.known_bot("rabbit"), "coderabbit")
+        self.assertEqual(pr_wait.known_bot("copilot"), "copilot")
+        gh = FakeGh([{"name": "ci", "bucket": "pass"}])
+        gh.reviews.append({"id": "r1", "url": "u", "state": "COMMENTED", "body": "ok", "commit": {"oid": "h" * 40},
+                           "author": {"login": "coderabbitai", "__typename": "Bot"}})
+        code, _, lines = self.watch(gh, polls=3, bots=["coderabbitai"])
+        self.assertEqual(code, 0)
+        self.assertIn("coderabbit done", lines[-1])
+
+    def test_blocked_grace_counts_only_polls_that_are_otherwise_ready(self):
+        # GitHub reports BLOCKED throughout a wait for approval, then may keep
+        # reporting it briefly after the approval lands.
+        gh = FakeGh([{"name": "ci", "bucket": "pass"}])
+        gh.merge_state = "BLOCKED"
+
+        def approve_after(polls, clear_at=None):
+            def before_poll(count):
+                gh.review_decision = "APPROVED" if count > polls else "REVIEW_REQUIRED"
+                if count == clear_at:
+                    gh.merge_state = "CLEAN"
+            return before_poll
+
+        code, count, _ = self.watch(gh, polls=12, before_poll=approve_after(5))
+        self.assertEqual((code, count), (1, 5 + pr_wait.BLOCKED_POLLS))
+        code, count, _ = self.watch(gh, polls=12, before_poll=approve_after(5, clear_at=7))
+        self.assertEqual((code, count), (0, 7))
 
     def test_a_named_bot_never_takes_over_a_ci_check_or_a_human(self):
         gh = FakeGh([{"name": "ci", "bucket": "pass"}, {"name": "copilot-setup-steps", "bucket": "fail"}])

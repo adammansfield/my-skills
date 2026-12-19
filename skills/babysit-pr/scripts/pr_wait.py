@@ -253,6 +253,14 @@ def bot_name(
     return next((bot for bot in bots if bot in lowered), None)
 
 
+def known_bot(name: str) -> str:
+    """A bot named with --bot, as the known bot it names (coderabbitai and
+    rabbit both name coderabbit), so its notes are matched under that name."""
+    lowered = name.strip().lower()
+    known = GATING_BOTS + ADVISORY_BOTS
+    return next((bot for bot in known if bot in lowered or lowered in bot), lowered)
+
+
 def plain(body: str) -> str:
     body = re.sub(r"<!--.*?-->", " ", body, flags=re.DOTALL)
     return html.unescape(re.sub(r"<[^>]+>", " ", body))
@@ -471,9 +479,9 @@ class Gate:
     bots_pending: list[str]
     unresolved: list[str]
     summary: str
-    blocked_polls: int = (
-        0  # consecutive polls of this head that GitHub reported BLOCKED
-    )
+    # Consecutive polls of this head, this one included, that were otherwise
+    # ready while GitHub reported BLOCKED.
+    blocked_polls: int = 0
     required_known: bool = True  # whether any required check could be read
 
 
@@ -484,6 +492,10 @@ class Outcome:
     code: int | None
     lines: list[str] = field(default_factory=list[str])
     key: str = ""
+
+
+# Otherwise ready, but BLOCKED for fewer than BLOCKED_POLLS polls: keep waiting.
+BLOCKED_GRACE = Outcome(None, key="blocked-grace")
 
 
 def dirty_line(base: str) -> str:
@@ -523,7 +535,8 @@ def change_requesters(pr: PullRequest) -> list[str]:
 
 
 def ready_outcome(pr: PullRequest, gate: Gate) -> Outcome | None:
-    """Ready, blocked or waiting for approval; None while GitHub is still deciding."""
+    """Ready, blocked or waiting for approval; None while GitHub is still deciding,
+    and BLOCKED_GRACE while a BLOCKED state may still clear."""
     short = pr.head[:7]
     requesters = ", ".join(change_requesters(pr)) or "a reviewer"
     blockers = [
@@ -551,7 +564,7 @@ def ready_outcome(pr: PullRequest, gate: Gate) -> Outcome | None:
         line = f"waiting for approval on {short}: {gate.summary}"
         return Outcome(None, [line], key=f"approval:{pr.head}")
     if pr.merge_state == "BLOCKED" and gate.blocked_polls < BLOCKED_POLLS:
-        return None
+        return BLOCKED_GRACE
     if pr.merge_state == "BLOCKED":
         rule = "a branch rule blocks merging; check the repository's merge requirements"
         if not gate.required_known:
@@ -652,7 +665,7 @@ class Watcher:
         self.owner, self.name = repo.split("/")
         # Review bots named on the command line are waited for even before they
         # post, and naming an advisory bot makes it gate.
-        self.named = tuple(dict.fromkeys(b.strip().lower() for b in bots if b.strip()))
+        self.named = tuple(dict.fromkeys(known_bot(b) for b in bots if b.strip()))
         self.advisory = tuple(b for b in ADVISORY_BOTS if b not in self.named)
         self.bots = tuple(dict.fromkeys(GATING_BOTS + self.named)) + self.advisory
         self.clock = time.monotonic
@@ -988,10 +1001,10 @@ class Watcher:
             bots_pending=bots_pending,
             unresolved=unresolved,
             summary=summary,
-            blocked_polls=self.count_blocked(pr),
+            blocked_polls=self.blocked_streak(pr),
             required_known=bool(self.required),
         )
-        outcome = decide(self.until, pr, gate)
+        outcome = self.judge(pr, gate)
         checks_key = f"checks:{pr.head}"
         if outcome is not None and outcome.code == 0:
             # A green or ready line carries the same summary as the checks line.
@@ -1023,16 +1036,20 @@ class Watcher:
             self.emit(f"nochecks:{pr.head}", f"{line}; treating CI as done")
         return CheckState(fetched, required, settled=settled)
 
-    def count_blocked(self, pr: PullRequest) -> int:
-        """Consecutive polls of this head that GitHub reported BLOCKED."""
-        if pr.merge_state != "BLOCKED":
+    def judge(self, pr: PullRequest, gate: Gate) -> Outcome | None:
+        """Decide this poll. Only polls that stopped at BLOCKED extend the streak,
+        so a long wait for CI or an approval, which GitHub also reports as
+        BLOCKED, does not use up the grace polls."""
+        outcome = decide(self.until, pr, gate)
+        self.blocked_polls = gate.blocked_polls if outcome == BLOCKED_GRACE else 0
+        return None if outcome == BLOCKED_GRACE else outcome
+
+    def blocked_streak(self, pr: PullRequest) -> int:
+        """This poll's place in a run of otherwise-ready BLOCKED polls of one head."""
+        if pr.merge_state != "BLOCKED" or self.blocked_head != pr.head:
             self.blocked_polls = 0
-        elif self.blocked_head == pr.head:
-            self.blocked_polls += 1
-        else:
-            self.blocked_polls = 1
         self.blocked_head = pr.head
-        return self.blocked_polls
+        return self.blocked_polls + 1 if pr.merge_state == "BLOCKED" else 0
 
     def run(self) -> NoReturn:
         failures = 0
