@@ -9,25 +9,25 @@ Complete the agreed scope in small, checked changes. Work on the current branch,
 
 ## Establish the starting point
 
-Use the confirmed decisions in the conversation, a spec or the requested tickets. For a ticket reference, retrieve the ticket and its linked spec and state the title. Keep the requested scope even when the spec covers more work. Resolve facts from the repository and decide small reversible details yourself. Ask only about consequential gaps or conflicts that the evidence cannot resolve.
+For a ticket reference, retrieve the ticket and its linked spec and state the title. Keep the requested scope even when the spec covers more work. Decide small reversible details yourself. Ask only about consequential gaps or conflicts that the evidence cannot resolve.
 
-Identify the outcomes to demonstrate and the project rules and checks that apply. Record the starting commit before editing. Inspect staged, unstaged and untracked work and retain enough of its original state to distinguish it from your edits, including in shared files. Keep unrelated work intact.
+Record the starting commit before editing. Inspect staged, unstaged and untracked work and retain enough of its original state to distinguish it from your edits, including in shared files. Keep unrelated work intact.
 
 ## Work through the design
 
-Choose the smallest unblocked change with an observable result. Prefer a complete path through the affected layers. Among ready changes, tackle uncertainty early. For a migration or repetitive edit, establish a baseline and check one coherent batch before starting the next.
+Prefer a complete path through the affected layers. Among ready changes, tackle uncertainty early. For a migration or repetitive edit, establish a baseline and check one coherent batch before starting the next.
 
 - For testable behavior, load and follow the `tdd` skill. Give it the behavior and any agreed testing interface. Explicitly take responsibility for the final suite run. If `tdd` is unavailable, show `npx skills add adammansfield/my-skills --skill tdd` and stop before implementing that behavior. Independent work that genuinely needs no TDD can proceed.
-- For other changes, choose a direct check that can reveal a mistake, such as rendering the edited output or running the affected command. Respect the user's testing requirements. Report what the check cannot establish.
-- Run focused checks and any type, lint or build checks the change warrants. Investigate failures, separate pre-existing problems and fix regressions before building on the result. If evidence invalidates a design decision, revisit the affected choices before continuing.
+- For other changes, choose a direct check that can reveal a mistake, such as rendering the edited output or running the affected command. Report what the check cannot establish.
+- If evidence invalidates a design decision, revisit the affected choices before continuing.
 
-Before each commit, inspect the exact changes it will contain. Check the result and its tests against the requirement, remove leftovers and keep unrelated edits out. A logical commit can contain several TDD cycles. Commit a coherent, verified change with its tests and related docs, following project conventions and hooks. Preserve unrelated staged changes even when committing. If you cannot isolate your edits safely, leave them uncommitted and explain why.
+Before each commit, inspect the exact changes it will contain, remove leftovers and keep unrelated edits out. A logical commit can contain several TDD cycles. Commit a coherent, verified change with its tests and related docs. Preserve unrelated staged changes even when committing. If you cannot isolate your edits safely, leave them uncommitted and explain why.
 
 Continue through the requested scope without waiting for approval between increments.
 
 ## Check and review the whole change
 
-Compare the combined result with each agreed outcome. Run the full suite once at completion and any remaining project checks. Exercise runtime changes directly where practical. Fix known regressions and report any checks you could not run.
+Compare the combined result with each agreed outcome. Run the full suite once at completion and any remaining project checks. Exercise runtime changes directly where practical. Report any checks you could not run.
 
 Call `review-code` for the completed implementation, even if all changes are committed. If the user explicitly requests `council` for this same completed change, substitute that review. A design-only review leaves the implementation review due.
 
