@@ -8,6 +8,14 @@ Agent skills maintained in this repository, some adapted from upstream skills.
 The document in `docs/skills/` that states what a skill is for, how it is invoked and, for an adapted or influenced skill, how it relates to its upstream and influences.
 _Avoid_: skill doc, design doc
 
+**Invocation pattern**:
+How a skill can be started, set by its description and metadata: explicit user-only, implicit user-invoked, implicit user- and model-invoked, or implicit model-invoked. [Skill mechanics](skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation) gives the wording for each.
+_Avoid_: request phrase pattern, trigger pattern
+
+**Trigger phrase**:
+The quoted words in an implicit user-invoked description that select the skill when the user says them, as in `Use when the user requests "carry me".`
+_Avoid_: request phrase, invocation phrase
+
 **Upstream**:
 Where an adapted skill comes from: an external GitHub repository, compared at a baseline commit, or an in-repo skill, compared with its current files.
 _Avoid_: origin, parent skill
