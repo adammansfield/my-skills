@@ -38,7 +38,7 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 - **Update from upstream:** say "sync upstreams". Agents also check upstream every 30 days on their own.
 - **Check upstream weekly:** in a T3 Code thread in this checkout, say "schedule upstream checks". The agent proposes a day and time, creates the scheduled task, and runs it once. Say it again to change the time.
 - **Use your edits locally:** say "link skills".
-- **See which skills you use:** say "skill usage".
+- **See which skills you use:** say "report skill usage".
 
 [matt-diagnosing-bugs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md
 [matt-grill-with-docs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/SKILL.md

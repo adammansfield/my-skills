@@ -1,6 +1,6 @@
 ---
 name: report-skill-usage
-description: Use when the user requests "skill usage" or wants to see how often their installed skills are used.
+description: Use when the user requests "report skill usage" or wants to see how often their installed skills are used.
 metadata:
   internal: true
 ---
