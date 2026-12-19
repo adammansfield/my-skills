@@ -1,5 +1,7 @@
 # My skills
 
+My repository of agent skills for each stage of a development workflow. Many adapt or are influenced by skills in other collections. Its tooling records how each skill differs from its sources, checks those sources for changes and adopts the ones worth keeping.
+
 | Workflow stage | Skill | Description | Builds on |
 | --- | --- | --- | --- |
 | Understand | `tutor-me` | Explain a subsystem or a change plainly, at your pace: what it is, how it works and why, with diagrams built up one part at a time. | Lauren Tan's [`teach`][pstack-teach] |
