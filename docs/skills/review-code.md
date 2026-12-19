@@ -1,6 +1,6 @@
 # Review Code
 
-One fresh reviewer checks a code change against its requirements and project standards, with one optional follow-up after corrections.
+One fresh reviewer checks a code change against its requirements and project standards, with focused follow-ups after corrections, three passes at most.
 
 ## Invocation
 
@@ -14,7 +14,9 @@ Use `review-code` for standalone reviews and for calls from [Implement](implemen
 
 Use one reviewer from the same provider by default to keep routine review affordable. A user can choose another reviewer. When delegation fails, disclose that the author performed the review and why. A self-review can catch errors but shares the author’s assumptions.
 
-[Council](council.md) supplies the must, should and could severity meanings. Review Code omits scoring and cross-family comparison. The caller owns edits and can request one recheck, so a standalone review leaves the checkout intact. An explicitly requested Council review of the same completed change can take the place of this review.
+[Council](council.md) supplies the must, should and could severity meanings. Review Code omits scoring and cross-family comparison. The caller owns edits and requests rechecks, so a standalone review leaves the checkout intact.
+
+A follow-up checks only corrections and open findings. Another follows only when the last one found must or should problems, because fixes to those are the ones most likely to break something and would otherwise land unreviewed. Three passes in all, counting the first, bound the cost of a change that keeps producing findings; past that, the caller discloses what went unrechecked. An explicitly requested Council review of the same completed change can take the place of this review.
 
 ## Quality areas
 

@@ -37,6 +37,6 @@ If no independent reviewer returns a usable review, follow the self-review proce
 
 Validate findings against the evidence. Resolve confirmed must and should findings in scope. Explain disputed findings and keep optional suggestions separate. Rerun checks affected by fixes, including the full suite if its result could have changed. Commit verified corrections separately under the same commit policy.
 
-If `review-code` found issues you corrected, give it the first report, changes and evidence for one focused recheck. Council manages its own rounds. Address any remaining confirmed defects and disclose corrections that received no recheck.
+If `review-code` found issues you corrected, give it the first report, changes and evidence for a focused recheck. If a recheck finds must or should problems and you correct them, request another, within the limit in `review-code`. Council manages its own rounds. Address any remaining confirmed defects and disclose corrections that received no recheck.
 
 Report completed outcomes, commits, consequential decisions, checks and results, review coverage and anything unresolved. If blocked, make clear what remains and the state of the working tree.

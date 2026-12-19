@@ -46,4 +46,4 @@ Require concrete evidence for must and should. Give the reviewed scope, reviewer
 
 ## Follow-up
 
-Return control after the first pass. If the caller supplies corrections, do at most one focused follow-up for this change. Give a fresh reviewer the original scope, prior findings with IDs, caller's evidence and changes since the first pass. Apply the same fallback if needed. Check only disputed or unresolved findings and the corrections, including regressions they introduce. Mark IDs resolved or still open, report new findings and stop.
+Return control after the first pass. If the caller supplies corrections, do one focused follow-up. Give a fresh reviewer the original scope, prior findings with IDs, caller's evidence and changes since the last pass. Apply the same fallback if needed. Check only disputed or unresolved findings and the corrections, including regressions they introduce. Mark IDs resolved or still open, report new findings and stop. Do another follow-up only for corrections to must or should findings from the last pass, and stop after three passes in all, counting the first.

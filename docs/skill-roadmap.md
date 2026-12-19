@@ -46,7 +46,7 @@ Compared on 2026-12-15, and the "Understand existing code" row on 2026-12-17. A 
 
 ## Review and independent verification
 
-[Review Code](skills/review-code.md) uses one fresh reviewer and allows one focused recheck. If delegation fails, it discloses the fallback to self-review. An explicitly requested [Council](skills/council.md) review of the same implementation replaces that pass. Reviewing a design alone leaves the code review due.
+[Review Code](skills/review-code.md) uses one fresh reviewer and allows focused rechecks, three passes at most. If delegation fails, it discloses the fallback to self-review. An explicitly requested [Council](skills/council.md) review of the same implementation replaces that pass. Reviewing a design alone leaves the code review due.
 
 Consider a form that loses a draft on reload. The implementer uses [TDD](skills/tdd.md) to reproduce the loss and verify the fix. A reviewer checks whether the code could restore someone else’s draft after an account switch. An independent verifier enters text in the running app, reloads, switches accounts and records which draft appears at each step.
 

@@ -12,7 +12,7 @@ A confirmed [Guide Me](guide-me.md) or [Carry Me](carry-me.md) conversation is s
 
 - Require [TDD](tdd.md) for testable behavior and take over the final suite run. A missing skill is a setup problem. TDD itself decides how to handle a test that proves impractical.
 - Commit on the current branch by default. A user may already have selected a worktree or may intend to work on `main`. A commit groups changes that can be understood and reverted together, even when they took multiple TDD cycles. Preserve the user’s existing work and leave delivery to separate instructions.
-- Check each commit before making it. For the final review, give [Review Code](review-code.md) the original starting state so the reviewer can see the entire task even after the last commit. Keep fixes with the implementer and request at most one recheck. Disclose a fallback to self-review.
+- Check each commit before making it. For the final review, give [Review Code](review-code.md) the original starting state so the reviewer can see the entire task even after the last commit. Keep fixes with the implementer and request rechecks within Review Code's three-pass limit. Disclose a fallback to self-review.
 - An explicitly requested [Council](council.md) review of the same implementation replaces the routine review. Reviewing only a design leaves the resulting code unchecked. Independent behavioral verification remains a [separate roadmap capability](../skill-roadmap.md#what-to-build-next).
 
 ## Influences
