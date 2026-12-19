@@ -12,6 +12,7 @@
 | Build | `tdd` | Build features and fix bugs one behavior at a time, with a failing test before each change and a passing test afterward. | Matt Pocock's [`tdd`][matt-tdd] (influence) |
 | Review | `council` | Review or feedback from one strong model in each of up to three model families, repeated after fixes until they are satisfied. | Theo Browne's [`council`][tstack-council] |
 | Review | `review-code` | Get a fresh code review from one reviewer and a focused follow-up after fixes. Falls back to self-review if delegation is unavailable. | Theo Browne's [`sol-loop`][tstack-sol-loop] (influence) |
+| Integrate | `babysit-pr` | Watch a pull request through CI and review, fixing what holds up, until it is ready, waiting for approval or blocked. Merges only when asked. | Theo Browne's [`babysit-pr`][tstack-babysit-pr] (influence) |
 | Integrate | `file-pr` | Open a concise pull request that leads with the problem and shows how the change was proven. | Theo Browne's [`file-pr`][tstack-file-pr] |
 | Integrate | `leaving-pr-comments` | Mark each comment an agent posts on GitHub with the model that wrote it on your behalf, and keep the comment short and grounded. | Theo Browne's [`leaving-pr-comments`][tstack-leaving-pr-comments] |
 | Wrap up | `settle-thread` | An end-of-thread check that ties off or lists the thread's loose ends and settles the T3 Code thread once none are left. | |
@@ -44,6 +45,7 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 [matt-writing-for-agents]: https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md
 [pstack-teach]: https://github.com/cursor/plugins/blob/main/pstack/skills/teach/SKILL.md
 [pstack-unslop]: https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md
+[tstack-babysit-pr]: https://github.com/t3dotgg/tstack/blob/main/skills/babysit-pr/SKILL.md
 [tstack-council]: https://github.com/t3dotgg/tstack/blob/main/skills/council/SKILL.md
 [tstack-file-pr]: https://github.com/t3dotgg/tstack/blob/main/skills/file-pr/SKILL.md
 [tstack-leaving-pr-comments]: https://github.com/t3dotgg/tstack/blob/main/skills/leaving-pr-comments/SKILL.md

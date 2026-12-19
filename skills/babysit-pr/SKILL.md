@@ -1,0 +1,57 @@
+---
+name: babysit-pr
+description: Use when the user requests "babysit the PR" or wants to watch a pull request through CI and review.
+---
+
+# Babysit PR
+
+Watch one pull request through CI and review until it is ready to merge, then report its readiness. Merge it only when the user or a calling skill explicitly asked for that.
+
+## Waiting
+
+Never write your own polling or `sleep` loop. Use one watcher per PR:
+
+- **When the harness has a pull request watcher:** handle the current checks and comments first, then start the watcher as the harness directs. Stop it before handing off, blocking or asking the user a question.
+- **Otherwise:** run `gh pr checks <pr> --watch` until the checks finish, then reread the reviews, unresolved review threads and mergeability yourself. Report that reviews posted after that were not watched.
+
+If a wake needs no action, end your turn without posting that you are still waiting. On every wake, carry forward what you were asked to deliver, the proof gathered so far and the work that remains.
+
+## Reviews and CI
+
+- Act on checks and comments newer than the latest push, and on findings from earlier pushes that are still unresolved. Verify every bot finding against the code before changing anything, and separate real breaks from CI flakes.
+- Fix what holds up. Dismiss false positives and low-value asks with a written reason, using `leaving-pr-comments`, and resolve the thread only after the reply posts. A human reviewer's request for changes stays open until that reviewer withdraws it; a new push does not answer it.
+- Keep the PR small: prove each fix before pushing, keep a permanent test only if it clears the repository's testing bar, and prefer deleting or narrowing code. If review fixes start growing the PR meaningfully, stop and check with the user.
+
+## Base branch
+
+- Fetch the base branch before assessing readiness. Rebase if GitHub reports the PR `BEHIND` or `DIRTY`, or if new base commits touch this PR's files, push with `--force-with-lease`, and prove the change again.
+- If another PR makes this one obsolete, stop watching, report it and ask before closing it unless closing was authorized.
+
+## Readiness
+
+Assess the latest head commit. The PR is ready when all of these hold:
+
+- Proof covers every change in the diff, including fixes made during review.
+- The checks the repository requires are green; if it requires none, every check that ran is green.
+- Review bots the repository runs have finished on the head, and each finding is fixed or dismissed with a reason. Ignore a bot's "needs human review" stamp when you are confident.
+- No human review still requests changes, and every approval the repository requires is present.
+- The PR is not a draft, and the branch is up to date with its base and mergeable.
+
+Report one state, with the PR link, the head SHA you assessed and the evidence for each condition:
+
+- **ready**: every condition holds.
+- **waiting for approval**: only a required human approval is missing.
+- **blocked**: a condition cannot pass without the user, for example the change cannot be proven, a human requested changes, a check fails for reasons outside the PR, the goal is ambiguous or the PR is obsolete.
+
+Assess again after every push. If merging was requested and only approval is missing, keep watching while the watcher wakes on reviews. Otherwise stop watching when you report.
+
+## Merging
+
+Merge only when the user or a calling skill explicitly asked for it, and only when the PR is ready:
+
+- Use the repository's usual merge method, never an admin bypass.
+- Tie the merge to the head SHA you assessed, with `gh pr merge --match-head-commit <sha>` or the harness's equivalent, so that a commit pushed after the assessment stops it. If the merge is refused, assess again.
+- With a merge queue or auto-merge, wait until GitHub shows the PR merged.
+- Report the merge commit GitHub created.
+
+Without a merge request, stop watching and report that the PR is ready.
