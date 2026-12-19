@@ -1,4 +1,4 @@
-# Scripting
+# Cross-Platform Scripting
 
 Chooses a language for a cross-platform script that a skill or repository ships, then has the agent write it on the standard library and check it strictly before the first run, so every agent picks the same language and the same strict checks for the same situation.
 

@@ -1,9 +1,9 @@
 ---
-name: scripting
+name: cross-platform-scripting
 description: Use when the user requests "cross-platform script" or wants to write, extend or choose the language of a script that a skill or repository ships.
 ---
 
-# Scripting
+# Cross-Platform Scripting
 
 Write scripts that run unchanged on Windows, macOS and Linux, including WSL. Each script is one source file on the language's standard library, and it passes a strict static check before its first run.
 

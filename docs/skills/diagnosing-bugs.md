@@ -14,10 +14,10 @@ Matt Pocock's [diagnosing-bugs](https://github.com/mattpocock/skills/blob/main/s
 
 ### Desired differences
 
-- Replace upstream's bash `scripts/hitl-loop.template.sh` with a Python `scripts/hitl-loop.template.py` written by [Scripting](scripting.md). Keep its two helpers, `step` to show an instruction and wait for Enter and `capture` to store an answer under a key, its example steps between the edit markers, and its warning to capture observations only. Send prompts to stderr and print the captured answers to stdout as one JSON object. When input ends or the user stops early, print what was captured and exit 1.
-  - _Why:_ bash does not run on Windows without extra tools, and the repository ships helper scripts written with Scripting. JSON gives the agent output it can parse whatever the answers contain.
+- Replace upstream's bash `scripts/hitl-loop.template.sh` with a Python `scripts/hitl-loop.template.py` written by [Cross-Platform Scripting](cross-platform-scripting.md). Keep its two helpers, `step` to show an instruction and wait for Enter and `capture` to store an answer under a key, its example steps between the edit markers, and its warning to capture observations only. Send prompts to stderr and print the captured answers to stdout as one JSON object. When input ends or the user stops early, print what was captured and exit 1.
+  - _Why:_ bash does not run on Windows without extra tools, and the repository ships helper scripts written with Cross-Platform Scripting. JSON gives the agent output it can parse whatever the answers contain.
 - In Phase 1, name the Python script in the HITL step and the agent-runnable criterion, call the step "HITL script", and give the commands that run a copy: `python3 hitl-loop.py` on macOS and Linux, `py hitl-loop.py` on Windows. Say the captured output returns as one JSON object on stdout.
-  - _Why:_ Scripting requires the exact command for each operating system in the instructions of a skill that ships a script.
+  - _Why:_ Cross-Platform Scripting requires the exact command for each operating system in the instructions of a skill that ships a script.
 
 ### Inherited behavior to preserve
 

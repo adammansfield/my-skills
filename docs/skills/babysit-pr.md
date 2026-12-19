@@ -29,7 +29,7 @@ Follow the implicit user- and model-invoked pattern in [skill mechanics](../../s
   - It exits with a message on stdout below Python 3.11.
     - _Why:_ the `py` launcher can pick an older interpreter, whose import error a monitor would never show.
   - It runs `gh` by full path with a timeout, reads text as UTF-8, and narrows GitHub's JSON field by field, treating a missing or mistyped field as empty.
-    - _Why:_ these are the [Scripting](scripting.md) rules for scripts that skills ship; strict Pyright cannot check untyped JSON.
+    - _Why:_ these are the [Cross-Platform Scripting](cross-platform-scripting.md) rules for scripts that skills ship; strict Pyright cannot check untyped JSON.
   - It is a `.py` file named `pr_wait.py`.
     - _Why:_ Windows runs scripts by extension, and Ruff rejects a hyphen in a module name. Its tests live in `tools/test_pr_wait.py` so the repository's test suite runs them; they skip below Python 3.11, the script's floor.
 

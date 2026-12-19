@@ -19,7 +19,7 @@ My repository of agent skills for each stage of a development workflow. Many ada
 | Integrate | `leaving-pr-comments` | Mark each comment an agent posts on GitHub with the model that wrote it on your behalf, and keep the comment short and grounded. | Theo Browne's [`leaving-pr-comments`][tstack-leaving-pr-comments] |
 | Wrap up | `settle-thread` | An end-of-thread check that ties off or lists the thread's loose ends and settles the T3 Code thread once none are left. | |
 | End to end | `build-and-land` | Say "build and land", "cook and land" or "take it all the way" to take a task to a merged pull request unattended: `carry-me` if the scope is open, then `implement`, `file-pr`, `babysit-pr`, the merge and `settle-thread`. | Theo Browne's [`full-send`][tstack-full-send] (influence) |
-| Support | `scripting` | Choose Python, TypeScript, Go, Rust or C# for a cross-platform script that a skill or repository ships, then write it on the standard library and pass a strict check before it runs. | |
+| Support | `cross-platform-scripting` | Choose Python, TypeScript, Go, Rust or C# for a cross-platform script that a skill or repository ships, then write it on the standard library and pass a strict check before it runs. | |
 | Support | `unslop` | Cut AI tells from any writing. | Lauren Tan's [`unslop`][pstack-unslop] |
 | Support | `writing-for-agents` | Write skills, `AGENTS.md` files and other documents agents read, so the agent follows the same process every run. | Matt Pocock's [`writing-for-agents`][matt-writing-for-agents] |
 

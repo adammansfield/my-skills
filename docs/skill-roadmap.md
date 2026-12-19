@@ -52,7 +52,7 @@ Consider a form that loses a draft on reload. The implementer uses [TDD](skills/
 
 ## Supporting skills
 
-[Scripting](skills/scripting.md) picks the language and strict checks for scripts that skills or repositories ship. A new skill that ships a helper script should use it.
+[Cross-Platform Scripting](skills/cross-platform-scripting.md) picks the language and strict checks for scripts that skills or repositories ship. A new skill that ships a helper script should use it.
 
 [Diagnosing Bugs](skills/diagnosing-bugs.md) finds the cause of a hard bug or performance regression. It builds a fast check that fails on the bug before testing any hypothesis. It is Matt’s [diagnosing-bugs][matt-diagnosing-bugs] with its human-in-the-loop script rewritten in Python.
 
