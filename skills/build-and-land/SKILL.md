@@ -1,6 +1,6 @@
 ---
 name: build-and-land
-description: Use when the user requests "build and land", "cook and land" or "take it all the way".
+description: Use when the user requests "build and land" or "take it home".
 ---
 
 # Build and Land

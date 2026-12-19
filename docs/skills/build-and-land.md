@@ -4,12 +4,14 @@ Takes a task from its current state to a merged pull request without the user wa
 
 ## Invocation
 
-Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "build and land", "cook and land" or "take it all the way".` Keep model invocation enabled so each phrase selects the skill, and add no broader trigger: the skill pushes and merges, so it must run only when asked by name.
+Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "build and land" or "take it home".` Keep model invocation enabled so each phrase selects the skill, and add no broader trigger: the skill pushes and merges, so it must run only when asked by name.
 
 - "Build and land" names what happens to the work. Both it and the planned review-stop sibling build the change, open the PR and babysit it; one lands it, the other holds it.
   - _Why:_ "ship" was rejected because shipping usually means released to users, which makes "ship and land" read backwards and "ship and hold" contradict itself.
-- "Cook and land" and "take it all the way" are friendlier phrases for the same skill. "Cook" is the AI slang for leaving a model to work uninterrupted. "Take it all the way" follows this collection's naming: "it" where the agent finishes the work without the user, "me" (as in [Carry Me](carry-me.md)) where the user takes part.
-- The sibling is reserved as `build-and-hold`, with "build and hold", "cook and hold" and "take me there".
+- "Take it home" is a friendlier phrase for the same skill. It follows this collection's naming: "it" where the agent finishes the work without the user, "me" (as in [Carry Me](carry-me.md)) where the user takes part. "Home" is the merge; the sibling's "there" is an open PR the user decides on.
+  - _Why:_ "take it all the way" was dropped because it is everyday speech about tests, refactors or arguments, so it could start an unattended merge by accident. "Take it home" is rare in coding chat, and when said about work it usually means finish and land it.
+  - _Why:_ "cook and land" was dropped because "cook" adds nothing over "build", and a third phrase overloads a skill the user starts by name.
+- The sibling is reserved as `build-and-hold`, with "build and hold" and "take me there".
 
 ## Responsibilities
 
