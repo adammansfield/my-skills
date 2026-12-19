@@ -66,7 +66,11 @@ Schedule mode keeps one T3 Code scheduled task, titled `Upstream check`, in this
 2. List the project's scheduled tasks and match by title. Create the task when none matches; otherwise update only the fields that differ, keeping a paused task paused. When several tasks share the title, show them to the user and stop. Set:
    - a fixed-time schedule with the agreed time and weekday;
    - `bindToCurrentThread: false` and `freshSession: true`, so runs share one thread, each in a fresh session;
-   - the prompt `Run a scheduled check with the sync-upstreams skill.`, which keeps the 30-day interval that an explicit check request would skip.
+   - this prompt:
+
+     > In the main worktree, the first path `git worktree list` prints, run a scheduled check with the sync-upstreams skill.
+
+     It names the main worktree because T3 Code runs the task in a worktree of its own, fixed at the commit the first run started from, whose copy of this skill goes stale. It asks for a scheduled check, not a check, to keep the 30-day interval that an explicit check request would skip.
 3. List the tasks again and confirm the schedule, prompt and next run time.
 4. Run the task once now, wait for that run to finish, and read its result in the task's thread. Report the result and the next run time. While every upstream is fresh, the run only proves that the task starts and can run commands here; the first due check proves the fetch.
 
