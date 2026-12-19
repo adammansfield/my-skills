@@ -58,3 +58,7 @@ _Avoid_: shared skill, maintenance skill, agents skill
 **Claude wrapper**:
 The copy of an internal skill in `.claude/skills/` that repeats its frontmatter and points Claude Code to it.
 _Avoid_: Claude copy, shim
+
+**Workflow stage**:
+The step of the development workflow that a skill serves, given in the README's Workflow stage column: Understand, Design, Build, Review, Integrate, Wrap up, End to end or Support. Skills are grouped by the work they do, not by a role or persona that does it. The [skill roadmap](docs/skill-roadmap.md#workflow-comparison) compares collections over its own finer list of steps.
+_Avoid_: role, persona, phase

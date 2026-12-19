@@ -1,6 +1,6 @@
 # My skills
 
-| Stage | Skill | Description | Builds on |
+| Workflow stage | Skill | Description | Builds on |
 | --- | --- | --- | --- |
 | Understand | `tutor-me` | Explain a subsystem or a change plainly, at your pace: what it is, how it works and why, with diagrams built up one part at a time. | Lauren Tan's [`teach`][pstack-teach] |
 | Design | `carry-me` | An agent-led design interview that accepts its own recommendations for nearly every decision and asks only when it cannot infer a goal and a wrong guess would be costly. | `guide-me` |
