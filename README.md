@@ -9,7 +9,7 @@
 | Design | `guide-with-docs` | `guide-me` with glossary and design decision documentation. | Matt Pocock's [`grill-with-docs`][matt-grill-with-docs] |
 | Build | `diagnosing-bugs` | Diagnose a hard bug or performance regression by building a fast check that fails on it before testing any hypothesis. | Matt Pocock's [`diagnosing-bugs`][matt-diagnosing-bugs] |
 | Build | `implement` | Turn an agreed design, spec or ticket into checked commits on the current branch. Uses `tdd` for testable behavior and `review-code` for the completed change. | |
-| Build | `tdd` | Build features and fix bugs one behavior at a time, with a failing test before each change and a passing test afterward. | Matt Pocock's [`tdd`][matt-tdd] |
+| Build | `tdd` | Build features and fix bugs one behavior at a time, with a failing test before each change and a passing test afterward. | |
 | Review | `council` | Review or feedback from one strong model in each of up to three model families, repeated after fixes until they are satisfied. | Theo Browne's [`council`][tstack-council] |
 | Review | `review-code` | Get a fresh code review from one reviewer and a focused follow-up after fixes. Falls back to self-review if delegation is unavailable. | |
 | Wrap up | `settle-thread` | An end-of-thread check that ties off or lists the thread's loose ends and settles the T3 Code thread once none are left. | |
@@ -35,7 +35,6 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 [matt-diagnosing-bugs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md
 [matt-grill-with-docs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/SKILL.md
 [matt-grilling]: https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
-[matt-tdd]: https://github.com/mattpocock/skills/blob/main/skills/engineering/tdd/SKILL.md
 [matt-writing-for-agents]: https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md
 [pstack-teach]: https://github.com/cursor/plugins/blob/main/pstack/skills/teach/SKILL.md
 [pstack-unslop]: https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md

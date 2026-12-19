@@ -9,15 +9,11 @@ Work one behavior at a time. Watch a test fail, make it pass, then refactor if u
 
 When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect ADRs in the area you're touching.
 
-Find the project's commands for running one test and the full suite in its docs, scripts or CI. Follow nearby tests for placement, naming and setup.
-
 ## What a good test is
 
 Tests verify behavior through public interfaces. A good test reads like a specification. “Retrying checkout charges the customer only once” describes an observable outcome even if the implementation changes completely.
 
 Check each test against two possible edits. Would it fail if the behavior broke, for example if the customer were charged twice? Would it still pass if you reorganized the internals and preserved the behavior? Revise the test until both answers are yes.
-
-See [tests.md](references/tests.md) for examples and [mocking.md](references/mocking.md) for mocking guidelines.
 
 ## Seams: where tests go
 
