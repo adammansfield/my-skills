@@ -4,22 +4,22 @@ My repository of agent skills for each stage of a development workflow. Many ada
 
 | Workflow stage | Skill | Description | Builds on |
 | --- | --- | --- | --- |
-| Understand | `tutor-me` | Explain a subsystem or a change plainly, at your pace: what it is, how it works and why, with diagrams built up one part at a time. | Lauren Tan's [`teach`][pstack-teach] |
-| Design | `carry-me` | An agent-led design interview that accepts its own recommendations for nearly every decision and asks only when it cannot infer a goal and a wrong guess would be costly. | `guide-me` |
+| Understand | `tutor-me` | Explain a subsystem or a change plainly and at your pace, with diagrams built up one part at a time. | Lauren Tan's [`teach`][pstack-teach] |
+| Design | `carry-me` | An agent-led design interview that makes nearly every decision itself and asks only when a wrong guess would be costly. | `guide-me` |
 | Design | `carry-with-docs` | `carry-me` with glossary and design decision documentation. | `guide-with-docs` |
-| Design | `guide-me` | A guided design interview that makes reasonable decisions by default and asks when missing goals or priorities could change a consequential choice. | Matt Pocock's [`grilling`][matt-grilling] |
+| Design | `guide-me` | A guided design interview that decides by default and asks you at the consequential choices. | Matt Pocock's [`grilling`][matt-grilling] |
 | Design | `guide-with-docs` | `guide-me` with glossary and design decision documentation. | Matt Pocock's [`grill-with-docs`][matt-grill-with-docs] |
 | Build | `diagnosing-bugs` | Diagnose a hard bug or performance regression by building a fast check that fails on it before testing any hypothesis. | Matt Pocock's [`diagnosing-bugs`][matt-diagnosing-bugs] |
-| Build | `implement` | Turn an agreed design, spec or ticket into checked commits on the current branch. Uses `tdd` for testable behavior and `review-code` for the completed change. | Matt Pocock's [`implement`][matt-implement] (influence) |
+| Build | `implement` | Turn an agreed design, spec or ticket into checked commits on the current branch. | Matt Pocock's [`implement`][matt-implement] (influence) |
 | Build | `tdd` | Build features and fix bugs one behavior at a time, with a failing test before each change and a passing test afterward. | Matt Pocock's [`tdd`][matt-tdd] (influence) |
-| Review | `council` | Review or feedback from one strong model in each of up to three model families, repeated after fixes until they are satisfied. | Theo Browne's [`council`][tstack-council] |
-| Review | `review-code` | Get a fresh code review from one reviewer and a focused follow-up after fixes. Falls back to self-review if delegation is unavailable. | Theo Browne's [`sol-loop`][tstack-sol-loop] (influence) |
-| Integrate | `babysit-pr` | Watch a pull request through CI and review, fixing what holds up, until it is ready, waiting for approval or blocked. Merges only when asked. | Theo Browne's [`babysit-pr`][tstack-babysit-pr] (influence) |
+| Review | `council` | Get review or feedback from strong models in up to three model families, repeated after fixes until they are satisfied. | Theo Browne's [`council`][tstack-council] |
+| Review | `review-code` | Get a fresh code review from one reviewer, with a focused follow-up after fixes. | Theo Browne's [`sol-loop`][tstack-sol-loop] (influence) |
+| Integrate | `babysit-pr` | Watch a pull request through CI and review, fixing what holds it up, until it is ready or blocked. | Theo Browne's [`babysit-pr`][tstack-babysit-pr] (influence) |
 | Integrate | `file-pr` | Open a concise pull request that leads with the problem and shows how the change was proven. | Theo Browne's [`file-pr`][tstack-file-pr] |
-| Integrate | `leaving-pr-comments` | Mark each comment an agent posts on GitHub with the model that wrote it on your behalf, and keep the comment short and grounded. | Theo Browne's [`leaving-pr-comments`][tstack-leaving-pr-comments] |
-| Wrap up | `settle-thread` | An end-of-thread check that ties off or lists the thread's loose ends and settles the T3 Code thread once none are left. | |
-| End to end | `build-and-land` | Say "build and land", "cook and land" or "take it all the way" to take a task to a merged pull request unattended: `carry-me` if the scope is open, then `implement`, `file-pr`, `babysit-pr`, the merge and `settle-thread`. | Theo Browne's [`full-send`][tstack-full-send] (influence) |
-| Support | `cross-platform-scripting` | Choose Python, TypeScript, Go, Rust or C# for a cross-platform script that a skill or repository ships, then write it on the standard library and pass a strict check before it runs. | |
+| Integrate | `leaving-pr-comments` | Keep the GitHub comments an agent posts for you short and grounded, each marked with the model that wrote it. | Theo Browne's [`leaving-pr-comments`][tstack-leaving-pr-comments] |
+| Wrap up | `settle-thread` | Tie off or list a thread's loose ends, then settle the T3 Code thread once none are left. | |
+| End to end | `build-and-land` | Take a task to a merged pull request unattended, running the design, build, review and integrate skills in order. | Theo Browne's [`full-send`][tstack-full-send] (influence) |
+| Support | `cross-platform-scripting` | Pick a language for a cross-platform script that a skill or repository ships, and write it on the standard library with strict checks. | |
 | Support | `unslop` | Cut AI tells from any writing. | Lauren Tan's [`unslop`][pstack-unslop] |
 | Support | `writing-for-agents` | Write skills, `AGENTS.md` files and other documents agents read, so the agent follows the same process every run. | Matt Pocock's [`writing-for-agents`][matt-writing-for-agents] |
 
