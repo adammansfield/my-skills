@@ -347,6 +347,23 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertNotIn("--no-ci", lines[-1])
 
+    def test_once_asks_to_run_again_after_an_outage_but_stops_on_other_errors(self):
+        class FailingGh(FakeGh):
+            def __init__(self, error):
+                super().__init__([{"name": "ci", "bucket": "pass"}])
+                self.error = error
+
+            def run(self, args, allow=(0,)):
+                if args[:2] == ["api", "graphql"]:
+                    raise self.error
+                return super().run(args, allow)
+
+        code, lines = self.once(FailingGh(pr_wait.GhError("HTTP 502", transient=True)))
+        self.assertEqual(code, 3)
+        self.assertEqual(lines[-1], "#7 could not reach GitHub: HTTP 502; run --once again shortly")
+        code, lines = self.once(FailingGh(pr_wait.GhError("HTTP 404", transient=False)))
+        self.assertEqual((code, lines[-1]), (1, "#7 pr_wait stopped: HTTP 404"))
+
     def test_once_reaches_the_branch_rule_verdict_itself(self):
         # No later wake comes for a PR that a branch rule holds.
         gh = FakeGh([{"name": "ci", "bucket": "pass"}])

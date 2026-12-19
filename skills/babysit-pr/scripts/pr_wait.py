@@ -54,9 +54,10 @@ Exit codes
      unreachable
   2  bad arguments, unknown PR, gh missing, Python older than 3.11, or another
      pr_wait already watches this PR
-  3  with --once, the condition is not met yet and nothing ends the watch; the
-     event lines printed before the last line, and a last line asking about
-     --no-ci, may still need action
+  3  with --once, the condition is not met yet and nothing ends the watch, or
+     GitHub could not be reached; the event lines printed before the last line,
+     and a last line asking to rerun with --no-ci or to run again, may still
+     need action
 
 Events
   - a required check failed (name and link)
@@ -1077,7 +1078,11 @@ class Watcher:
             try:
                 self.poll()
             except GhError as error:
-                self.finish(1, [f"pr_wait stopped: {error}"])
+                if not error.transient:
+                    self.finish(1, [f"pr_wait stopped: {error}"])
+                # An outage is not the PR needing action; the agent runs again.
+                line = f"could not reach GitHub: {error}; run --once again shortly"
+                self.finish(3, [line])
             self.save()
             self.baseline = False
             polls += 1
