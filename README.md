@@ -18,6 +18,7 @@ My repository of agent skills for each stage of a development workflow. Many ada
 | Integrate | `file-pr` | Open a concise pull request that leads with the problem and shows how the change was proven. | Theo Browne's [`file-pr`][tstack-file-pr] |
 | Integrate | `leaving-pr-comments` | Keep the GitHub comments an agent posts for you short and grounded, each marked with the model that wrote it. | Theo Browne's [`leaving-pr-comments`][tstack-leaving-pr-comments] |
 | Wrap up | `settle-thread` | Tie off or list a thread's loose ends, then settle the T3 Code thread once none are left. | |
+| End to end | `build-and-hold` | Take a task unattended to a pull request ready to merge, then hold it for your review and merge. | `build-and-land` |
 | End to end | `build-and-land` | Take a task to a merged pull request unattended, running the design, build, review and integrate skills in order. | Theo Browne's [`full-send`][tstack-full-send] (influence) |
 | Support | `cross-platform-scripting` | Pick a language for a cross-platform script that a skill or repository ships, and write it on the standard library with strict checks. | |
 | Support | `unslop` | Cut AI tells from any writing. | Lauren Tan's [`unslop`][pstack-unslop] |

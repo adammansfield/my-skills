@@ -4,11 +4,11 @@ Watches one pull request through CI and review, fixing what holds up, until it c
 
 ## Invocation
 
-Follow the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "babysit the PR" or wants to watch a pull request through CI and review.` Keep model invocation enabled so `build-and-land` can call it by name and a plain request to watch a PR selects it.
+Follow the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "babysit the PR" or wants to watch a pull request through CI and review.` Keep model invocation enabled so `build-and-land` and `build-and-hold` can call it by name and a plain request to watch a PR selects it.
 
 ## Responsibilities
 
-- **One readiness gate.** The skill owns the definition of ready, so `build-and-land`, which merges, and a later `build-and-hold`, which stops for the user's review, agree on when a change is safe to merge. The gate is Theo's full-send merge gate made repository-driven: the repository's own required checks, approvals and review bots decide, rather than the bots tstack names.
+- **One readiness gate.** The skill owns the definition of ready, so `build-and-land`, which merges, and [Build and Hold](build-and-hold.md), which stops for the user's review, agree on when a change is safe to merge. The gate is Theo's full-send merge gate made repository-driven: the repository's own required checks, approvals and review bots decide, rather than the bots tstack names.
   - _Why:_ the roadmap asks both delivery paths to reuse one set of readiness checks. Putting the gate here, rather than in each delivery skill, means neither can drift.
 - **Three reported states.** Ready, waiting for approval, or blocked, with the PR link, the head SHA assessed and the evidence for each condition. The caller decides whether to merge or hand off.
   - _Why:_ full-stop's handoff names these states; a caller that stops for review needs to say which one it stopped at.
