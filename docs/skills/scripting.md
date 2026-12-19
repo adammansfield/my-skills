@@ -4,7 +4,7 @@ Chooses a language for a cross-platform script that a skill or repository ships,
 
 ## Invocation
 
-Follow the implicit user- and model-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "cross-platform script" or wants to write, extend or choose the language of a script that a skill or repository ships.`
+Follow the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "cross-platform script" or wants to write, extend or choose the language of a script that a skill or repository ships.`
 
 - The model branch covers only scripts a skill or repository ships: scripts committed for other people or agents to run. The phrase "cross-platform script" lets the user apply the skill to any other script.
   - _Why:_ consistency matters most for shipped scripts, including one inside a skill the agent is authoring. Scratch and helper scripts the agent writes to finish its own task stay with its default judgment, which a broader trigger would override at the cost of provisioning checkers for throwaway code.

@@ -4,7 +4,7 @@ Edits a piece of writing to remove the patterns that mark it as AI-written, keep
 
 ## Invocation
 
-Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "unslop".` Keep model invocation enabled so the word "unslop" in a request selects the skill.
+Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "unslop".` Keep model invocation enabled so the word "unslop" in a request selects the skill.
 
 ## Upstream
 

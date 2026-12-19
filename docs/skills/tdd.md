@@ -4,7 +4,7 @@ Build a feature or fix a bug one behavior at a time, showing how each test fails
 
 ## Invocation
 
-Follow the implicit user- and model-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "TDD" or wants to build a feature or fix a bug test-first with red-green-refactor.` Keep model invocation enabled and the name `tdd`. A caller such as [Implement](implement.md) can request `tdd` by name, supply the behavior and testing interface, and take responsibility for the final suite run. Keep the skill callable for a single change or a sequence of behaviors. The display name is "TDD" and the short description is "Build and fix one behavior at a time with test-first feedback".
+Follow the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "TDD" or wants to build a feature or fix a bug test-first with red-green-refactor.` Keep model invocation enabled and the name `tdd`. A caller such as [Implement](implement.md) can request `tdd` by name, supply the behavior and testing interface, and take responsibility for the final suite run. Keep the skill callable for a single change or a sequence of behaviors. The display name is "TDD" and the short description is "Build and fix one behavior at a time with test-first feedback".
 
 A request for integration tests alone may concern existing code and need no implementation cycle, so the description names building or fixing test-first rather than testing in general.
 

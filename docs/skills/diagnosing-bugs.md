@@ -4,7 +4,7 @@ Diagnoses a hard bug or performance regression by first building a fast check th
 
 ## Invocation
 
-Keep upstream's model-invoked description `Diagnosis loop for hard bugs and performance regressions. Use when the user says "diagnose"/"debug this", or reports something broken/throwing/failing/slow.` It is close to the implicit user- and model-invoked pattern in `AGENTS.md`. Keep model invocation enabled, so a report of broken, failing or slow behavior selects the skill, and other skills can call `diagnosing-bugs` by name.
+Keep upstream's model-invoked description `Diagnosis loop for hard bugs and performance regressions. Use when the user says "diagnose"/"debug this", or reports something broken/throwing/failing/slow.` It is close to the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation). Keep model invocation enabled, so a report of broken, failing or slow behavior selects the skill, and other skills can call `diagnosing-bugs` by name.
 
 ## Upstream
 

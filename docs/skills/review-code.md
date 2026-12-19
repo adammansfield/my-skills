@@ -4,7 +4,7 @@ One fresh reviewer checks a code change against its requirements and project sta
 
 ## Invocation
 
-Follow the implicit user- and model-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "review code" or wants an independent review of code changes.`
+Follow the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "review code" or wants an independent review of code changes.`
 
 Use `review-code` for standalone reviews and for calls from [Implement](implement.md). The verb-first name matches the [workflow stage](../skill-roadmap.md#workflow-comparison) and lets Matt Pocock’s `code-review` remain available to its callers.
 

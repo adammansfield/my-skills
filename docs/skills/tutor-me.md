@@ -4,7 +4,7 @@ Explains a body of work, such as a subsystem or a change, in one plain account o
 
 ## Invocation
 
-Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "tutor me" or "make it click".` Keep model invocation enabled so the natural-language phrases can select the skill, and so a future recap skill can load it by name for depth.
+Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "tutor me" or "make it click".` Keep model invocation enabled so the natural-language phrases can select the skill, and so a future recap skill can load it by name for depth.
 
 - "make it click" is on trial beside "tutor me". If the user reaches for it more often, rename the skill `make-it-click` and drop "tutor me".
   - _Why:_ both names pass the naming test below, and actual use is a better tiebreak than debate.

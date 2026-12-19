@@ -4,7 +4,7 @@ An end-of-thread check that ties off or lists the thread's loose ends and settle
 
 ## Invocation
 
-Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "settle this thread".` Keep model invocation enabled so a project's own skills, such as one that lands a branch, can run it by name at their end. The description carries no broader "wrap up" trigger, so the model reaches it only when asked to settle.
+Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "settle this thread".` Keep model invocation enabled so a project's own skills, such as one that lands a branch, can run it by name at their end. The description carries no broader "wrap up" trigger, so the model reaches it only when asked to settle.
 
 ## Behavior
 

@@ -4,7 +4,7 @@ Turn an agreed design into a sequence of verified commits and review the combine
 
 ## Invocation
 
-Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "implement the design".` The phrase keeps ordinary coding requests lightweight. Keep model invocation enabled so a delivery skill can call `implement` by name.
+Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "implement the design".` The phrase keeps ordinary coding requests lightweight. Keep model invocation enabled so a delivery skill can call `implement` by name.
 
 ## Responsibilities
 

@@ -4,7 +4,7 @@ Review or feedback from one strong model in each of up to three model families, 
 
 ## Invocation
 
-Follow the implicit user-invoked pattern in `AGENTS.md`, with the description `Use when the user requests "council".` Keep model invocation enabled so the natural-language phrase can select the skill. The description carries no broader "review" trigger: a council starts up to three costly delegates, so the model reaches it only when asked.
+Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "council".` Keep model invocation enabled so the natural-language phrase can select the skill. The description carries no broader "review" trigger: a council starts up to three costly delegates, so the model reaches it only when asked.
 
 ## Influences
 
