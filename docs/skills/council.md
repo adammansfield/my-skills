@@ -9,8 +9,8 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 ## Influences
 
 - [sol-loop](https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/sol-loop/SKILL.md): the code-review scope, the three severity tiers, the edits that need no fresh review, and narrowing later rounds to new changes and open findings.
-- [code-review](https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/code-review/SKILL.md): checking the base and diff before starting any reviewer, and, from its Spec and Standards axes, checking the subject against its intent and against named standards.
-- [code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/code-review-and-quality/SKILL.md): scoring code on overall code health, the five review dimensions, verifying findings before reporting them, accepting zero findings, ordering findings by importance, stating concrete impact, and keeping pre-existing defects apart.
+- [code-review](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/code-review/SKILL.md): checking the base and diff before starting any reviewer, and, from its Spec and Standards axes, checking the subject against its intent and against named standards.
+- [code-review-and-quality](https://github.com/addyosmani/agent-skills/blob/6d9652ef3c1d10676d2bd61284e66c86cd3c6b41/skills/code-review-and-quality/SKILL.md): scoring code on overall code health, the five review dimensions, verifying findings before reporting them, accepting zero findings, ordering findings by importance, stating concrete impact, and keeping pre-existing defects apart.
 
 ## Upstream
 

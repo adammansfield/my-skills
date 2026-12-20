@@ -8,7 +8,7 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 ## Influences
 
-- [interview-me](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/interview-me/SKILL.md): stating the goal being designed for before asking anything, and naming what is out of scope in the final restate.
+- [interview-me](https://github.com/addyosmani/agent-skills/blob/6d9652ef3c1d10676d2bd61284e66c86cd3c6b41/skills/interview-me/SKILL.md): stating the goal being designed for before asking anything, and naming what is out of scope in the final restate.
 
 ## Upstream
 
@@ -83,7 +83,7 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 ### Diff
 
-Compared with [upstream commit `4cf254eb8ad1`](https://github.com/mattpocock/skills/commit/4cf254eb8ad1036500595515332f8b3030c25cce). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
+Compared with [upstream commit `6634aff3416b`](https://github.com/mattpocock/skills/commit/6634aff3416b6cd9cc6ac825ab68349096ff35eb). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
 
 #### SKILL.md
 

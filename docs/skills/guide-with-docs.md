@@ -42,7 +42,7 @@ Follow the explicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 ### Diff
 
-Compared with [upstream commit `4cf254eb8ad1`](https://github.com/mattpocock/skills/commit/4cf254eb8ad1036500595515332f8b3030c25cce). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
+Compared with [upstream commit `6634aff3416b`](https://github.com/mattpocock/skills/commit/6634aff3416b6cd9cc6ac825ab68349096ff35eb). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
 
 #### SKILL.md
 

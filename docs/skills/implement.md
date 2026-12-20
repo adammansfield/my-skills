@@ -17,8 +17,8 @@ A confirmed [Guide Me](guide-me.md) or [Carry Me](carry-me.md) conversation is s
 
 ## Influences
 
-- [implement](https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/implement/SKILL.md) informs fetching tickets and specs, calling TDD, running focused checks during implementation and the full suite at the end, and committing review fixes separately.
-- [implement-spec](https://github.com/mattpocock/skills/blob/4cf254eb8ad1036500595515332f8b3030c25cce/skills/engineering/implement-spec/SKILL.md) informs selecting work whose prerequisites are complete and reviewing the combined result.
-- [incremental-implementation](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/incremental-implementation/SKILL.md) informs small end-to-end changes, tackling uncertainty early, staying in scope and committing verified increments.
+- [implement](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/implement/SKILL.md) informs fetching tickets and specs, calling TDD, running focused checks during implementation and the full suite at the end, and committing review fixes separately.
+- [implement-spec](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/implement-spec/SKILL.md) informs selecting work whose prerequisites are complete and reviewing the combined result.
+- [incremental-implementation](https://github.com/addyosmani/agent-skills/blob/6d9652ef3c1d10676d2bd61284e66c86cd3c6b41/skills/incremental-implementation/SKILL.md) informs small end-to-end changes, tackling uncertainty early, staying in scope and committing verified increments.
 - [full-send](https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/full-send/SKILL.md) informs direct evidence for the change, exercising runtime behavior and renewing evidence after corrections.
-- [principle-sequence-verifiable-units](https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/principle-sequence-verifiable-units/SKILL.md) informs baselines and per-batch checks for migrations and repeated edits.
+- [principle-sequence-verifiable-units](https://github.com/cursor/plugins/blob/37a77f767cd0a409a746e00bff005f6a9166d218/pstack/skills/principle-sequence-verifiable-units/SKILL.md) informs baselines and per-batch checks for migrations and repeated edits.

@@ -27,7 +27,7 @@ Lauren Tan's [unslop](https://github.com/cursor/plugins/blob/main/pstack/skills/
 
 ### Diff
 
-Compared with [upstream commit `21fd23b108e6`](https://github.com/cursor/plugins/commit/21fd23b108e61ccfbc99f48a07a3168dbec8e052). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
+Compared with [upstream commit `37a77f767cd0`](https://github.com/cursor/plugins/commit/37a77f767cd0a409a746e00bff005f6a9166d218). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
 
 #### SKILL.md
 

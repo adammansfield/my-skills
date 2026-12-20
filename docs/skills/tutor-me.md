@@ -16,11 +16,11 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 ## Influences
 
-- [how](https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/how/SKILL.md) supplies the "How it works" sub-agent brief, merged in so the skill runs without it.
-- [why](https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/why/SKILL.md) supplies the "Why it's that way" sub-agent brief, merged in so the skill runs without it.
-- [unslop](https://github.com/cursor/plugins/blob/21fd23b108e61ccfbc99f48a07a3168dbec8e052/pstack/skills/unslop/SKILL.md) supplies the writing rules added to the writing paragraph.
-- [wait-what](https://github.com/mattpocock/skills/blob/61703f8f71d668e40369940cc95e0d758d02e67b/skills/productivity/wait-what/SKILL.md) informs going back to the last point the user followed and adding the missing premise, using `GLOSSARY.md` terms, and the naming test under `## Invocation`.
-- [documentation-and-adrs](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/documentation-and-adrs/SKILL.md) informs reading decision records and checking whether a doc's reason still matches code that changed after it.
+- [how](https://github.com/cursor/plugins/blob/37a77f767cd0a409a746e00bff005f6a9166d218/pstack/skills/how/SKILL.md) supplies the "How it works" sub-agent brief, merged in so the skill runs without it.
+- [why](https://github.com/cursor/plugins/blob/37a77f767cd0a409a746e00bff005f6a9166d218/pstack/skills/why/SKILL.md) supplies the "Why it's that way" sub-agent brief, merged in so the skill runs without it.
+- [unslop](https://github.com/cursor/plugins/blob/37a77f767cd0a409a746e00bff005f6a9166d218/pstack/skills/unslop/SKILL.md) supplies the writing rules added to the writing paragraph.
+- [wait-what](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/productivity/wait-what/SKILL.md) informs going back to the last point the user followed and adding the missing premise, using `GLOSSARY.md` terms, and the naming test under `## Invocation`.
+- [documentation-and-adrs](https://github.com/addyosmani/agent-skills/blob/6d9652ef3c1d10676d2bd61284e66c86cd3c6b41/skills/documentation-and-adrs/SKILL.md) informs reading decision records and checking whether a doc's reason still matches code that changed after it.
 
 ## Upstream
 
@@ -63,7 +63,7 @@ Lauren Tan's [teach](https://github.com/cursor/plugins/blob/main/pstack/skills/t
 
 ### Diff
 
-Compared with [upstream commit `21fd23b108e6`](https://github.com/cursor/plugins/commit/21fd23b108e61ccfbc99f48a07a3168dbec8e052). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
+Compared with [upstream commit `37a77f767cd0`](https://github.com/cursor/plugins/commit/37a77f767cd0a409a746e00bff005f6a9166d218). Minus lines are upstream; plus lines are local. The sections above define intended behavior; this snapshot records the implementation and is refreshed during syncing.
 
 #### SKILL.md
 
