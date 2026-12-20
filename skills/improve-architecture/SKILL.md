@@ -30,7 +30,7 @@ A candidate must remove branches, invalid states or concepts a reader has to hol
 1. **Scope.** Take the area the user named. Otherwise find the hot spots, the files that keep recurring in recent commits, because easier changes pay off most where changes keep landing. Record the current commit and any uncommitted work in scope.
 2. **Find the hard constraints.** Read the project's agent instructions, glossary, and the decision records and docs for that area. List every limit that could reorder or rule out a candidate, such as a memory or stack budget, a performance target, or a compatibility promise, with its source.
 3. **Explore.** Read a small scope yourself. For a larger one, send one read-only sub-agent with a fresh context window to walk the code, so what it reads stays out of the interview. Give it the scope, the constraints and the section above, and ask for candidates with file and line evidence and for the parts that are already deep.
-4. **Check every candidate against the code.** Open the cited lines yourself and drop any candidate whose problem does not hold. Count what you can count, and label the rest as estimates. Keep a candidate that contradicts a decision record only when the problem justifies reopening that decision, and name the record.
+4. **Check every candidate against the code.** Open the cited lines yourself and drop any candidate whose problem does not hold. Where running code would settle a claim, test it in a scratch copy outside the checkout. Count what you can count, and label the rest as estimates. Keep a candidate that contradicts a decision record only when the problem justifies reopening that decision, and name the record.
 5. **Rank and order.** Weigh the benefit against the cost, risk and constraints, then work out which candidates depend on, overlap with or replace others. The order must work if the user takes all of them.
 
 ## Present
@@ -46,7 +46,7 @@ Around the list, state the scope, the surveyed commit with any uncommitted work,
 
 Draw a small before-and-after diagram for each candidate where structure is easier seen than described. If your harness can show an HTML page in the conversation, put the diagrams there, labelled with the candidates' numbers, and leave the wording to the list. Draw them with inline HTML, CSS and SVG, loading nothing from the web, and look at the rendered page before showing it. Otherwise, or if rendering fails, use text diagrams in the list. Write a report file only when asked.
 
-End by asking which to design: one, several or all. Name the interview skill you will use, so the user can choose another in the same reply.
+End by recommending where to start and asking which to design: one, several or all. Name the interview skill you will use, so the user can choose another in the same reply.
 
 ## Design the picks
 

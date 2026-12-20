@@ -24,9 +24,9 @@ Follow the implicit user- and model-invoked pattern in [skill mechanics](../../s
   - _Why:_ the sub-agent keeps a long read out of the interview that follows, as in [Guide Me](guide-me.md), but briefing one for a few files costs more than it saves.
 - **Constraints before ranking.** Find the limits that could reorder or rule out candidates and name their sources.
   - _Why:_ in an earlier survey the user had to supply a stack budget, which reordered the ranking and dropped a candidate.
-- **Check, count, label.** The agent opens the cited code for every candidate and labels what it did not count as an estimate.
+- **Check, count, label.** The agent opens the cited code for every candidate and labels what it did not count as an estimate. It may run code in a scratch copy, which keeps the survey read-only for the checkout.
   - _Why:_ an earlier report predicted about 25 tests could move; six did.
-- **Order for taking them all.** The numbered list is in the order to tackle the candidates, with their dependencies, and the user may take one, several or all.
+- **Order for taking them all.** The numbered list is in the order to tackle the candidates, with their dependencies, and the user may take one, several or all. The order follows dependencies, so a strong candidate can come last; the closing recommendation says where to start.
   - _Why:_ in all five surveys with Matt's skill the user explored every candidate. His skill asks for one.
 - **Words in the reply, diagrams on a page.** The reply always carries the numbered list, so the user can answer by number when dictating. Where the harness can show HTML in the conversation, a page holds only the before-and-after diagrams, drawn without web resources and checked before it is shown. Text diagrams are the fallback.
   - _Why:_ Matt's report is a separate file that loads Mermaid and Tailwind from the web. Its diagrams failed to render in three threads. Keeping the wording out of the page avoids saying everything twice.
