@@ -64,5 +64,5 @@ A finer division of a workflow stage, used by the [skill roadmap](docs/skill-roa
 _Avoid_: substage
 
 **Landing method**:
-How `build-and-land` gets a finished change onto the default branch: a pull request, the default, or a direct push, chosen by the user or the repository's agent instructions.
+How `build-and-land` or `build-and-hold` gets a finished change onto the default branch: a pull request, the default, or a direct push, chosen by the user or the repository's agent instructions.
 _Avoid_: merge mode, delivery mode

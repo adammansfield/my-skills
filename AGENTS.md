@@ -23,7 +23,7 @@ Enable the pre-commit hook once per checkout with `git config core.hooksPath .gi
 
 ## Landing changes
 
-When using `build-and-land`, push directly to the default branch without opening a pull request.
+When using `build-and-land` or `build-and-hold`, land changes by pushing directly to the default branch, without opening a pull request.
 
 ## Invocation
 

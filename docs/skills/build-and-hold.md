@@ -1,6 +1,6 @@
 # Build and Hold
 
-Takes a task from its current state to a pull request ready to merge without the user watching, by running the same design, build, review and integration skills as Build and Land, then holds the pull request at one readiness gate for the user's merge decision.
+Takes a task from its current state to a change ready to land without the user watching, by running the same design, build, review and integration skills as Build and Land, then holds it at the same readiness gate for the user's decision: as a pull request, or as a local branch where the user or the repository asks for a direct push.
 
 ## Invocation
 
@@ -21,11 +21,18 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 ### Desired differences
 
-- Use the name `build-and-hold`, the description quoted in `## Invocation`, the display name "Build and Hold", and the short description "Build, prove, file and babysit a pull request, then hold it".
-  - _Why:_ the short description names the same stages as Build and Land and ends on the hold, within the 64-character limit.
-- Open with: "Take the task from its current state to a pull request ready to merge without the user watching, then hold it for the user's merge decision."
-- Drop the `## Landing method` section and `references/direct-push.md`. A repository that opts in to a direct push still gets a pull request from this skill.
-  - _Why:_ the hold is a pull request waiting for the user, so there is nothing to hold without one. The opt-in sentence names `build-and-land` alone.
+- Use the name `build-and-hold`, the description quoted in `## Invocation`, the display name "Build and Hold", and the short description "Build and prove a change unattended, then hold it for review".
+  - _Why:_ the short description fits both landing methods and ends on the hold, within the 64-character limit.
+- Open with: "Take the task from its current state to a change ready to land without the user watching, then hold it for the user's decision."
+- In `## Landing method`, start with "Hold a pull request", and for a direct push point to `references/hold-before-push.md`, which holds a local branch instead and replaces the permissions, hold and steps that involve a pull request. The method is chosen as in Build and Land, by the same sentence.
+  - _Why:_ opening a pull request in a repository that uses none would leave the user a review surface and cleanup they opted out of. The same gate works one step earlier, stopping before the push instead of before the merge.
+- In `references/hold-before-push.md`, follow steps 3 and 5 of `references/direct-push.md` in the `build-and-land` skill's folder to branch and pass the gate, and steps 5 to 8 when the user asks to land. Check for `build-and-land` along with `implement`, and read the file without invoking the skill.
+  - _Why:_ one procedure keeps both skills agreeing on when a change is safe to push. `### Diff` covers only `SKILL.md` and `agents/openai.yaml`, so a copy could drift unnoticed, and a third skill would be another name to remember. Invoking Build and Land would grant the push that the hold withholds.
+- In the same file, push nothing until the user asks in the thread to land the change, not even the task branch, and leave the local default branch alone. The procedure's permissions apply from that request and cover that landing. Landing starts again at the gate.
+  - _Why:_ the remote may have moved while the branch was held; results still count when the rebase changes nothing.
+- Its handoff reports the branch, head SHA, worktree, a command that shows the diff, the evidence for each gate condition, the review outcome, the decisions, other work's commits left out and the remaining risks, says nothing was pushed, and leaves the branch, worktree and thread as they are.
+  - _Why:_ with no pull request page, the report has to tell the user where the change is and how to read it.
+- Its cases after the handoff are those below without the draft, comment and queue steps, plus a request for a pull request instead, which follows `SKILL.md` from step 1 and keeps the work done.
 - In the permissions, replace "Merge the pull request once `babysit-pr` reports it ready." with permission to convert the pull request to draft and back to ready, turn off its auto-merge and remove it from a merge queue, followed by "Merge the pull request when the user asks for the merge in this thread, once `babysit-pr` reports it ready." Branch deletion follows "that merge".
   - _Why:_ the draft, auto-merge and queue changes are how the hold keeps the PR from merging; a run that could not make them would have to ask at every pushback.
   - _Why:_ the user's request to merge, not the readiness report, is the go-ahead, and the thread is where it comes. Deleting the run's branches then needs no separate yes: the user is present and asked to finish, and a branch whose commits are on the base can be restored.
@@ -75,7 +82,7 @@ Compared with the working-tree [`build-and-land`](../../skills/build-and-land/SK
 ````diff
 --- upstream/skills/build-and-land/SKILL.md
 +++ skills/build-and-hold/SKILL.md
-@@ -1,17 +1,11 @@
+@@ -1,17 +1,17 @@
  ---
 -name: build-and-land
 -description: Use when the user requests "build and land" or "take it home".
@@ -87,17 +94,19 @@ Compared with the working-tree [`build-and-land`](../../skills/build-and-land/SK
 +# Build and Hold
  
 -Take the task from its current state to the default branch without the user watching. Assume this autonomy only when the user asked for this skill.
--
--## Landing method
--
--Land through a pull request, as written below, unless the user or the repository's agent instructions ask for a direct push, as in "When using `build-and-land`, push directly to the default branch without opening a pull request." What the user says in this conversation wins in either direction. A repository without CI or past pull requests has not asked for one.
--
++Take the task from its current state to a change ready to land without the user watching, then hold it for the user's decision. Assume this autonomy only when the user asked for this skill.
+ 
+ ## Landing method
+ 
+-Land through a pull request, as written below, unless the user or the repository's agent instructions ask for a direct push, as in "When using `build-and-land` or `build-and-hold`, land changes by pushing directly to the default branch, without opening a pull request." What the user says in this conversation wins in either direction. A repository without CI or past pull requests has not asked for one.
++Hold a pull request, as written below, unless the user or the repository's agent instructions ask for a direct push, as in "When using `build-and-land` or `build-and-hold`, land changes by pushing directly to the default branch, without opening a pull request." What the user says in this conversation wins in either direction. A repository without CI or past pull requests has not asked for one.
+ 
 -For a direct push, read [`direct-push.md`](references/direct-push.md) before step 1: it replaces the permissions and steps that involve a pull request.
-+Take the task from its current state to a pull request ready to merge without the user watching, then hold it for the user's merge decision. Assume this autonomy only when the user asked for this skill.
++For a direct push, read [`hold-before-push.md`](references/hold-before-push.md) before step 1: it holds a local branch instead and replaces the permissions, hold and steps that involve a pull request.
  
  ## Permissions granted
  
-@@ -19,23 +13,38 @@
+@@ -19,23 +19,38 @@
  - Force-push the task branch with `--force-with-lease` after a rebase.
  - Run whatever proof or tests the change needs without asking first, including browser, simulator or device, app and dev-server checks. This overrides rules that say to ask before testing, not repository rules on how to test or which permanent tests to keep.
  - Reply to, dismiss and resolve review feedback on the pull request, through `leaving-pr-comments`.
@@ -155,5 +164,5 @@ Compared with the working-tree [`build-and-land`](../../skills/build-and-land/SK
 -  display_name: "Build and Land"
 -  short_description: "Build, prove and land a change unattended, by PR or direct push"
 +  display_name: "Build and Hold"
-+  short_description: "Build, prove, file and babysit a pull request, then hold it"
++  short_description: "Build and prove a change unattended, then hold it for review"
 ````

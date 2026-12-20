@@ -5,7 +5,13 @@ description: Use when the user requests "build and hold" or "take me there".
 
 # Build and Hold
 
-Take the task from its current state to a pull request ready to merge without the user watching, then hold it for the user's merge decision. Assume this autonomy only when the user asked for this skill.
+Take the task from its current state to a change ready to land without the user watching, then hold it for the user's decision. Assume this autonomy only when the user asked for this skill.
+
+## Landing method
+
+Hold a pull request, as written below, unless the user or the repository's agent instructions ask for a direct push, as in "When using `build-and-land` or `build-and-hold`, land changes by pushing directly to the default branch, without opening a pull request." What the user says in this conversation wins in either direction. A repository without CI or past pull requests has not asked for one.
+
+For a direct push, read [`hold-before-push.md`](references/hold-before-push.md) before step 1: it holds a local branch instead and replaces the permissions, hold and steps that involve a pull request.
 
 ## Permissions granted
 
