@@ -9,7 +9,7 @@ Take the task from its current state to the default branch without the user watc
 
 ## Landing method
 
-Land through a pull request, as written below, unless the user or the repository's agent instructions ask for a direct push, as in "When using `build-and-land` or `build-and-hold`, land changes by pushing directly to the default branch, without opening a pull request." What the user says in this conversation wins in either direction. A repository without CI or past pull requests has not asked for one.
+Land through a pull request, as written below, unless the user or the repository's agent instructions ask for a direct push, as in "When using `build-and-land` or `build-and-hold`, land changes with a direct push to the default branch, without opening a pull request." What the user says in this conversation wins in either direction. A repository without CI or past pull requests has not asked for one.
 
 For a direct push, read [`direct-push.md`](references/direct-push.md) before step 1: it replaces the permissions and steps that involve a pull request.
 
