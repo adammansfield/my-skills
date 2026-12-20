@@ -4,10 +4,10 @@ Takes a task from its current state to a change ready to land without the user w
 
 ## Invocation
 
-Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "build and hold" or "take me there".` Keep model invocation enabled so each phrase selects the skill, and add no broader trigger: the skill pushes and opens a pull request, so it must run only when asked by name.
+Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "build and hold" or "take me there".` Keep model invocation enabled so each phrase selects the skill, and add no broader trigger: the skill can push and open a pull request, so it must run only when asked by name.
 
-- [Build and Land](build-and-land.md) reserved both phrases. "Build and hold" names what happens to the work: both siblings build the change, open the PR and babysit it; one lands it, this one holds it.
-- "Take me there" uses "me" because the user takes part: "there" is an open PR the user decides on, where Build and Land's "home" is the merge.
+- [Build and Land](build-and-land.md) reserved both phrases. "Build and hold" names what happens to the work: both siblings build the change and take it to the same gate; one lands it, this one holds it.
+- "Take me there" uses "me" because the user takes part: "there" is a held change the user decides on, where Build and Land's "home" is the default branch.
 
 ## Influences
 
@@ -26,11 +26,11 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 - Open with: "Take the task from its current state to a change ready to land without the user watching, then hold it for the user's decision."
 - In `## Landing method`, start with "Hold a pull request", and for a direct push point to `references/hold-before-push.md`, which holds a local branch instead and replaces the permissions, hold and steps that involve a pull request. The method is chosen as in Build and Land, by the same sentence.
   - _Why:_ opening a pull request in a repository that uses none would leave the user a review surface and cleanup they opted out of. The same gate works one step earlier, stopping before the push instead of before the merge.
-- In `references/hold-before-push.md`, follow steps 3 and 5 of `references/direct-push.md` in the `build-and-land` skill's folder to branch and pass the gate, and steps 5 to 8 when the user asks to land. Check for `build-and-land` along with `implement`, and read the file without invoking the skill.
-  - _Why:_ one procedure keeps both skills agreeing on when a change is safe to push. `### Diff` covers only `SKILL.md` and `agents/openai.yaml`, so a copy could drift unnoticed, and a third skill would be another name to remember. Invoking Build and Land would grant the push that the hold withholds.
+- In `references/hold-before-push.md`, follow steps 3 and 5 of `references/direct-push.md` in the `build-and-land` skill's folder to branch and pass the gate, and steps 5 to 8 when the user asks to land. Check for `build-and-land` along with `implement`, and read the file without invoking the skill. Where it says `SKILL.md`, use this skill's, and offer to hold a pull request where it offers to land one.
+  - _Why:_ one procedure keeps both skills agreeing on when a change is safe to push. `### Diff` covers only `SKILL.md` and `agents/openai.yaml`, so a copy could drift unnoticed, and a third skill would be another name to remember. Invoking Build and Land, or following its `SKILL.md` from the shared file, would land the change without the hold.
 - In the same file, push nothing until the user asks in the thread to land the change, not even the task branch, and leave the local default branch alone. The procedure's permissions apply from that request and cover that landing. Landing starts again at the gate.
   - _Why:_ the remote may have moved while the branch was held; results still count when the rebase changes nothing.
-- Its handoff reports the branch, head SHA, worktree, a command that shows the diff, the evidence for each gate condition, the review outcome, the decisions, other work's commits left out and the remaining risks, says nothing was pushed, and leaves the branch, worktree and thread as they are.
+- Its handoff reports the branch, head SHA, worktree, a command that shows the diff, the evidence for each gate condition, the review outcome with any commits made after the review, the decisions, other work's commits left out and the remaining risks, says nothing was pushed, and leaves the branch, worktree and thread as they are.
   - _Why:_ with no pull request page, the report has to tell the user where the change is and how to read it.
 - Its cases after the handoff are those below without the draft, comment and queue steps, plus a request for a pull request instead, which follows `SKILL.md` from step 1 and keeps the work done.
 - In the permissions, replace "Merge the pull request once `babysit-pr` reports it ready." with permission to convert the pull request to draft and back to ready, turn off its auto-merge and remove it from a merge queue, followed by "Merge the pull request when the user asks for the merge in this thread, once `babysit-pr` reports it ready." Branch deletion follows "that merge".

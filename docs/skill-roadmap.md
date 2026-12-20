@@ -1,6 +1,6 @@
 # Skill roadmap
 
-**Build independent verification next.** [Build and Land](skills/build-and-land.md) and [Build and Hold](skills/build-and-hold.md) take a change through [File PR](skills/file-pr.md) to [Babysit PR](skills/babysit-pr.md)'s readiness gate, one merging there and the other holding the PR for the user. In both, the author is the only one who exercises the change.
+**Build independent verification next.** [Build and Land](skills/build-and-land.md) and [Build and Hold](skills/build-and-hold.md) take a change through [File PR](skills/file-pr.md) to [Babysit PR](skills/babysit-pr.md)'s readiness gate, one merging there and the other holding the PR for the user. In a repository that asks for direct pushes, both use a local gate instead. In both, the author is the only one who exercises the change.
 
 ## What to build next
 

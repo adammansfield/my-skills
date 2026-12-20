@@ -6,9 +6,9 @@ Takes a task from its current state to the default branch without the user watch
 
 Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "build and land" or "take it home".` Keep model invocation enabled so each phrase selects the skill, and add no broader trigger: the skill pushes and merges, so it must run only when asked by name.
 
-- "Build and land" names what happens to the work. Both it and its review-stop sibling, [Build and Hold](build-and-hold.md), build the change, open the PR and babysit it; one lands it, the other holds it.
+- "Build and land" names what happens to the work. Both it and its review-stop sibling, [Build and Hold](build-and-hold.md), build the change and take it to the same gate; one lands it, the other holds it.
   - _Why:_ "ship" was rejected because shipping usually means released to users, which makes "ship and land" read backwards and "ship and hold" contradict itself.
-- "Take it home" is a friendlier phrase for the same skill. It follows this collection's naming: "it" where the agent finishes the work without the user, "me" (as in [Carry Me](carry-me.md)) where the user takes part. "Home" is the default branch; the sibling's "there" is an open PR the user decides on.
+- "Take it home" is a friendlier phrase for the same skill. It follows this collection's naming: "it" where the agent finishes the work without the user, "me" (as in [Carry Me](carry-me.md)) where the user takes part. "Home" is the default branch; the sibling's "there" is a held change the user decides on.
   - _Why:_ "take it all the way" was dropped because it is everyday speech about tests, refactors or arguments, so it could start an unattended merge by accident. "Take it home" is rare in coding chat, and when said about work it usually means finish and land it.
   - _Why:_ "cook and land" was dropped because "cook" adds nothing over "build", and a third phrase overloads a skill the user starts by name.
 - The sibling is `build-and-hold`, with "build and hold" and "take me there".
