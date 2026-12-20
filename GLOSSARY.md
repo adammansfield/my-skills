@@ -9,7 +9,7 @@ The document in `docs/skills/` that states what a skill is for, how it is invoke
 _Avoid_: skill doc, design doc
 
 **Invocation pattern**:
-How a skill can be started, set by its description and metadata: explicit user-only, implicit user-invoked, implicit user- and model-invoked, or implicit model-invoked. [Skill mechanics](skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation) gives the wording for each.
+How a skill can be started, set by its description and metadata: explicit user-only, implicit user-invoked, implicit user- and model-invoked, implicit model-invoked, or explicit model-invoked. [Skill mechanics](skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation) gives the wording for each.
 _Avoid_: request phrase pattern, trigger pattern
 
 **Trigger phrase**:

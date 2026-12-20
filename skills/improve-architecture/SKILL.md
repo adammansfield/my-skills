@@ -23,7 +23,7 @@ Look for:
 - Code to delete: pass-throughs, dead paths, and support for cases that no longer occur. Read the history for why it exists before proposing to remove it.
 - Names that disagree with the glossary or with what the code now does.
 
-A candidate must remove branches, invalid states or concepts a reader has to hold, or bring a change now made in several places into one. Moving the same complexity elsewhere does not count.
+A candidate must remove branches, invalid states or concepts a reader has to hold, bring a change now made in several places into one, or correct a name that misleads a reader. Moving the same complexity elsewhere does not count. Leave out dependency upgrades, missing tests and general documentation.
 
 ## Survey
 
@@ -42,7 +42,7 @@ Put the candidates in the reply as a numbered list, in the order to tackle them.
 - the change in plain words, leaving exact interfaces to the interview
 - the benefit, and what it depends on
 
-Around the list, state the scope, the surveyed commit and the constraints that affected the ranking, and name the parts that are already well structured and should stay as they are. If nothing is worth changing, say so and stop there.
+Around the list, state the scope, the surveyed commit with any uncommitted work, and the constraints that affected the ranking, and name the parts that are already well structured and should stay as they are. If nothing is worth changing, say so and stop there.
 
 Draw a small before-and-after diagram for each candidate where structure is easier seen than described. If your harness can show an HTML page in the conversation, put the diagrams there, labelled with the candidates' numbers, and leave the wording to the list. Draw them with inline HTML, CSS and SVG, loading nothing from the web, and look at the rendered page before showing it. Otherwise, or if rendering fails, use text diagrams in the list. Write a report file only when asked.
 
@@ -50,6 +50,6 @@ End by asking which to design: one, several or all. Name the interview skill you
 
 ## Design the picks
 
-1. **Re-check first.** If the code in scope changed since the surveyed commit, check the picked candidates against the new code and say what changed.
-2. **Interview.** Load the interview skill the user named. If they named none, load `carry-with-docs` when the project keeps a glossary or decision records and both it and `domain-modeling` are available, and `carry-me` otherwise. If the skill is missing, show `npx skills add adammansfield/my-skills --skill <name>` and stop. Cover all the picks in one interview, in their order, starting from the evidence and constraints already found.
-3. **Re-check before building.** If the code in scope changed during the interview, check the agreed design against it and raise any decision it affects. Building is a separate request.
+1. **Re-check first.** If the code in scope changed since the survey, check the picked candidates against the new code and say what changed.
+2. **Interview.** Load the interview skill the user named. If they named none, load `carry-with-docs` when the project keeps a glossary or decision records and both it and `domain-modeling` are available, and `carry-me` otherwise. If it is missing, say so and stop, with `npx skills add adammansfield/my-skills --skill <name>` for a skill from this collection. Cover all the picks in one interview, in their order, starting from the evidence and constraints already found.
+3. **Re-check before building.** State the commit the agreed design was checked against. Building is a separate request: when it comes, if the code in scope changed since that commit, check the design against the new code first and raise any decision it affects.

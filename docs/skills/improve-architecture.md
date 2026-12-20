@@ -16,7 +16,7 @@ Follow the implicit user- and model-invoked pattern in [skill mechanics](../../s
 - **Survey, then design.** The skill owns finding, checking, ranking and presenting candidates. An interview skill owns the design, and building is a separate request. No interfaces are proposed during the survey.
 - **Deepening is the core.** Shallow modules come first. State with several owners, code to delete, and names that disagree with the glossary count too. Dependency upgrades, test coverage and general documentation are out of scope.
   - _Why:_ those signals came out of the user's own refactors, which shallow modules alone would have missed, and all of them are fixed by changing structure.
-- **A candidate must reduce something.** It removes branches, invalid states or concepts, or gathers a change made in several places into one. An empty result is a valid result, and the report names what is already well structured.
+- **A candidate must earn its place.** It removes branches, invalid states or concepts, gathers a change made in several places into one, or corrects a name that misleads a reader. An empty result is a valid result, and the report names what is already well structured.
   - _Why:_ a survey that always finds something invites refactors that only move complexity.
 - **Carry the vocabulary.** The skill explains module, interface, depth, locality and the deletion test itself instead of requiring Matt's `codebase-design`.
   - _Why:_ the survey needs only enough to recognize an opportunity, and a separate install is one more thing that can be missing.
@@ -32,7 +32,7 @@ Follow the implicit user- and model-invoked pattern in [skill mechanics](../../s
   - _Why:_ Matt's report is a separate file that loads Mermaid and Tailwind from the web. Its diagrams failed to render in three threads. Keeping the wording out of the page avoids saying everything twice.
 - **Follow the repository's habits for the interview.** Load the skill the user names. Otherwise load [Carry With Docs](carry-with-docs.md) when the project keeps a glossary or decision records and `domain-modeling` is installed, and [Carry Me](carry-me.md) when not. Announce the choice with the list.
   - _Why:_ a redesign may change the terms and decisions those files record. Without them, documentation is a step the user did not ask for.
-- **Re-check when the code moves.** Record the surveyed commit, then check the picks again before the interview, and the design again before building.
+- **Re-check when the code moves.** Record the surveyed commit, then check the picks again before the interview, and the design again before building. The agreed design names the commit it was checked against, so a build in a later session can tell whether the code moved.
   - _Why:_ the user asked for a re-check in three of five surveys because other work had landed in between.
 
 ## Influences
