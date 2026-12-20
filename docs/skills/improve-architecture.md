@@ -4,10 +4,10 @@ Surveys existing code for structural improvements, presents ranked candidates, a
 
 ## Invocation
 
-Follow the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "improve architecture" or wants to find what to restructure, refactor or rename in existing code.` The display name is "Improve Architecture" and the short description is "Find structural improvements and design your picks".
+Follow the implicit user- and model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user requests "improve architecture" or wants to find structural improvements in existing code.` The display name is "Improve Architecture" and the short description is "Find structural improvements and design your picks".
 
-- The task half of the description covers requests that never say "architecture", such as whether anything should be refactored or renamed to match the code's current state. A request about one named change, such as refactoring a function or reviewing a diff, belongs elsewhere.
-  - _Why:_ "find what to restructure, refactor or rename" uses the words people say. With "find structural improvements" instead, the request "Should anything here be refactored or renamed to better match the current state of the code?" started the skill in none of four fresh sessions; with this wording it did in three of three, and requests to refactor or rename one function or review a commit still did not.
+- The task half of the description covers requests that never say "architecture", such as which parts of the code are getting messy. A request about one named change, such as refactoring a function or reviewing a diff, belongs elsewhere.
+  - _Why:_ "find what to restructure, refactor or rename" was tried and rejected as too wide, since those words describe everyday edits. The cost is that "Should anything here be refactored or renamed to better match the current state of the code?" did not start the skill in four fresh sessions; say "improve architecture" for that.
 - "Improve" is the word the user reaches for; "survey" was rejected as less clear. Because "improve" can sound like permission to edit, the skill says up front that the survey is read-only and that code changes wait for an agreed design.
 - "Codebase" is left out of the name, which is said aloud, because the description supplies it. The name also cannot clash with Matt's skill when both collections are installed.
 

@@ -1,6 +1,6 @@
 ---
 name: improve-architecture
-description: Use when the user requests "improve architecture" or wants to find what to restructure, refactor or rename in existing code.
+description: Use when the user requests "improve architecture" or wants to find structural improvements in existing code.
 ---
 
 # Improve Architecture
