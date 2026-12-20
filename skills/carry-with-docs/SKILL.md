@@ -1,7 +1,6 @@
 ---
 name: carry-with-docs
-description: An agent-led design interview that also develops the glossary and records consequential design decisions.
-disable-model-invocation: true
+description: Use only when called by the improve-architecture skill.
 ---
 
 Before starting the interview, check that both the "carry-me" and "domain-modeling" skills can be loaded. If either is unavailable, show the install command for each missing one, then stop:
