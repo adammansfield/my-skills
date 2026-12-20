@@ -20,7 +20,7 @@ The task branch itself stays local.
    - On the default branch, create the task branch from the remote default branch, or from the local one if all its unpushed commits belong to this task. Otherwise bring along only this task's unpushed commits.
    - On any other branch, stay on it. If it has an open pull request or targets another base, ask whether to land through a pull request instead, which follows `SKILL.md` from step 1. If it carries other work's commits that are also on the local default branch, rebase this task's commits onto the remote default branch without them.
    - Leave other work's unpushed commits on the local default branch and list them in the report. Ask only if the task depends on them.
-   - If the checkout holds uncommitted changes from other work, leave them there and build on a new task branch in a new worktree, so they cannot block the rebase or reach the checks.
+   - If the checkout holds uncommitted changes from other work, leave them there and build on a new task branch in a new worktree, so they cannot block the rebase or reach the checks. Move this task's own uncommitted changes there.
 
 5. **Pass the gate.** Fetch and rebase onto the remote default branch, then confirm every condition on the resulting head commit. Checks and proof from before the rebase count only if the rebase changed nothing.
    - The remote default branch is its ancestor, and every commit between them belongs to this task.
@@ -34,7 +34,7 @@ The task branch itself stays local.
 
 7. **Clean up.** Fetch and confirm the remote default branch holds the task's commits.
    - If this run started on the local default branch, return to it and fast-forward it. If it has diverged only by commits that already landed, as `git cherry` shows, rebase it onto the remote default branch instead. If neither works cleanly, leave it as it is.
-   - If another worktree has the default branch checked out, leave it alone, since another session may be using it.
+   - If a worktree other than the one this run started in has the default branch checked out, leave it alone, since another session may be using it.
    - Delete the branch and worktree this run created.
 
 8. **Report.** If CI is still failing, lead with "landed, CI failing". Give the landed commits with a link, the proof, the CI result, the decisions you made on the user's behalf, and how far the local default branch is behind or diverged from the remote. Then follow `settle-thread`, or leave the thread unsettled if CI is still failing.
@@ -43,4 +43,4 @@ If the run ends without landing, report the branch, its head SHA and the gate co
 
 ## Asking the user
 
-Ask as `SKILL.md` says, giving the branch and head SHA in place of the PR link. A gate condition you cannot meet is a blocker.
+Ask as `SKILL.md` says, giving the branch and head SHA in place of the PR link. A gate condition you cannot meet is a blocker; other work's commits on the branch are one only if step 3 cannot leave them out.
