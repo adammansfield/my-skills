@@ -1,3 +1,3 @@
 interface:
   display_name: "Build and Land"
-  short_description: "Build, prove, file, babysit and merge a pull request unattended"
+  short_description: "Build, prove and land a change unattended, by PR or direct push"

@@ -62,3 +62,7 @@ _Avoid_: role, persona, phase
 **Workflow step**:
 A finer division of a workflow stage, used by the [skill roadmap](docs/skill-roadmap.md#workflow-comparison) to compare collections. Each step is written after its stage, as in "Design / Clarify the goal".
 _Avoid_: substage
+
+**Landing method**:
+How `build-and-land` gets a finished change onto the default branch: a pull request, the default, or a direct push, chosen by the user or the repository's agent instructions.
+_Avoid_: merge mode, delivery mode

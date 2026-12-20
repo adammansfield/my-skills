@@ -21,6 +21,10 @@ Write `### Desired differences` and `### Inherited behavior to preserve` so the 
 
 Enable the pre-commit hook once per checkout with `git config core.hooksPath .githooks`. It always checks staged skill metadata, that `.claude/skills` is a symlink to `../.agents/skills` so Claude Code loads the internal skills, intent-document structure, that each skill has one intent doc and a README table row in order, with Builds on matching its intent doc, and that each row names a skill, that a description quoted in `## Invocation` matches the skill's, and that each in-repo adaptation's `### Diff` matches its source's staged files. Staged changes under `tools/` or `.githooks/`, or to any Python file, also run the full working-tree Python test suite, including renames and deletions. Checks require dependency-free Python 3.8+. Run `python3 tools/check_skills.py --tests` to check working files and run all tests; omit `--tests` for metadata and doc checks alone. Use `python` if that is your Python 3 command. The hook only selects the interpreter and runs the checker; keep check logic in Python.
 
+## Landing changes
+
+When using `build-and-land`, push directly to the default branch without opening a pull request.
+
 ## Invocation
 
 Follow the description patterns in [skill mechanics](skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation).

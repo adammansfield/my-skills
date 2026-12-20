@@ -5,7 +5,13 @@ description: Use when the user requests "build and land" or "take it home".
 
 # Build and Land
 
-Take the task from its current state to a merged pull request without the user watching. Assume this autonomy only when the user asked for this skill.
+Take the task from its current state to the default branch without the user watching. Assume this autonomy only when the user asked for this skill.
+
+## Landing method
+
+Land through a pull request, as written below, unless the user or the repository's agent instructions ask for a direct push, as in "When using `build-and-land`, push directly to the default branch without opening a pull request." What the user says in this conversation wins in either direction. A repository without CI or past pull requests has not asked for one.
+
+For a direct push, read [`direct-push.md`](references/direct-push.md) before step 1: it replaces the permissions and steps that involve a pull request.
 
 ## Permissions granted
 

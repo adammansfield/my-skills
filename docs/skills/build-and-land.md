@@ -1,6 +1,6 @@
 # Build and Land
 
-Takes a task from its current state to a merged pull request without the user watching, by running this collection's design, build, review and integration skills in order and merging at one readiness gate.
+Takes a task from its current state to the default branch without the user watching, by running this collection's design, build, review and integration skills in order and landing at one readiness gate: through a merged pull request, or by a direct push where the user or the repository asks for one.
 
 ## Invocation
 
@@ -8,10 +8,32 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 - "Build and land" names what happens to the work. Both it and its review-stop sibling, [Build and Hold](build-and-hold.md), build the change, open the PR and babysit it; one lands it, the other holds it.
   - _Why:_ "ship" was rejected because shipping usually means released to users, which makes "ship and land" read backwards and "ship and hold" contradict itself.
-- "Take it home" is a friendlier phrase for the same skill. It follows this collection's naming: "it" where the agent finishes the work without the user, "me" (as in [Carry Me](carry-me.md)) where the user takes part. "Home" is the merge; the sibling's "there" is an open PR the user decides on.
+- "Take it home" is a friendlier phrase for the same skill. It follows this collection's naming: "it" where the agent finishes the work without the user, "me" (as in [Carry Me](carry-me.md)) where the user takes part. "Home" is the default branch; the sibling's "there" is an open PR the user decides on.
   - _Why:_ "take it all the way" was dropped because it is everyday speech about tests, refactors or arguments, so it could start an unattended merge by accident. "Take it home" is rare in coding chat, and when said about work it usually means finish and land it.
   - _Why:_ "cook and land" was dropped because "cook" adds nothing over "build", and a third phrase overloads a skill the user starts by name.
 - The sibling is `build-and-hold`, with "build and hold" and "take me there".
+
+## Landing method
+
+The landing method is a pull request by default and a direct push on request. These rules cover the choice and the direct push; `## Responsibilities` describes the pull request path, and everything there that does not involve a pull request holds for both.
+
+- **One skill, with the direct push in `references/direct-push.md`.** `SKILL.md` chooses the method and points to the file, which replaces the permissions and steps that involve a pull request, under the same step numbers.
+  - _Why:_ the user asks for the same outcome with the same phrase in every repository, so a second skill would only add a name to remember. A run that opens a PR never needs the direct-push steps, so they stay out of its way.
+- **Opt in with a sentence.** A repository opts in through its agent instructions, such as `AGENTS.md`: "When using `build-and-land`, push directly to the default branch without opening a pull request." The user's word in the conversation wins in either direction. Missing CI or PR history never selects a direct push.
+  - _Why:_ agents already load those instructions, so no config format or parser is needed. Guessing from history would publish unreviewed work to the default branch of a new repository.
+- **Only the needed skills.** A direct push checks for Implement and Settle Thread, and Carry Me when the scope is open, not the pull request skills.
+- **Build on a local task branch.** Create it from the fetched remote default branch, or stay on the branch already checked out. Other work's unpushed commits on the local default branch stay there and are reported; the run asks only if the task depends on them. A branch with an open PR or another base is a question, not a bypass.
+  - _Why:_ a blocked run leaves nothing half-finished on the default branch, and parallel sessions never need it checked out.
+- **Its own gate.** After a fetch and rebase, all of these hold on the exact commit to push: it fast-forwards the remote default branch, holds only this task's commits, passes the full suite and project checks, has proof for the whole diff, and has its confirmed must and should findings fixed. Without automated checks, direct proof is enough and the report states its limits.
+  - _Why:_ Babysit PR's gate reads a pull request. The checks run after the rebase because no CI stands between the push and the default branch.
+- **Implement's review rules stand,** including its disclosed fallback to self-review.
+  - _Why:_ the user rejected stopping the run when only that fallback is available; how the work is reviewed stays Implement's decision on both paths.
+- **Linear history with the logical commits kept.** Push by SHA as a fast-forward. Never force-push the default branch or bypass a hook or branch protection. When the remote moves first, repeat the gate and push again, up to three times, then ask.
+  - _Why:_ squashing would discard the increments Implement verified, and a merge commit per task adds little to a solo repository's history.
+- **CI after the push.** Where CI runs on the default branch, wait for it, fix a break this change caused once through the same gate, then ask. Never revert unasked. "Landed, CI failing" leaves the thread unsettled.
+  - _Why:_ other sessions may already have built on the commit, so a revert could break their work.
+- **Leave other worktrees alone.** Fast-forward the local default branch only when the run started on it and it can move cleanly; otherwise report how far it is behind or diverged.
+  - _Why:_ moving a branch that another worktree has checked out would change files under another session.
 
 ## Responsibilities
 
