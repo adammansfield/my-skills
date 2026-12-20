@@ -22,8 +22,10 @@ The landing method is a pull request by default and a direct push on request. Th
 - **Opt in with a sentence.** A repository opts in through its agent instructions, such as `AGENTS.md`: "When using `build-and-land`, push directly to the default branch without opening a pull request." The user's word in the conversation wins in either direction. Missing CI or PR history never selects a direct push.
   - _Why:_ agents already load those instructions, so no config format or parser is needed. Guessing from history would publish unreviewed work to the default branch of a new repository.
 - **Only the needed skills.** A direct push checks for Implement and Settle Thread, and Carry Me when the scope is open, not the pull request skills.
-- **Build on a local task branch.** Create it from the fetched remote default branch, or stay on the branch already checked out. Other work's unpushed commits on the local default branch stay there and are reported; the run asks only if the task depends on them. A branch with an open PR or another base is a question, not a bypass.
-  - _Why:_ a blocked run leaves nothing half-finished on the default branch, and parallel sessions never need it checked out.
+- **Build on a local task branch.** Create it from the fetched remote default branch, or from the local one when all its unpushed commits are the task's own, or stay on the branch already checked out. Other work's unpushed commits on the local default branch stay there and are reported, even when the checked-out branch was cut from them; the run asks only if the task depends on them. A branch with an open PR or another base is a question, not a bypass.
+  - _Why:_ a blocked run leaves nothing half-finished on the default branch, and parallel sessions never need it checked out. Starting from the local branch when its commits are the task's own lets it fast-forward after landing.
+- **Keep other work's uncommitted changes out of the build.** When the checkout holds some, build in a new worktree and delete it after landing.
+  - _Why:_ they would block the rebase, and checks that read them could pass on a commit that fails without them. A PR's CI catches that before merging; here nothing would.
 - **Its own gate.** After a fetch and rebase, all of these hold on the exact commit to push: it fast-forwards the remote default branch, holds only this task's commits, passes the full suite and project checks, has proof for the whole diff, and has its confirmed must and should findings fixed. Without automated checks, direct proof is enough and the report states its limits.
   - _Why:_ Babysit PR's gate reads a pull request. The checks run after the rebase because no CI stands between the push and the default branch.
 - **Implement's review rules stand,** including its disclosed fallback to self-review.
@@ -32,8 +34,8 @@ The landing method is a pull request by default and a direct push on request. Th
   - _Why:_ squashing would discard the increments Implement verified, and a merge commit per task adds little to a solo repository's history.
 - **CI after the push.** Where CI runs on the default branch, wait for it, fix a break this change caused once through the same gate, then ask. Never revert unasked. "Landed, CI failing" leaves the thread unsettled.
   - _Why:_ other sessions may already have built on the commit, so a revert could break their work.
-- **Leave other worktrees alone.** Fast-forward the local default branch only when the run started on it and it can move cleanly; otherwise report how far it is behind or diverged.
-  - _Why:_ moving a branch that another worktree has checked out would change files under another session.
+- **Update the local default branch only where it is safe.** When the run started on it, fast-forward it, or rebase it when it has diverged only by commits that already landed. Otherwise, or when another worktree has it checked out, leave it and report how far it is behind or diverged.
+  - _Why:_ moving a branch that another worktree has checked out would change files under another session. Rebasing onto the landed copies of the same commits drops the duplicates and loses nothing; without it, every later push from the local branch would be refused.
 
 ## Responsibilities
 
