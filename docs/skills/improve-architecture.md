@@ -26,13 +26,13 @@ Follow the implicit user- and model-invoked pattern in [skill mechanics](../../s
   - _Why:_ in an earlier survey the user had to supply a stack budget, which reordered the ranking and dropped a candidate.
 - **Check, count, label.** The agent opens the cited code for every candidate and labels what it did not count as an estimate. It may run code in a scratch copy, which keeps the survey read-only for the checkout.
   - _Why:_ an earlier report predicted about 25 tests could move; six did.
-- **Order for taking them all.** The numbered list is in the order to tackle the candidates, with their dependencies, and the user may take one, several or all. The order follows dependencies, so a strong candidate can come last; the closing recommendation says where to start.
+- **Order for taking them all.** The numbered list is in the order to tackle the candidates, with their dependencies, and the user may take one, several or all. The order follows dependencies, so a strong candidate can come last; the closing recommendation names the ones most worth designing and what they depend on.
   - _Why:_ in all five surveys with Matt's skill the user explored every candidate. His skill asks for one.
 - **Words in the reply, diagrams on a page.** The reply always carries the numbered list, so the user can answer by number when dictating. Where the harness can show HTML in the conversation, a page holds only the before-and-after diagrams, drawn without web resources and checked before it is shown. Text diagrams are the fallback.
   - _Why:_ Matt's report is a separate file that loads Mermaid and Tailwind from the web. Its diagrams failed to render in three threads. Keeping the wording out of the page avoids saying everything twice.
 - **Follow the repository's habits for the interview.** Load the skill the user names. Otherwise load [Carry With Docs](carry-with-docs.md) when the project keeps a glossary or decision records and `domain-modeling` is installed, and [Carry Me](carry-me.md) when not. Announce the choice with the list.
   - _Why:_ a redesign may change the terms and decisions those files record. Without them, documentation is a step the user did not ask for.
-- **Re-check when the code moves.** Record the surveyed commit, then check the picks again before the interview, and the design again before building. The agreed design names the commit it was checked against, so a build in a later session can tell whether the code moved.
+- **Re-check when the code moves.** Record the surveyed commit, then check the picks again before the interview, the design once it is agreed, and the design again before building. The agreed design names the commit and any uncommitted work it was checked against, so a build in a later session can tell whether the code moved.
   - _Why:_ the user asked for a re-check in three of five surveys because other work had landed in between.
 
 ## Influences

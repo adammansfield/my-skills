@@ -46,10 +46,10 @@ Around the list, state the scope, the surveyed commit with any uncommitted work,
 
 Draw a small before-and-after diagram for each candidate where structure is easier seen than described. If your harness can show an HTML page in the conversation, put the diagrams there, labelled with the candidates' numbers, and leave the wording to the list. Draw them with inline HTML, CSS and SVG, loading nothing from the web, and look at the rendered page before showing it. Otherwise, or if rendering fails, use text diagrams in the list. Write a report file only when asked.
 
-End by recommending where to start and asking which to design: one, several or all. Name the interview skill you will use, so the user can choose another in the same reply.
+End by recommending which candidates are most worth designing, with any they depend on, and asking which to design: one, several or all. Name the interview skill you will use, so the user can choose another in the same reply.
 
 ## Design the picks
 
 1. **Re-check first.** If the code in scope changed since the survey, check the picked candidates against the new code and say what changed.
 2. **Interview.** Load the interview skill the user named. If they named none, load `carry-with-docs` when the project keeps a glossary or decision records and both it and `domain-modeling` are available, and `carry-me` otherwise. If it is missing, say so and stop, with `npx skills add adammansfield/my-skills --skill <name>` for a skill from this collection. Cover all the picks in one interview, in their order, starting from the evidence and constraints already found.
-3. **Re-check before building.** State the commit the agreed design was checked against. Building is a separate request: when it comes, if the code in scope changed since that commit, check the design against the new code first and raise any decision it affects.
+3. **Re-check before building.** Once the design is agreed, check it against any code in scope that changed during the interview and raise any decision it affects. State in the design the commit, and any uncommitted work, it was checked against. Building is a separate request: when it comes, if the code in scope changed since then, check the design again first.
