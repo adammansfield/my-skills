@@ -41,7 +41,7 @@ Create files lazily: only when you have something to write. If no `GLOSSARY.md` 
 
 ## During the session
 
-When a calling skill says when to write, or which questions to put to the user, follow it over the guidance below.
+When a calling skill, or a skill loaded alongside this one, says when to write or which questions to put to the user, follow it over this skill's guidance.
 
 ### Challenge against the glossary
 

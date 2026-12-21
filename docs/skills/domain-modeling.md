@@ -14,7 +14,7 @@ Follow the implicit model-invoked pattern in [skill mechanics](../../skills/writ
 
 ### Sources
 
-Matt Pocock's [domain-modeling](https://github.com/mattpocock/skills/blob/main/skills/engineering/domain-modeling/SKILL.md). The accompanying [GLOSSARY-FORMAT.md](../../skills/domain-modeling/references/GLOSSARY-FORMAT.md) and [ADR-FORMAT.md](../../skills/domain-modeling/references/ADR-FORMAT.md) come from the same directory at the baseline. Compare them separately when syncing. The snapshot covers `SKILL.md` and `agents/openai.yaml`.
+Matt Pocock's [domain-modeling](https://github.com/mattpocock/skills/blob/main/skills/engineering/domain-modeling/SKILL.md). The accompanying [GLOSSARY-FORMAT.md](../../skills/domain-modeling/references/GLOSSARY-FORMAT.md) and [ADR-FORMAT.md](../../skills/domain-modeling/references/ADR-FORMAT.md) come from the same directory at the baseline. Compare them separately when syncing; only `ADR-FORMAT.md` differs from upstream. The snapshot covers `SKILL.md` and `agents/openai.yaml`.
 
 ### Desired differences
 
@@ -22,11 +22,13 @@ Matt Pocock's [domain-modeling](https://github.com/mattpocock/skills/blob/main/s
   - _Why:_ the repository keeps each skill's reference files in `references/`.
 - Replace upstream's description with the one in [Invocation](#invocation).
   - _Why:_ the repository's implicit model-invoked pattern names the task the user wants done; upstream's names a file.
-- Open "During the session" with "When a calling skill says when to write, or which questions to put to the user, follow it over the guidance below."
-  - _Why:_ Guide With Docs and Carry With Docs write the glossary and decision records only once the user confirms, and their interview skills decide most questions without the user. Upstream's "Don't batch these up" and its ask-the-user examples would otherwise contradict them.
+- Open "During the session" with "When a calling skill, or a skill loaded alongside this one, says when to write or which questions to put to the user, follow it over this skill's guidance."
+  - _Why:_ Guide With Docs and Carry With Docs write the glossary and decision records only once the user confirms, and the interview skills they load alongside this one decide most questions without the user. Upstream's "Don't batch these up" and its ask-the-user examples would otherwise contradict them.
+  - _Why:_ "this skill's guidance", not "the guidance below", so the deference also covers lazy file creation above it and the ADR bar in `ADR-FORMAT.md`.
   - _Why:_ on its own, the skill keeps upstream's inline writing, since a direct request to edit the glossary already authorizes it.
-- Start `ADR-FORMAT.md` with a paragraph that looks for the project's decision-record convention (existing records, its agent instructions, and ADR tooling such as an `.adr-dir` file), matches its location, file format, filename pattern and section headings, continues its numbering "in place of the location, template and numbering below", and raises conflicting evidence "instead of adding another scheme". Begin upstream's location sentence with "Otherwise,". In `SKILL.md`, replace "If no `docs/adr/` exists, create it when the first ADR is needed." with "If the project keeps no decision records yet, create `docs/adr/` when the first ADR is needed."
+- Start `ADR-FORMAT.md` with a paragraph that looks for the project's decision-record convention (existing records, its agent instructions, and ADR tooling such as an `.adr-dir` file), matches its location, file format, filename pattern and section headings, continues its numbering "in place of the location, template and numbering below", and raises conflicting evidence "instead of adding another scheme". Matching stops there: a superseded ADR is still deleted, even where the project's convention keeps old records marked superseded. Begin upstream's location sentence with "Otherwise,". In `SKILL.md`, replace "If no `docs/adr/` exists, create it when the first ADR is needed." with "If the project keeps no decision records yet, create `docs/adr/` when the first ADR is needed."
   - _Why:_ projects this skill works in may already keep records elsewhere, such as `docs/decisions/`, and a second scheme would split them. Adapted from Addy Osmani's `documentation-and-adrs`.
+  - _Why:_ the user chose upstream's lifecycle over keeping superseded records.
 
 ### Inherited behavior to preserve
 
@@ -63,7 +65,7 @@ Compared with [upstream commit `6634aff3416b`](https://github.com/mattpocock/ski
  
  ## During the session
 +
-+When a calling skill says when to write, or which questions to put to the user, follow it over the guidance below.
++When a calling skill, or a skill loaded alongside this one, says when to write or which questions to put to the user, follow it over this skill's guidance.
  
  ### Challenge against the glossary
  
