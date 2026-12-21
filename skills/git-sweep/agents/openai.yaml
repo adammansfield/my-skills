@@ -1,0 +1,5 @@
+interface:
+  display_name: "Git Sweep"
+  short_description: "Delete branches and refs that settled T3 threads leave behind"
+policy:
+  allow_implicit_invocation: false

@@ -18,7 +18,7 @@ Also planned, outside the delivery sequence:
 
 ## Workflow comparison
 
-Compared on 2026-12-15, the "Understand / Existing code" row on 2026-12-17, the "End to end / Hold for your merge" row on 2026-12-19, and the "Design / Improve existing code" row on 2026-12-20. A dash means the collection has no dedicated equivalent. A repeated entry can cover several steps in one run.
+Compared on 2026-12-15, the "Understand / Existing code" row on 2026-12-17, the "End to end / Hold for your merge" row on 2026-12-19, the "Design / Improve existing code" row on 2026-12-20, and the "Wrap up / Clean up" row on 2026-12-21. A dash means the collection has no dedicated equivalent. A repeated entry can cover several steps in one run.
 
 | Workflow stage / step | This collection | Theo Browne · tstack | Addy Osmani · Agent Skills | Matt Pocock · Skills | Lauren Tan · pstack |
 | --- | --- | --- | --- | --- | --- |
@@ -34,6 +34,7 @@ Compared on 2026-12-15, the "Understand / Existing code" row on 2026-12-17, the 
 | Integrate / Handle PR comments | [Babysit PR](skills/babysit-pr.md) fixes or dismisses findings, and [Leaving PR Comments](skills/leaving-pr-comments.md) marks agent replies with the model that wrote them | [leaving-pr-comments][tstack-leaving-pr-comments], [babysit-pr][tstack-babysit-pr] | — | — | [Babysit][play-babysit] |
 | Integrate / Watch CI and fix failures | [Babysit PR](skills/babysit-pr.md) watches to a reported readiness state | [babysit-pr][tstack-babysit-pr] | — | — | [Babysit][play-babysit] in drive mode |
 | Wrap up / Hand off | [Settle Thread](skills/settle-thread.md) checks loose ends | [full-stop][tstack-full-stop] leaves a merge-ready PR | [/ship][cmd-ship] gives a launch decision and rollback plan | [implement-spec][matt-implement-spec] leaves an integration branch or PR ready for review | [Autopilot-stack][play-autopilot-stack] leaves verified PRs with passing checks |
+| Wrap up / Clean up | [Git Sweep](skills/git-sweep.md) deletes settled threads' landed branches, backup refs and checkpoint refs | [catch-up][tstack-catch-up] stops what a dropped task started | [Git workflow guidance][addy-git-workflow-and-versioning] advises deleting merged branches | [implement-spec][matt-implement-spec] removes its workers' worktrees | [Worktree cleanup][play-worktree-cleanup] removes merged, idle worktrees and keeps their branches |
 | End to end / Hold for your merge | [Build and Hold](skills/build-and-hold.md) stops at Babysit PR's readiness gate and hands you the PR, or a local branch before a direct push | [full-stop][tstack-full-stop] | — | [implement-spec][matt-implement-spec] leaves an integration branch or PR ready for review | [Autopilot-stack][play-autopilot-stack] |
 | End to end / Merge automatically | [Build and Land](skills/build-and-land.md) merges at Babysit PR's readiness gate, or pushes directly where the repository asks for it | [full-send][tstack-full-send] | — | — | [Autopilot-full][play-autopilot-full], [Shipping][play-shipping] |
 
@@ -74,6 +75,7 @@ Update the local column and priorities as skills ship. The external links pin th
 [tstack-file-pr]: https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/file-pr/SKILL.md
 [tstack-leaving-pr-comments]: https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/leaving-pr-comments/SKILL.md
 [tstack-babysit-pr]: https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/babysit-pr/SKILL.md
+[tstack-catch-up]: https://github.com/t3dotgg/tstack/blob/b4260d887cf22bd26617cdf86847138577d46414/skills/catch-up/SKILL.md
 
 [addy-interview-me]: https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/interview-me/SKILL.md
 [addy-incremental-implementation]: https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/incremental-implementation/SKILL.md
@@ -128,3 +130,4 @@ Update the local column and priorities as skills ship. The external links pin th
 [play-autopilot-stack]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/autopilot-stack.md
 [play-autopilot-full]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/autopilot-full.md
 [play-shipping]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/shipping.md
+[play-worktree-cleanup]: https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/worktree-cleanup.md

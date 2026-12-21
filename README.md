@@ -18,6 +18,7 @@ My repository of agent skills for each stage of a development workflow. Many ada
 | Integrate | `babysit-pr` | Watch a pull request through CI and review, fixing what holds it up, until it is ready or blocked. | Theo Browne's [`babysit-pr`][tstack-babysit-pr] (influence) |
 | Integrate | `file-pr` | Open a concise pull request that leads with the problem and shows how the change was proven. | Theo Browne's [`file-pr`][tstack-file-pr] |
 | Integrate | `leaving-pr-comments` | Keep the GitHub comments an agent posts for you short and grounded, each marked with the model that wrote it. | Theo Browne's [`leaving-pr-comments`][tstack-leaving-pr-comments] |
+| Wrap up | `git-sweep` | Delete the branches, backup refs and checkpoint refs that settled T3 Code threads leave in a repository. | |
 | Wrap up | `settle-thread` | Tie off or list a thread's loose ends, then settle the T3 Code thread once none are left. | Theo Browne's [`catch-up`][tstack-catch-up] (influence) |
 | End to end | `build-and-hold` | Take a task unattended to a change ready to land, as a pull request or a local branch, then hold it for your review. | `build-and-land` |
 | End to end | `build-and-land` | Take a task to the default branch unattended, through a merged pull request or, where the repository asks for it, a direct push. | Theo Browne's [`full-send`][tstack-full-send] (influence) |
