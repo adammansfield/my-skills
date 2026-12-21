@@ -54,6 +54,7 @@ Lauren Tan's [teach](https://github.com/cursor/plugins/blob/main/pstack/skills/t
   - _Why:_ naming the code block got Codex to draw mermaid in one-shot trials, but not in ordinary chats, where it gave a short answer without a diagram in three of three runs. With this sentence it drew in the first answer in four of four.
 - In step 5, after the `mermaid` code block sentence, add: "Lay flowcharts out top to bottom, since a wide one shrinks until its labels can't be read on a phone."
   - _Why:_ T3 Code shrinks a wide diagram to fit the chat, and Claude and Codex drew every flowchart left to right. In five answers, the final diagram's smallest labels were 4 to 5 px at phone width; the same diagrams top to bottom had 11 to 14 px.
+  - _Why:_ in the tests of this sentence, labels still fell to 8 to 9 px where several boxes sat side by side or arrows had long labels. If that proves hard to read, limit how many boxes sit side by side.
 
 ### Inherited behavior to preserve
 
