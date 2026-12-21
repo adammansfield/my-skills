@@ -14,7 +14,7 @@ Follow the explicit user-invoked pattern in [skill mechanics](../../skills/writi
 - Let `scripts/sweep.mts` make every decision; the skill runs it, recommends on what it skipped, reports and relays answers. Deletion happens only inside the script.
   - _Why:_ the same rules then apply on every run, and the script's tests cover them.
 - Count a branch as T3's only when a thread of this repository's T3 project recorded it with a worktree, whatever its prefix, and never a base.
-  - _Why:_ T3 lets each project set its own branch prefix, and a person can make branches under the same prefix by hand. A prefix rule missed `adam/*` branches and could catch hand-made ones.
+  - _Why:_ T3 lets each project set its own branch prefix, and a person can make branches under the same prefix by hand. A prefix rule missed branches under a project's own prefix and could catch hand-made ones.
 - Delete a branch only once every thread naming it, or that thread's root, has been settled, archived or deleted for 24 hours, the branch is checked out in no worktree, and its work is on origin: its tip on an origin base, every commit there by `git cherry`, or merging it into origin's base changes nothing. A thread never settled holds its branch however long it sits.
   - _Why:_ settling is the user's signal that a thread is finished, and an unsettled thread may still be resumed. Work is often reworded or squashed as it lands, which only the patch and tree tests see.
 - Leave worktrees, and the folders they occupy, to T3's Storage cleanup; the report suggests that setting when branches wait on a worktree.

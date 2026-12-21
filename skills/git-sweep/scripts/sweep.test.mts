@@ -24,24 +24,24 @@ const byId = (...threads: Thread[]) => new Map(threads.map((t) => [t.id, t]));
 describe("ownedBranches", () => {
   it("names the branch a thread recorded with a worktree, whatever its prefix", () => {
     const threads = [
-      thread("a", { branch: "adam/fix", worktreePath: "C:/t3/worktrees/app/a" }),
+      thread("a", { branch: "feature/fix", worktreePath: "C:/t3/worktrees/app/a" }),
       thread("b", { branch: "t3/other", worktreePath: "C:/t3/worktrees/app/b" }),
     ];
-    assert.deepEqual([...ownedBranches(threads, repo, ["main"])], ["adam/fix", "t3/other"]);
+    assert.deepEqual([...ownedBranches(threads, repo, ["main"])], ["feature/fix", "t3/other"]);
   });
 
   it("leaves out a thread without a worktree, another repository's thread and a base", () => {
     const threads = [
-      thread("main-checkout", { branch: "adam/by-hand" }),
-      thread("elsewhere", { projectRoot: "C:/code/other", branch: "adam/x", worktreePath: "C:/t3/worktrees/other/x" }),
+      thread("main-checkout", { branch: "feature/by-hand" }),
+      thread("elsewhere", { projectRoot: "C:/code/other", branch: "feature/x", worktreePath: "C:/t3/worktrees/other/x" }),
       thread("base", { branch: "main", worktreePath: "C:/t3/worktrees/app/m" }),
     ];
     assert.deepEqual([...ownedBranches(threads, repo, ["main"])], []);
   });
 
   it("counts a project rooted inside the repository", () => {
-    const t = thread("a", { projectRoot: "c:\\code\\app\\web", branch: "adam/web", worktreePath: "C:/t3/worktrees/app/a" });
-    assert.deepEqual([...ownedBranches([t], repo, [])], ["adam/web"]);
+    const t = thread("a", { projectRoot: "c:\\code\\app\\web", branch: "feature/web", worktreePath: "C:/t3/worktrees/app/a" });
+    assert.deepEqual([...ownedBranches([t], repo, [])], ["feature/web"]);
   });
 });
 
@@ -112,9 +112,9 @@ describe("sweep", () => {
     return r.stdout.trim();
   }
 
-  // Builds a repository whose origin `main` holds adam/merged and adam/live; adam/unmerged has a
-  // commit of its own; adam/by-hand was made by hand; adam/live is checked out in a worktree.
-  // `goneWorktree` adds adam/gone, a released branch whose worktree folder was deleted by hand;
+  // Builds a repository whose origin `main` holds feature/merged and feature/live; feature/unmerged has a
+  // commit of its own; feature/by-hand was made by hand; feature/live is checked out in a worktree.
+  // `goneWorktree` adds feature/gone, a released branch whose worktree folder was deleted by hand;
   // `extraPayload` adds a thread with that payload.
   function setup(name: string, schema: { dropThreadColumn?: string; goneWorktree?: boolean; extraPayload?: object } = {}) {
     const dir = join(scratch, name);
@@ -136,23 +136,23 @@ describe("sweep", () => {
     git(repo, "remote", "add", "origin", origin);
     git(repo, "push", "--quiet", "-u", "origin", "main");
     git(repo, "remote", "set-head", "origin", "main");
-    for (const branch of ["adam/merged", "adam/by-hand", "adam/unmerged", "adam/live"]) git(repo, "branch", branch);
-    git(repo, "switch", "--quiet", "adam/merged");
+    for (const branch of ["feature/merged", "feature/by-hand", "feature/unmerged", "feature/live"]) git(repo, "branch", branch);
+    git(repo, "switch", "--quiet", "feature/merged");
     const merged = commit("merged.txt");
-    git(repo, "push", "--quiet", "origin", "adam/merged:main");
-    git(repo, "switch", "--quiet", "adam/unmerged");
+    git(repo, "push", "--quiet", "origin", "feature/merged:main");
+    git(repo, "switch", "--quiet", "feature/unmerged");
     const unmerged = commit("unmerged.txt");
     git(repo, "switch", "--quiet", "main");
-    git(repo, "branch", "-f", "adam/by-hand", merged);
-    git(repo, "update-ref", "refs/backup/adam/merged", merged);
-    git(repo, "update-ref", "refs/backup/adam/by-hand", merged);
-    git(repo, "update-ref", "refs/backup/adam/lost", merged);
+    git(repo, "branch", "-f", "feature/by-hand", merged);
+    git(repo, "update-ref", "refs/backup/feature/merged", merged);
+    git(repo, "update-ref", "refs/backup/feature/by-hand", merged);
+    git(repo, "update-ref", "refs/backup/feature/lost", merged);
     const worktree = join(dir, "worktrees", "live");
-    git(repo, "worktree", "add", "--quiet", worktree, "adam/live");
+    git(repo, "worktree", "add", "--quiet", worktree, "feature/live");
     const gone = join(dir, "worktrees", "gone");
     if (schema.goneWorktree) {
-      git(repo, "branch", "adam/gone", merged);
-      git(repo, "worktree", "add", "--quiet", gone, "adam/gone");
+      git(repo, "branch", "feature/gone", merged);
+      git(repo, "worktree", "add", "--quiet", gone, "feature/gone");
       rmSync(gone, { recursive: true, force: true });
     }
     const v2Ref = "refs/t3/orchestration-v2/checkpoints/scope/ordinal/0";
@@ -171,11 +171,11 @@ describe("sweep", () => {
     const insert = sql.prepare(`insert into orchestration_v2_projection_threads (thread_id, project_id, title, archived_at, deleted_at, payload_json) values (?, ?, ?, null, null, ?)`);
     const payload = (branch: string, worktreePath: string | null) =>
       JSON.stringify({ branch, worktreePath, settledOverride: "settled", settledAt, lineage: null });
-    insert.run("t-merged", "p", "Merged work", payload("adam/merged", join(dir, "worktrees", "merged")));
-    insert.run("t-unmerged", "p", "Unmerged work", payload("adam/unmerged", join(dir, "worktrees", "unmerged")));
-    insert.run("t-live", "p", "Live work", payload("adam/live", worktree));
-    insert.run("t-other", "other", "Another repository", payload("adam/by-hand", join(dir, "worktrees", "other")));
-    if (schema.goneWorktree) insert.run("t-gone", "p", "Gone worktree", payload("adam/gone", gone));
+    insert.run("t-merged", "p", "Merged work", payload("feature/merged", join(dir, "worktrees", "merged")));
+    insert.run("t-unmerged", "p", "Unmerged work", payload("feature/unmerged", join(dir, "worktrees", "unmerged")));
+    insert.run("t-live", "p", "Live work", payload("feature/live", worktree));
+    insert.run("t-other", "other", "Another repository", payload("feature/by-hand", join(dir, "worktrees", "other")));
+    if (schema.goneWorktree) insert.run("t-gone", "p", "Gone worktree", payload("feature/gone", gone));
     if (schema.extraPayload) insert.run("t-extra", "p", "Extra", JSON.stringify(schema.extraPayload));
     sql.prepare(`insert into orchestration_v2_projection_checkpoints values (?, ?)`).run("t-merged", JSON.stringify({ ref: v2Ref }));
     if (schema.dropThreadColumn) sql.exec(`alter table orchestration_v2_projection_threads drop column ${schema.dropThreadColumn}`);
@@ -194,86 +194,86 @@ describe("sweep", () => {
     const env = setup("apply");
     const dry = sweep(env);
     assert.equal(dry.status, 0, dry.stderr);
-    assert.match(dry.stdout, /would delete branch adam\/merged at \w{10} \(tip on origin\/main\), with refs\/backup\/adam\/merged/);
-    assert.ok(refExists(env.repo, "refs/heads/adam/merged"), "a dry run deletes nothing");
+    assert.match(dry.stdout, /would delete branch feature\/merged at \w{10} \(tip on origin\/main\), with refs\/backup\/feature\/merged/);
+    assert.ok(refExists(env.repo, "refs/heads/feature/merged"), "a dry run deletes nothing");
 
     const run = sweep(env, "--apply");
     assert.equal(run.status, 0, run.stderr);
-    assert.ok(!refExists(env.repo, "refs/heads/adam/merged"));
-    assert.ok(!refExists(env.repo, "refs/backup/adam/merged"));
+    assert.ok(!refExists(env.repo, "refs/heads/feature/merged"));
+    assert.ok(!refExists(env.repo, "refs/backup/feature/merged"));
     assert.ok(!refExists(env.repo, env.v2Ref));
     assert.ok(!refExists(env.repo, env.legacyRef));
-    for (const kept of ["refs/heads/adam/by-hand", "refs/backup/adam/by-hand", "refs/heads/adam/unmerged", "refs/heads/adam/live"]) {
+    for (const kept of ["refs/heads/feature/by-hand", "refs/backup/feature/by-hand", "refs/heads/feature/unmerged", "refs/heads/feature/live"]) {
       assert.ok(refExists(env.repo, kept), `${kept} kept`);
     }
-    assert.match(run.stdout, /skip 1\. adam\/unmerged at \w{10} \(approve adam\/unmerged@\w{10}\): 1 commit not on origin\/main/);
-    assert.match(run.stdout, /skip 2\. refs\/backup\/adam\/lost at \w{10} \(approve refs\/backup\/adam\/lost@\w{10}\): no T3 thread recorded adam\/lost/);
-    assert.ok(refExists(env.repo, "refs/backup/adam/lost"));
+    assert.match(run.stdout, /skip 1\. feature\/unmerged at \w{10} \(approve feature\/unmerged@\w{10}\): 1 commit not on origin\/main/);
+    assert.match(run.stdout, /skip 2\. refs\/backup\/feature\/lost at \w{10} \(approve refs\/backup\/feature\/lost@\w{10}\): no T3 thread recorded feature\/lost/);
+    assert.ok(refExists(env.repo, "refs/backup/feature/lost"));
   });
 
   it("deletes an approved item only at the tip it was approved at", () => {
     const env = setup("approve");
-    const stale = sweep(env, "--approve", `adam/unmerged@${env.merged.slice(0, 10)}`);
+    const stale = sweep(env, "--approve", `feature/unmerged@${env.merged.slice(0, 10)}`);
     assert.equal(stale.status, 0, stale.stderr);
-    assert.match(stale.stdout, /error: approve adam\/unmerged@\w{10}: adam\/unmerged is now at \w{10}; nothing deleted/);
-    assert.ok(refExists(env.repo, "refs/heads/adam/unmerged"));
+    assert.match(stale.stdout, /error: approve feature\/unmerged@\w{10}: feature\/unmerged is now at \w{10}; nothing deleted/);
+    assert.ok(refExists(env.repo, "refs/heads/feature/unmerged"));
 
-    const run = sweep(env, "--approve", `adam/unmerged@${env.unmerged.slice(0, 10)}`);
+    const run = sweep(env, "--approve", `feature/unmerged@${env.unmerged.slice(0, 10)}`);
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /deleted branch adam\/unmerged at \w{10} \(approved\)/);
-    assert.ok(!refExists(env.repo, "refs/heads/adam/unmerged"));
+    assert.match(run.stdout, /deleted branch feature\/unmerged at \w{10} \(approved\)/);
+    assert.ok(!refExists(env.repo, "refs/heads/feature/unmerged"));
   });
 
   it("keeps a branch whose worktree folder is gone, and still deletes and reports the rest", () => {
     const env = setup("prunable", { goneWorktree: true });
     const run = sweep(env, "--apply");
     assert.equal(run.status, 0, run.stderr);
-    assert.ok(refExists(env.repo, "refs/heads/adam/gone"));
-    assert.ok(!refExists(env.repo, "refs/heads/adam/merged"));
-    assert.match(run.stdout, /deleted branch adam\/merged/);
+    assert.ok(refExists(env.repo, "refs/heads/feature/gone"));
+    assert.ok(!refExists(env.repo, "refs/heads/feature/merged"));
+    assert.match(run.stdout, /deleted branch feature\/merged/);
     assert.match(run.stdout, /1 in a missing worktree \(git worktree prune\)/);
   });
 
   it("keeps a branch a worktree is rebasing", () => {
     const env = setup("rebasing");
     const worktree = join(dirname(env.repo), "worktrees", "rebasing");
-    git(env.repo, "worktree", "add", "--quiet", worktree, "adam/merged");
+    git(env.repo, "worktree", "add", "--quiet", worktree, "feature/merged");
     const rebase = spawnSync("git", ["rebase", "--quiet", "--exec", "false", "HEAD~1"], { cwd: worktree, encoding: "utf8" });
     assert.notEqual(rebase.status, 0, "the rebase stops at its failing exec");
     assert.match(git(env.repo, "worktree", "list", "--porcelain"), /detached/);
 
     const run = sweep(env, "--apply");
     assert.equal(run.status, 0, run.stderr);
-    assert.ok(refExists(env.repo, "refs/heads/adam/merged"));
+    assert.ok(refExists(env.repo, "refs/heads/feature/merged"));
     assert.match(run.stdout, /2 still in a worktree/);
   });
 
   it("keeps a branch a rebase in a worktree will update", () => {
     const env = setup("updating");
     const worktree = join(dirname(env.repo), "worktrees", "top");
-    git(env.repo, "worktree", "add", "--quiet", "-b", "adam/top", worktree, "adam/merged");
+    git(env.repo, "worktree", "add", "--quiet", "-b", "feature/top", worktree, "feature/merged");
     git(worktree, "commit", "--quiet", "--allow-empty", "-m", "top");
     const rebase = spawnSync("git", ["rebase", "--quiet", "--update-refs", "--exec", "false", "HEAD~2"], { cwd: worktree, encoding: "utf8" });
     assert.notEqual(rebase.status, 0, "the rebase stops at its failing exec");
 
     const run = sweep(env, "--apply");
     assert.equal(run.status, 0, run.stderr);
-    assert.ok(refExists(env.repo, "refs/heads/adam/merged"));
+    assert.ok(refExists(env.repo, "refs/heads/feature/merged"));
   });
 
   it("reports a deletion that fails, and an unreadable record, on one line each and deletes the rest", () => {
     const env = setup("failing");
     const gitDir = join(env.repo, ".git");
-    writeFileSync(join(gitDir, "refs", "heads", "adam", "merged.lock"), "", "utf8");
+    writeFileSync(join(gitDir, "refs", "heads", "feature", "merged.lock"), "", "utf8");
     writeFileSync(join(gitDir, "git-sweep.json"), "{ not json", "utf8");
 
     const run = sweep(env, "--apply");
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /error: refs\/heads\/adam\/merged: not deleted: /);
+    assert.match(run.stdout, /error: refs\/heads\/feature\/merged: not deleted: /);
     assert.match(run.stdout, /error: .*git-sweep\.json is unreadable/);
     assert.ok(run.stdout.trimEnd().split("\n").slice(1).every((l) => l.startsWith("  ")), run.stdout);
-    assert.ok(refExists(env.repo, "refs/heads/adam/merged"));
-    assert.ok(refExists(env.repo, "refs/backup/adam/merged"));
+    assert.ok(refExists(env.repo, "refs/heads/feature/merged"));
+    assert.ok(refExists(env.repo, "refs/backup/feature/merged"));
     assert.ok(!refExists(env.repo, env.v2Ref));
     assert.ok(!refExists(env.repo, env.legacyRef));
   });
@@ -283,14 +283,14 @@ describe("sweep", () => {
     const run = sweep(missing, "--apply");
     assert.equal(run.status, 1);
     assert.match(run.stderr, /T3 schema changed: thread t-extra lacks lineage/);
-    assert.ok(refExists(missing.repo, "refs/heads/adam/merged"));
+    assert.ok(refExists(missing.repo, "refs/heads/feature/merged"));
 
     const unreadable = { branch: null, worktreePath: null, settledOverride: "settled", settledAt: "yesterday-ish", lineage: null };
     const time = setup("time", { extraPayload: unreadable });
     const timed = sweep(time, "--apply");
     assert.equal(timed.status, 1);
     assert.match(timed.stderr, /T3 schema changed: thread t-extra has an unreadable time yesterday-ish/);
-    assert.ok(refExists(time.repo, "refs/heads/adam/merged"));
+    assert.ok(refExists(time.repo, "refs/heads/feature/merged"));
   });
 
   it("stops before changing anything when T3's database lacks a column it reads", () => {
@@ -298,6 +298,6 @@ describe("sweep", () => {
     const run = sweep(env, "--apply");
     assert.equal(run.status, 1);
     assert.match(run.stderr, /T3 schema changed: orchestration_v2_projection_threads lacks deleted_at/);
-    assert.ok(refExists(env.repo, "refs/heads/adam/merged"));
+    assert.ok(refExists(env.repo, "refs/heads/feature/merged"));
   });
 });

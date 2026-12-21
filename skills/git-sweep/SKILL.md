@@ -12,7 +12,7 @@ disable-model-invocation: true
 - `apply`: delete, and record each skipped item. An item an earlier apply run reported, in the same state, is **kept**: listed after the new ones with the date it was first reported.
 - `approve <item>@<sha>...`: the user's **approval** of skipped items, each named as the report printed it. Implies `apply`. It deletes that item only while its tip is still that commit.
 
-A reply to a report in this thread is an answer (step 4), whether `yes`, `yes, but 3 keep`, or `approve adam/fix-login@1a2b3c4d5e`.
+A reply to a report in this thread is an answer (step 4), whether `yes`, `yes, but 3 keep`, or `approve feature/fix-login@1a2b3c4d5e`.
 
 ## 1. Run
 
