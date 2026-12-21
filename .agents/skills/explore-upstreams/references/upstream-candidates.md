@@ -20,8 +20,9 @@ The [skill roadmap](../../../../docs/skill-roadmap.md) compares their workflows 
 
 ## How we use these suites
 
-- **Matt Pocock Skills** is the upstream for [Guide Me](../../../../docs/skills/guide-me.md#sources) (`grilling`), [Guide With Docs](../../../../docs/skills/guide-with-docs.md#sources) (`grill-with-docs`), [Diagnosing Bugs](../../../../docs/skills/diagnosing-bugs.md#sources) (`diagnosing-bugs`) and [Writing for Agents](../../../../docs/skills/writing-for-agents.md#sources) (`writing-for-agents`).
+- **Matt Pocock Skills** is the upstream for [Guide Me](../../../../docs/skills/guide-me.md#sources) (`grilling`), [Guide With Docs](../../../../docs/skills/guide-with-docs.md#sources) (`grill-with-docs`), [Domain Modeling](../../../../docs/skills/domain-modeling.md#sources) (`domain-modeling`), [Diagnosing Bugs](../../../../docs/skills/diagnosing-bugs.md#sources) (`diagnosing-bugs`) and [Writing for Agents](../../../../docs/skills/writing-for-agents.md#sources) (`writing-for-agents`).
 - **Agent Skills**' `interview-me` is an [influence](../../../../docs/skills/guide-me.md#influences) on Guide Me, which states the goal it designs for and names what is out of scope.
+- **Agent Skills**' `documentation-and-adrs` is an [influence](../../../../docs/skills/domain-modeling.md#influences) on Domain Modeling, which matches a project's existing decision-record convention.
 - **tstack** is the upstream for [Council](../../../../docs/skills/council.md#sources) (`council`).
 - The `council` skill in **tstack** is an [influence](../../../../docs/skills/carry-me.md#influences) on Carry Me, which seeks a second opinion from a different model family.
 - **tstack**'s `sol-loop`, **Matt Pocock Skills**' `code-review` and **Agent Skills**' `code-review-and-quality` are [influences](../../../../docs/skills/council.md#influences) on Council.

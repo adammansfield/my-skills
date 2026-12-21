@@ -7,6 +7,7 @@ My repository of agent skills for each stage of a development workflow. Many ada
 | Understand | `tutor-me` | Explain a subsystem or a change plainly and at your pace, with diagrams built up one part at a time. | Lauren Tan's [`teach`][pstack-teach] |
 | Design | `carry-me` | An agent-led design interview that makes nearly every decision itself and asks only when a wrong guess would be costly. | `guide-me` |
 | Design | `carry-with-docs` | `carry-me` with glossary and design decision documentation. | `guide-with-docs` |
+| Design | `domain-modeling` | Challenge a project's domain terms as you design, and record them in its glossary and its hard-to-reverse decisions in decision records. | Matt Pocock's [`domain-modeling`][matt-domain-modeling] |
 | Design | `guide-me` | A guided design interview that decides by default and asks you at the consequential choices. | Matt Pocock's [`grilling`][matt-grilling] |
 | Design | `guide-with-docs` | `guide-me` with glossary and design decision documentation. | Matt Pocock's [`grill-with-docs`][matt-grill-with-docs] |
 | Design | `improve-architecture` | Survey existing code for structural improvements, then design the ones you pick. | Matt Pocock's [`improve-codebase-architecture`][matt-improve-codebase-architecture] (influence) |
@@ -42,6 +43,7 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 - **See which skills you use:** say "report skill usage".
 
 [matt-diagnosing-bugs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md
+[matt-domain-modeling]: https://github.com/mattpocock/skills/blob/main/skills/engineering/domain-modeling/SKILL.md
 [matt-grill-with-docs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/grill-with-docs/SKILL.md
 [matt-grilling]: https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
 [matt-implement]: https://github.com/mattpocock/skills/blob/main/skills/engineering/implement/SKILL.md
