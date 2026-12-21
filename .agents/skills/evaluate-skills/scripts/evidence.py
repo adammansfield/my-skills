@@ -53,9 +53,10 @@ def claude_turn(row: dict[str, object], *, anchor: str) -> Turn | None:
     message = usage.as_object(row.get("message"))
     parts = usage.texts(message.get("content"))
     if anchor:
-        for part in parts:
+        for index, part in enumerate(parts):
             if part.lstrip().startswith(usage.MARKER):
-                return Turn(role, "", part.partition("\n")[2])
+                loaded = "\n".join(parts[index:]).lstrip().partition("\n")[2]
+                return Turn(role, "", loaded)
         return None
     return Turn(role, "\n".join(parts))
 

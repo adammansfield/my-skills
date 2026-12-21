@@ -69,6 +69,20 @@ class Evidence(unittest.TestCase):
         return {"type": "message", "role": "user", "content":
                 "<skill><name>alpha</name><path>skills/alpha/SKILL.md</path>\n" + body + "\n</skill>"}
 
+    def test_claude_split_marker_keeps_following_text_blocks(self):
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("commit", "-qm", "skills")
+        load = marker(self.skill, "s1", TIME)
+        load["message"]["content"] = [
+            {"type": "text", "text": "\n" + usage.MARKER + " " + str(self.skill)},
+            {"type": "text", "text": "body"},
+        ]
+        write_jsonl(self.root / "claude/projects/s1.jsonl", [load])
+        key = self.evidence()["loads"][0]["key"]
+        lookup = self.evidence("--load", key, "--ref", "HEAD")
+        self.assertEqual(lookup["loads"][0]["matches"], {self.git("rev-parse", "HEAD"): "full"})
+
     def test_multi_skill_message_keeps_request_and_checks_each_block_separately(self):
         self.git("init", "-q")
         self.git("add", ".")
