@@ -5,13 +5,11 @@ description: Use when the user requests "improve architecture" or wants to find 
 
 # Improve Architecture
 
-Make the code easier for a person to understand and change. Aim for a few deep modules: the reader knows what each one owns and how they interact, and can leave the insides to an agent.
-
-The survey is read-only. The user picks changes from it, an interview designs them, and building is a separate request.
+Survey existing code for changes that make it easier for a person to understand, then design the ones the user picks. The survey is read-only, and building is a separate request.
 
 ## What makes a candidate
 
-Aim for code a person can understand and change by knowing its modules' interfaces and how they interact, leaving the insides to an agent. Rank candidates by how far they bring the code toward that. A bug counts only as evidence of a structural problem; mention a serious unrelated one briefly, apart from the candidates.
+Aim for code a person can understand and change by knowing its modules' interfaces and how they interact, leaving the insides to an agent. A bug counts only as evidence of a structural problem; mention a serious unrelated one briefly, apart from the candidates.
 
 A module is anything with an interface and an implementation, from a function to a package. Its interface is everything a caller must know to use it, including call order, invariants and error modes. Judge structure by three ideas:
 
@@ -33,21 +31,21 @@ A candidate must remove branches, invalid states or concepts a reader has to hol
 
 ## Survey
 
-1. **Read the limits first.** Read the project's instructions, glossary, decision records and docs. Note every limit that could rule out or reorder a change, with its source.
+1. **Read the limits first.** Read the project's agent instructions, glossary and decision records, and the docs for the area surveyed. Note every limit that could rule out or reorder a change, such as a memory budget or a compatibility promise, with its source.
 2. **Read the code.** Cover the area the user named, or else the whole codebase. If that is too much to read, map its main parts, then follow the files that change most and what they touch. Record what you covered, the commit and any uncommitted work.
 3. **Find candidates** as described above. For each part, note what it owns, what its callers must know and what it relies on, listing each job in a file separately. Check the parts you would leave alone the same way, one job at a time.
-4. **Check every claim against the code**, including each connection you draw and each part you call sound. Read the history for why code exists before proposing to delete it. Count what you can and label estimates. Run experiments in a scratch copy. Keep a candidate that contradicts a decision record only when the problem justifies reopening that decision, and name the record.
-5. **Number the changes in the order to tackle them.** Weigh how much less a reader would have to understand against the cost, risk and limits. Give each change worth doing alone its own number, and put small independent ones first unless a larger one would make them unnecessary. A change depends on another only when it cannot be built without it. The order must work if the user takes them all.
+4. **Check every claim against the code**, including each connection you draw and each part you call sound. Read the history for why code exists before proposing to delete it. Count what you can and label estimates. Where running code would settle a claim, run it in a scratch copy outside the checkout. Keep a candidate that contradicts a decision record only when the problem justifies reopening that decision, and name the record.
+5. **Rate, then number the changes.** Set each one's strength by weighing how far it brings the code toward the aim above against the cost, risk and limits. Then number them in the order to tackle them. Give each change worth doing alone its own number, and put small independent ones first unless a larger one would make them unnecessary. A change depends on another only when it cannot be built without it. The order must work if the user takes them all.
 
 ## Present
 
 Put the survey on an HTML page if your harness can show one in the conversation:
 
-1. **Today.** The scope, commit and limits that shaped the order, then a map of the modules: a Mermaid diagram of how they connect, and a short table of what each owns and what others must know to use it. Show separate jobs in one file separately. Keep the map to about eight parts by grouping. If nothing is worth changing, say so and stop here.
-2. **Changes**, grouped by the part of the map they affect. For each, give its number, a title, a strength (strong, worth exploring or speculative), the problem with file and line evidence, the change in plain words, leaving exact interfaces to the interview, and what a reader can then ignore or change in one place. Name a dependency only when there is one. Say what should stay as it is, or what you decided against, only where that affects a choice. Draw one before-and-after pair per group, labelled with the numbers, and another for any change that pair leaves unclear.
-3. **After all changes.** The same map, with the changed parts marked by number. Skip it if a pair above already shows this.
+1. **Today.** The scope, the commit with any uncommitted work, and the limits that shaped the order, then a map of the modules: a Mermaid diagram of how they connect, and a short table of what each owns and what others must know to use it. Show separate jobs in one file separately. Keep the map to about eight parts by grouping. If nothing is worth changing, say so and end the page and the reply there.
+2. **Changes**, grouped by the part of the map they affect, with the groups ordered by their lowest number. For each, give its number, a title, a strength (strong, worth exploring or speculative), the problem with file and line evidence, the change in plain words, leaving exact interfaces to the interview, and what a reader can then ignore or change in one place. Name a dependency only when there is one. Say what should stay as it is, or what you decided against, only where that affects a choice. Draw one before-and-after pair per group, labelled with the numbers, and another for any change that pair leaves unclear.
+3. **After all changes.** The same diagram with every change made and the changed parts marked by number. Skip it only when a single pair already shows the whole map.
 
-Draw before and after as two separate diagrams, side by side when the page is at least 600 px wide and stacked, before above after, when it is narrower. Load Mermaid's classic script build (`mermaid.min.js`), because a preview can be captured before the module build has drawn. Keep every diagram narrow, with few boxes side by side, because a wide one shrinks to fit a phone until its labels can't be read. Check the page at desktop and phone width, then show it, because the user can't see your preview. If you can't show a page or it fails to render, put the survey in the reply, with `mermaid` code blocks if your harness draws them, or text diagrams if not. Write a report file only when asked.
+Draw before and after as two separate diagrams, side by side when the page is at least 600 px wide and stacked, before above after, when it is narrower. Load Mermaid's classic script build (`mermaid.min.js`), because a preview can be captured before the module build has drawn. Keep every diagram narrow enough to read its labels on a phone, top-down or left-to-right, whichever is narrower. Check the page at desktop and phone width, then show it, because the user can't see your preview. If you can't show a page or it fails to render, put the survey in the reply, with `mermaid` code blocks if your harness draws them, or text diagrams if not. Write a report file only when asked.
 
 End the reply with a numbered list of the changes in order, one line each, with any dependency. Recommend which are most worth designing, and ask which to design: one, several or all. Name the interview skill you will use, so the user can choose another in the same reply.
 
