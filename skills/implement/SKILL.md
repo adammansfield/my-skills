@@ -17,7 +17,7 @@ Record the starting commit before editing. Inspect staged, unstaged and untracke
 
 Prefer a complete path through the affected layers. Among ready changes, tackle uncertainty early. For a migration or repetitive edit, establish a baseline and check one coherent batch before starting the next.
 
-- For testable behavior, follow [Test-first changes](#test-first-changes) before choosing the testing interface or editing production code.
+- For testable behavior, follow [Test-first changes](#test-first-changes) before choosing a seam or editing production code.
 - For other changes, choose a direct check that can reveal a mistake, such as rendering the edited output or running the affected command. Report what the check cannot establish.
 - If evidence invalidates a design decision, revisit the affected choices before continuing.
 

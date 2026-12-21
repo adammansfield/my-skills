@@ -18,7 +18,7 @@ A confirmed [Guide Me](guide-me.md) or [Carry Me](carry-me.md) conversation is s
 
 ## Test-first changes
 
-The test-first guidance lives in `SKILL.md`, in a `## Test-first changes` section after the steps, and the build step points to it for testable behavior before the agent chooses a testing interface or edits production code.
+The test-first guidance lives in `SKILL.md`, in a `## Test-first changes` section after the steps, and the build step points to it for testable behavior before the agent chooses a seam or edits production code.
 
 - _Why:_ This guidance was once a separate `tdd` skill that Implement called by name. Implement was its only caller, and outside an Implement run the user prefers to leave building and testing to the agent, so nothing should load test-first guidance on its own. Every Implement run that changes code needs the guidance, so a reference file would save little and add a read the agent can skip.
 
