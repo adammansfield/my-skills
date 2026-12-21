@@ -61,10 +61,8 @@ If setup is awkward, sketch the call a real consumer would make and reconsider t
 
 ### Anti-patterns
 
-- **Implementation coupling.** A test that mocks internal collaborators, tests private methods or verifies through a side channel can break when you refactor. For example, read a saved record back through the public interface.
 - **Tautological assertions.** If the assertion recomputes the expected value the way the code does (`expect(add(a, b)).toBe(a + b)`), both can share the same mistake. Take expected values from an independent source of truth such as a known-good literal, a worked example or the spec.
 - **Mock drift.** A boundary mock returns, raises or writes something the real dependency never would. Base the mock's behavior on a recorded response, the dependency's docs or types, or a contract test.
-- **Horizontal slicing.** Writing all tests first commits you to a test structure before you understand the implementation. Work in **vertical slices**. Let what you learned in each cycle guide the next test.
 
 ### Rules of the loop
 

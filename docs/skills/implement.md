@@ -28,9 +28,11 @@ Tests verify behavior through public interfaces and read like a specification, a
 
 A seam is the public interface where behavior is observed. Honor seams agreed with the user or specified in the design or spec, since a spec can supply a tested interface. Otherwise use the design, real callers and nearby tests to pick the smallest public interface that exercises the behavior. If setup is awkward, sketch a real call and reconsider the interface. Avoid exposing private state or adding abstractions just for tests.
 
-Keep four anti-patterns, each with its fix: implementation coupling, tautological assertions, mock drift and horizontal slicing. Work through one seam, one failing test and one minimal implementation at a time, so each result informs the next test.
+Keep two anti-patterns, each with its fix: tautological assertions and mock drift. Work through one seam, one failing test and one minimal implementation at a time, so each result informs the next test.
 
-The skill ships no example files. Textbook advice on good tests and on mocking only at boundaries is what agents already follow. The anti-patterns keep the cases they still get wrong.
+The skill ships no example files. Textbook advice on good tests and on mocking only at boundaries is what agents already follow. The anti-patterns keep the cases they still get wrong that no other rule covers.
+
+- _Why:_ Implementation coupling and horizontal slicing were also listed, but the refactor question already rejects a coupled test and the one-slice-per-cycle rule already rules out writing every test first.
 
 Run the focused test before implementation, and for a bug reproduce the reported symptom. The first run shows the test can detect this failure. Investigate an unexpected pass or an unrelated failure before editing production code, and report behavior that already works. Make the smallest change that passes, rerun the same test and keep its expectations intact. Make optional small cleanups only while green, rerunning after each, so their effects stay observable without a separate review.
 
