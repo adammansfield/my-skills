@@ -1,11 +1,14 @@
 """Exercise the metadata guardrail and its staged-file behavior using only stdlib."""
 
 import importlib.util
+import io
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 SPEC = importlib.util.spec_from_file_location("check_skills", Path(__file__).with_name("check_skills.py"))
@@ -461,6 +464,65 @@ class Hook(unittest.TestCase):
         script.write_text("example\n")
         self.git("add", ".")
         self.assertTrue(checker.staged_tooling_changed(self.root))
+
+    def test_staged_script_filter_includes_typescript_deletions(self):
+        self.git("add", ".")
+        self.assertFalse(checker.staged_scripts_changed(self.root))
+        script = self.root / "skills/example/scripts/example.mts"
+        script.parent.mkdir()
+        script.write_text("export {};\n")
+        self.git("add", ".")
+        self.assertTrue(checker.staged_scripts_changed(self.root))
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                 "-c", "core.hooksPath=/dev/null", "commit", "-qm", "Fixture")
+        self.assertFalse(checker.staged_scripts_changed(self.root))
+        script.unlink()
+        self.git("add", "-u")
+        self.assertTrue(checker.staged_scripts_changed(self.root))
+
+    def test_script_tests_without_node_fail_and_name_node(self):
+        (self.root / "skills/example/scripts").mkdir()
+        (self.root / "skills/example/scripts/example.test.mts").write_text("export {};\n")
+        stderr = io.StringIO()
+        with mock.patch.object(checker.shutil, "which", return_value=None), mock.patch("sys.stderr", stderr):
+            self.assertEqual(checker.run_script_tests(self.root, {}), 1)
+        self.assertIn("Node 22.18 or newer", stderr.getvalue())
+        self.assertIn("skills/example/scripts/example.test.mts", stderr.getvalue())
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node on PATH")
+    def test_hook_runs_skill_script_tests_when_a_script_is_staged(self):
+        tools = self.root / "tools"
+        tools.mkdir()
+        for module in Path(checker.__file__).parent.glob("*.py"):
+            if not module.name.startswith("test_"):
+                (tools / module.name).write_bytes(module.read_bytes())
+        (tools / "test_pass.py").write_text("import unittest\n\nclass Pass(unittest.TestCase):\n"
+                                            "    def test_pass(self):\n        pass\n")
+        hook = self.root / ".githooks/pre-commit"
+        hook.parent.mkdir()
+        hook.write_bytes((Path(__file__).resolve().parents[1] / ".githooks/pre-commit").read_bytes())
+        hook.chmod(0o755)
+        self.git("config", "core.hooksPath", ".githooks")
+        self.git("config", "user.name", "Metadata Test")
+        self.git("config", "user.email", "test@example.invalid")
+        test = self.root / "skills/example/scripts/gate.test.mts"
+        test.parent.mkdir()
+        failing = 'import { it } from "node:test";\nit("gate", () => { throw new Error("script gate failed"); });\n'
+        test.write_text(failing)
+        self.git("add", ".")
+        with self.assertRaises(subprocess.CalledProcessError) as failed:
+            self.git("commit", "-qm", "Should fail script tests")
+        self.assertIn(b"script gate failed", failed.exception.output)
+        test.write_text(failing.replace('throw new Error("script gate failed");', ""))
+        self.git("add", ".")
+        self.git("commit", "-qm", "Passing script tests")
+
+        # Unstaged script edits do not trigger script tests for a skill-only commit.
+        test.write_text(failing)
+        self.skill.write_text(SKILL.replace("Example instructions.", "Updated example instructions."))
+        self.git("add", "skills/example/SKILL.md")
+        output = self.git("commit", "-qm", "Skill-only change")
+        self.assertIn(b"Script tests skipped", output)
 
 
 if __name__ == "__main__":

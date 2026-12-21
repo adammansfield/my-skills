@@ -5,6 +5,7 @@ import argparse
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shutil
 import subprocess
 import sys
 from typing import NamedTuple
@@ -202,13 +203,33 @@ def staged_tooling_changed(root):
     return any(path.startswith(("tools/", ".githooks/")) or path.endswith(".py") for path in paths)
 
 
+def staged_scripts_changed(root):
+    # Skill scripts in TypeScript carry their own tests, which Node runs.
+    paths = git_list(root, "diff", "--cached", "--name-only", "--no-renames")
+    return any(path.endswith(".mts") for path in paths)
+
+
+def run_script_tests(root, env):
+    """Run every skill script's Node tests in the working tree; 1 when Node is missing."""
+    tests = sorted(path.relative_to(root).as_posix() for path in Path(root).glob("skills/*/scripts/*.test.mts"))
+    if not tests:
+        return 0
+    node = shutil.which("node")
+    if node is None:
+        print("Node 22.18 or newer must be on PATH to run " + ", ".join(tests), file=sys.stderr)
+        return 1
+    return subprocess.run([node, "--test", *tests], cwd=root, env=env).returncode
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--staged", action="store_true", help="check Git's index instead of working files")
     tests = parser.add_mutually_exclusive_group()
-    tests.add_argument("--tests", action="store_true", help="also run the working-tree Python test suite")
+    tests.add_argument("--tests", action="store_true",
+                       help="also run the working-tree Python test suite and skill script tests")
     tests.add_argument("--tests-if-tools-changed", action="store_true",
-                       help="with --staged, run tests only for staged tools/ or .githooks/ changes")
+                       help="with --staged, run Python tests for staged tooling changes and script "
+                            "tests for staged TypeScript changes")
     args = parser.parse_args()
     if args.tests_if_tools_changed and not args.staged:
         parser.error("--tests-if-tools-changed requires --staged")
@@ -218,15 +239,20 @@ def main():
         print("\n".join(errors), file=sys.stderr)
         return 1
     print("Skill metadata and doc checks passed ({}).".format("staged" if args.staged else "working tree"), flush=True)
+    # A hook inherits the commit's Git environment, such as `git commit -a`'s temporary index;
+    # tests run Git in their own repositories and must not write into it.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    failed = False
     if args.tests or (args.tests_if_tools_changed and staged_tooling_changed(root)):
-        # A hook inherits the commit's Git environment, such as `git commit -a`'s temporary
-        # index; tests run Git in their own repositories and must not write into it.
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        return subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tools",
-                               "-p", "test_*.py"], cwd=root, env=env).returncode
-    if args.tests_if_tools_changed:
+        failed |= subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tools",
+                                  "-p", "test_*.py"], cwd=root, env=env).returncode != 0
+    elif args.tests_if_tools_changed:
         print("Python tests skipped (no staged tooling or hook changes).")
-    return 0
+    if args.tests or (args.tests_if_tools_changed and staged_scripts_changed(root)):
+        failed |= run_script_tests(root, env) != 0
+    elif args.tests_if_tools_changed:
+        print("Script tests skipped (no staged TypeScript changes).")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
