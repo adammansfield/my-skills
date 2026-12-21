@@ -5,9 +5,13 @@ description: Use when the user requests "improve architecture" or wants to find 
 
 # Improve Architecture
 
-Survey existing code for structural improvements, present ranked **candidates**, then design the ones the user picks. The survey is read-only; code changes wait for an agreed design.
+Make the code easier for a person to understand and change. Aim for a few deep modules: the reader knows what each one owns and how they interact, and can leave the insides to an agent.
+
+The survey is read-only. The user picks changes from it, an interview designs them, and building is a separate request.
 
 ## What makes a candidate
+
+Aim for code a person can understand and change by knowing its modules' interfaces and how they interact, leaving the insides to an agent. Rank candidates by how far they bring the code toward that. A bug counts only as evidence of a structural problem; mention a serious unrelated one briefly, apart from the candidates.
 
 A module is anything with an interface and an implementation, from a function to a package. Its interface is everything a caller must know to use it, including call order, invariants and error modes. Judge structure by three ideas:
 
@@ -17,36 +21,35 @@ A module is anything with an interface and an implementation, from a function to
 
 Look for:
 
-- Shallow modules: one concept takes many small files to follow, or functions were split out for testing while the bugs sit in how they are called.
-- Leaks: callers depend on a module's internals, or behavior cannot be tested through its interface.
-- State with more than one owner, or one task with several supported ways to do it.
-- Code to delete: pass-throughs, dead paths, and support for cases that no longer occur. Read the history for why it exists before proposing to remove it.
+- Shallow modules: one concept takes many places to follow, or functions were split out for testing while the bugs sit in how they are called.
+- One file or module doing several jobs.
+- Leaks: modules depend on each other's internals or call each other in a circle, or behavior cannot be tested through its interface.
+- State or rules with several owners or the wrong one, including rules reimplemented in tests or left for every caller to check.
+- One task with several supported ways to do it.
+- Code to delete: pass-throughs, dead paths, and support for cases that no longer occur.
 - Names that disagree with the glossary or with what the code now does.
 
-A candidate must remove branches, invalid states or concepts a reader has to hold, bring a change now made in several places into one, or correct a name that misleads a reader. Moving the same complexity elsewhere does not count. Leave out dependency upgrades, missing tests and general documentation.
+A candidate must remove branches, invalid states or concepts a reader has to hold, bring a change now made in several places into one, give a job, state or a rule its proper owner, or correct a name that misleads a reader. A split or move counts when you can name what a reader could then use or change without understanding the rest; a shorter file alone does not. Leave out dependency upgrades, missing tests and general documentation.
 
 ## Survey
 
-1. **Scope.** Take the area the user named. Otherwise find the hot spots, the files that keep recurring in recent commits, because easier changes pay off most where changes keep landing. Record the current commit and any uncommitted work in scope.
-2. **Find the hard constraints.** Read the project's agent instructions, glossary, and the decision records and docs for that area. List every limit that could reorder or rule out a candidate, such as a memory or stack budget, a performance target, or a compatibility promise, with its source.
-3. **Explore.** Read a small scope yourself. For a larger one, send one read-only sub-agent with a fresh context window to walk the code, so what it reads stays out of the interview. Give it the scope, the constraints and the section above, and ask for candidates with file and line evidence and for the parts that are already deep.
-4. **Check every candidate against the code.** Open the cited lines yourself and drop any candidate whose problem does not hold. Where running code would settle a claim, test it in a scratch copy outside the checkout. Count what you can count, and label the rest as estimates. Keep a candidate that contradicts a decision record only when the problem justifies reopening that decision, and name the record.
-5. **Rank and order.** Weigh the benefit against the cost, risk and constraints, then work out which candidates depend on, overlap with or replace others. The order must work if the user takes all of them.
+1. **Read the limits first.** Read the project's instructions, glossary, decision records and docs. Note every limit that could rule out or reorder a change, with its source.
+2. **Read the code.** Cover the area the user named, or else the whole codebase. If that is too much to read, map its main parts, then follow the files that change most and what they touch. Record what you covered, the commit and any uncommitted work.
+3. **Find candidates** as described above. For each part, note what it owns, what its callers must know and what it relies on, listing each job in a file separately. Check the parts you would leave alone the same way, one job at a time.
+4. **Check every claim against the code**, including each connection you draw and each part you call sound. Read the history for why code exists before proposing to delete it. Count what you can and label estimates. Run experiments in a scratch copy. Keep a candidate that contradicts a decision record only when the problem justifies reopening that decision, and name the record.
+5. **Number the changes in the order to tackle them.** Weigh how much less a reader would have to understand against the cost, risk and limits. Give each change worth doing alone its own number, and put small independent ones first unless a larger one would make them unnecessary. A change depends on another only when it cannot be built without it. The order must work if the user takes them all.
 
 ## Present
 
-Put the candidates in the reply as a numbered list, in the order to tackle them. Give each one:
+Put the survey on an HTML page if your harness can show one in the conversation:
 
-- a short title and a strength: strong, worth exploring or speculative
-- the files, and the problem with its evidence
-- the change in plain words, leaving exact interfaces to the interview
-- the benefit, and what it depends on
+1. **Today.** The scope, commit and limits that shaped the order, then a map of the modules: a Mermaid diagram of how they connect, and a short table of what each owns and what others must know to use it. Show separate jobs in one file separately. Keep the map to about eight parts by grouping. If nothing is worth changing, say so and stop here.
+2. **Changes**, grouped by the part of the map they affect. For each, give its number, a title, a strength (strong, worth exploring or speculative), the problem with file and line evidence, the change in plain words, leaving exact interfaces to the interview, and what a reader can then ignore or change in one place. Name a dependency only when there is one. Say what should stay as it is, or what you decided against, only where that affects a choice. Draw one before-and-after pair per group, labelled with the numbers, and another for any change that pair leaves unclear.
+3. **After all changes.** The same map, with the changed parts marked by number. Skip it if a pair above already shows this.
 
-Around the list, state the scope, the surveyed commit with any uncommitted work, and the constraints that affected the ranking, and name the parts that are already well structured and should stay as they are. If nothing is worth changing, say so and stop there.
+Draw before and after as two separate diagrams, side by side when the page is at least 600 px wide and stacked, before above after, when it is narrower. Load Mermaid's classic script build (`mermaid.min.js`), because a preview can be captured before the module build has drawn. Keep every diagram narrow, with few boxes side by side, because a wide one shrinks to fit a phone until its labels can't be read. Check the page at desktop and phone width, then show it, because the user can't see your preview. If you can't show a page or it fails to render, put the survey in the reply, with `mermaid` code blocks if your harness draws them, or text diagrams if not. Write a report file only when asked.
 
-Draw a small before-and-after diagram for each candidate where structure is easier seen than described. If your harness can show an HTML page in the conversation, put the diagrams there, labelled with the candidates' numbers, and leave the wording to the list. Draw before and after as two separate Mermaid diagrams, side by side when the page is at least 600 px wide and stacked, before above after, when it is narrower. Load Mermaid's classic script build (`mermaid.min.js`), because a preview can be captured before the module build has drawn. Check the page at desktop and phone width, then show it, because the user can't see your preview. If you can't show a page or it fails to render, use `mermaid` code blocks in the list if your harness draws them, or text diagrams if not. Write a report file only when asked.
-
-End by recommending which candidates are most worth designing, with any they depend on, and asking which to design: one, several or all. Name the interview skill you will use, so the user can choose another in the same reply.
+End the reply with a numbered list of the changes in order, one line each, with any dependency. Recommend which are most worth designing, and ask which to design: one, several or all. Name the interview skill you will use, so the user can choose another in the same reply.
 
 ## Design the picks
 
