@@ -203,15 +203,24 @@ def staged_tooling_changed(root):
     return any(path.startswith(("tools/", ".githooks/")) or path.endswith(".py") for path in paths)
 
 
-def staged_scripts_changed(root):
-    # Skill scripts in TypeScript carry their own tests, which Node runs.
-    paths = git_list(root, "diff", "--cached", "--name-only", "--no-renames")
-    return any(path.endswith(".mts") for path in paths)
+def script_tests(root):
+    """Every skill script's Node tests in the working tree."""
+    return sorted(path.relative_to(root).as_posix() for path in Path(root).glob("skills/*/scripts/*.test.mts"))
 
 
-def run_script_tests(root, env):
-    """Run every skill script's Node tests in the working tree; 1 when Node is missing."""
-    tests = sorted(path.relative_to(root).as_posix() for path in Path(root).glob("skills/*/scripts/*.test.mts"))
+def staged_script_tests(root):
+    """The script tests of each skill with staged TypeScript changes, or every skill's when a
+    staged TypeScript file lies outside a skill and may be shared."""
+    paths = [path for path in git_list(root, "diff", "--cached", "--name-only", "--no-renames")
+             if path.endswith(".mts")]
+    if any(not path.startswith("skills/") or path.count("/") < 2 for path in paths):
+        return script_tests(root)
+    skills = {path.split("/")[1] for path in paths}
+    return [test for test in script_tests(root) if test.split("/")[1] in skills]
+
+
+def run_script_tests(root, env, tests):
+    """Run the given Node tests; 1 when Node is missing."""
     if not tests:
         return 0
     node = shutil.which("node")
@@ -229,7 +238,7 @@ def main():
                        help="also run the working-tree Python test suite and skill script tests")
     tests.add_argument("--tests-if-tools-changed", action="store_true",
                        help="with --staged, run Python tests for staged tooling changes and script "
-                            "tests for staged TypeScript changes")
+                            "tests of skills with staged TypeScript changes")
     args = parser.parse_args()
     if args.tests_if_tools_changed and not args.staged:
         parser.error("--tests-if-tools-changed requires --staged")
@@ -248,10 +257,11 @@ def main():
                                   "-p", "test_*.py"], cwd=root, env=env).returncode != 0
     elif args.tests_if_tools_changed:
         print("Python tests skipped (no staged tooling or hook changes).")
-    if args.tests or (args.tests_if_tools_changed and staged_scripts_changed(root)):
-        failed |= run_script_tests(root, env) != 0
+    to_run = script_tests(root) if args.tests else staged_script_tests(root) if args.tests_if_tools_changed else []
+    if to_run:
+        failed |= run_script_tests(root, env, to_run) != 0
     elif args.tests_if_tools_changed:
-        print("Script tests skipped (no staged TypeScript changes).")
+        print("Script tests skipped (no staged TypeScript changes in a skill with tests).")
     return 1 if failed else 0
 
 

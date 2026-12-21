@@ -465,27 +465,39 @@ class Hook(unittest.TestCase):
         self.git("add", ".")
         self.assertTrue(checker.staged_tooling_changed(self.root))
 
-    def test_staged_script_filter_includes_typescript_deletions(self):
+    def test_staged_script_tests_are_those_of_the_skills_whose_typescript_changed(self):
+        for skill in ("example", "other"):
+            (self.root / "skills" / skill / "scripts").mkdir(parents=True, exist_ok=True)
+            (self.root / "skills" / skill / "scripts/run.mts").write_text("export {};\n")
+            (self.root / "skills" / skill / "scripts/run.test.mts").write_text("export {};\n")
         self.git("add", ".")
-        self.assertFalse(checker.staged_scripts_changed(self.root))
-        script = self.root / "skills/example/scripts/example.mts"
-        script.parent.mkdir()
-        script.write_text("export {};\n")
-        self.git("add", ".")
-        self.assertTrue(checker.staged_scripts_changed(self.root))
         self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                  "-c", "core.hooksPath=/dev/null", "commit", "-qm", "Fixture")
-        self.assertFalse(checker.staged_scripts_changed(self.root))
-        script.unlink()
+        self.assertEqual(checker.staged_script_tests(self.root), [])
+
+        # A deletion counts, and only the skill it is in runs its tests.
+        (self.root / "skills/example/scripts/run.mts").unlink()
         self.git("add", "-u")
-        self.assertTrue(checker.staged_scripts_changed(self.root))
+        self.assertEqual(checker.staged_script_tests(self.root), ["skills/example/scripts/run.test.mts"])
+
+        # TypeScript outside a skill may be shared, so every skill runs its tests; so does one
+        # directly under skills/, which is in no skill.
+        everything = ["skills/example/scripts/run.test.mts", "skills/other/scripts/run.test.mts"]
+        (self.root / "skills/top.mts").write_text("export {};\n")
+        self.git("add", ".")
+        self.assertEqual(checker.staged_script_tests(self.root), everything)
+        self.git("rm", "-q", "--cached", "skills/top.mts")
+        (self.root / "tools/shared.mts").parent.mkdir(exist_ok=True)
+        (self.root / "tools/shared.mts").write_text("export {};\n")
+        self.git("add", "tools/shared.mts")
+        self.assertEqual(checker.staged_script_tests(self.root), everything)
 
     def test_script_tests_without_node_fail_and_name_node(self):
         (self.root / "skills/example/scripts").mkdir()
         (self.root / "skills/example/scripts/example.test.mts").write_text("export {};\n")
         stderr = io.StringIO()
         with mock.patch.object(checker.shutil, "which", return_value=None), mock.patch("sys.stderr", stderr):
-            self.assertEqual(checker.run_script_tests(self.root, {}), 1)
+            self.assertEqual(checker.run_script_tests(self.root, {}, checker.script_tests(self.root)), 1)
         self.assertIn("Node 22.18 or newer", stderr.getvalue())
         self.assertIn("skills/example/scripts/example.test.mts", stderr.getvalue())
 
