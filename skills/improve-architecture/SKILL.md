@@ -44,7 +44,7 @@ Put the candidates in the reply as a numbered list, in the order to tackle them.
 
 Around the list, state the scope, the surveyed commit with any uncommitted work, and the constraints that affected the ranking, and name the parts that are already well structured and should stay as they are. If nothing is worth changing, say so and stop there.
 
-Draw a small before-and-after diagram for each candidate where structure is easier seen than described. If your harness can show an HTML page in the conversation, put the diagrams there, labelled with the candidates' numbers, and leave the wording to the list. Draw them with inline HTML, CSS and SVG, loading nothing from the web, and look at the rendered page before showing it. Otherwise, or if rendering fails, use text diagrams in the list. Write a report file only when asked.
+Draw a small before-and-after diagram for each candidate where structure is easier seen than described. If your harness draws `mermaid` code blocks in replies, put one under the candidate it explains, with before and after in the same block and few enough boxes to read at the chat's width. When a picture needs a layout Mermaid can't give and your harness can show an HTML page in the conversation, draw it by hand there, labelled with the candidate's number, and look at the rendered page before showing it. Otherwise, or if rendering fails, use text diagrams in the list. Write a report file only when asked.
 
 End by recommending which candidates are most worth designing, with any they depend on, and asking which to design: one, several or all. Name the interview skill you will use, so the user can choose another in the same reply.
 
