@@ -69,6 +69,25 @@ class Evidence(unittest.TestCase):
         return {"type": "message", "role": "user", "content":
                 "<skill><name>alpha</name><path>skills/alpha/SKILL.md</path>\n" + body + "\n</skill>"}
 
+    def test_multi_skill_message_keeps_request_and_checks_each_block_separately(self):
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("commit", "-qm", "skills")
+        alpha = self.block("body")["content"]
+        internal = self.block("inside")["content"].replace("alpha", "internal")
+        self.codex("both", [{"type": "message", "role": "user", "content":
+                             [{"text": text} for text in ["use both", alpha, internal]]}])
+        keys = [row["key"] for row in self.evidence()["loads"]]
+        self.assertEqual(len(keys), 2)
+        for key in keys:
+            row = self.evidence("--load", key, "--ref", "HEAD")["loads"][0]
+            self.assertEqual(row["request"], "use both")
+            self.assertEqual(row["matches"], {self.git("rev-parse", "HEAD"): "full"})
+
+    def test_relative_internal_reads_are_candidates_for_evaluation(self):
+        self.codex("reads", [{"type": "custom_tool_call", "input": "cat .agents/skills/internal/SKILL.md"}])
+        self.assertEqual(self.evidence("--skill", "internal")["sessions"], {"internal": 1})
+
     def test_codex_preserves_inference_and_parent_without_exposing_tool_output(self):
         self.codex("parent", [self.block("body")])
         self.codex("child", [
@@ -100,13 +119,15 @@ class Evidence(unittest.TestCase):
                        (session, "shared", "codex", "instance",
                         json.dumps({"nativeThreadRef": {"nativeId": session}})))
         for item, session, role, text in [
-            ("a", "lost", "user_message", "$alpha help"),
+            ("a", "lost", "user_message", "$alpha " + "x" * 1500),
             ("b", "live", "user_message", "$alpha unrelated"),
             ("c", "lost", "assistant_message", "I tried"),
             ("d", "lost", "user_message", "please retry"),
         ]:
             db.execute("INSERT INTO {} VALUES (?,?,?,?,?,?,?)".format(usage.T3_ITEMS),
                        (item, "shared", session, role, "completed", TIME, json.dumps({"text": text})))
+        db.execute("INSERT INTO {} VALUES (?,?,?,?,?,?,?)".format(usage.T3_ITEMS),
+                   ("e", "shared", "lost", "assistant_message", "completed", TIME, "{"))
         db.commit()
         db.close()
         original = store.read_bytes()
@@ -114,7 +135,9 @@ class Evidence(unittest.TestCase):
         self.assertEqual(len(index["loads"]), 2)
         lost = next(row for row in index["loads"] if row["session"] == "lost")
         window = self.evidence("--load", lost["key"])["loads"][0]
-        self.assertEqual(window["request"], "$alpha help")
+        self.assertEqual(window["request"], "$alpha " + "x" * 1193)
+        self.assertTrue(window["request_clipped"])
+        self.assertTrue(window["incomplete"])
         self.assertEqual([row["text"] for row in window["after"]], ["I tried", "please retry"])
         self.assertEqual(store.read_bytes(), original)
 

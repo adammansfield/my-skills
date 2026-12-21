@@ -21,6 +21,13 @@ sys.path.insert(
 import skill_usage as usage
 
 
+class Classifier(usage.Classifier):
+    def __call__(self, path: str) -> tuple[str, str]:
+        if usage.slash(path).lower().startswith((".agents/skills/", ".claude/skills/")):
+            path = "./" + path
+        return super().__call__(path)
+
+
 class Scope(NamedTuple):
     since: str
     until: str
@@ -36,17 +43,24 @@ class Scope(NamedTuple):
 class Turn(NamedTuple):
     role: str
     text: str
+    loaded: str = ""
 
 
-def claude_turn(row: dict[str, object], *, anchor: bool) -> Turn | None:
+def claude_turn(row: dict[str, object], *, anchor: str) -> Turn | None:
     role = usage.as_str(row.get("type"))
     if role not in ("assistant", "user") or (row.get("isMeta") and not anchor):
         return None
     message = usage.as_object(row.get("message"))
-    return Turn(role, "\n".join(usage.texts(message.get("content"))))
+    parts = usage.texts(message.get("content"))
+    if anchor:
+        for part in parts:
+            if part.lstrip().startswith(usage.MARKER):
+                return Turn(role, "", part.partition("\n")[2])
+        return None
+    return Turn(role, "\n".join(parts))
 
 
-def codex_turn(row: dict[str, object], *, anchor: bool) -> Turn | None:
+def codex_turn(row: dict[str, object], *, anchor: str) -> Turn | None:
     if row.get("type") != "response_item":
         return None
     payload = usage.as_object(row.get("payload"))
@@ -56,11 +70,17 @@ def codex_turn(row: dict[str, object], *, anchor: bool) -> Turn | None:
     if payload.get("type") != "message" or role not in ("user", "assistant"):
         return None
     parts = usage.texts(payload.get("content"))
-    if role == "user":
-        parts = [
-            part for part in parts if bool(usage.SKILL_BLOCK.match(part)) == anchor
-        ]
-    return Turn(role, "\n".join(parts))
+    if role != "user":
+        return Turn(role, "\n".join(parts))
+    request: list[str] = []
+    blocks: list[str] = []
+    for part in parts:
+        block = usage.SKILL_BLOCK.match(part)
+        if not block:
+            request.append(part)
+        elif block.group(1).strip() == anchor and part.rstrip().endswith("</skill>"):
+            blocks.append(part[block.end() :].rstrip()[: -len("</skill>")])
+    return Turn(role, "\n".join(request), blocks[0] if len(blocks) == 1 else "")
 
 
 def read_result(row: dict[str, object], call: str) -> str | None:
@@ -94,7 +114,7 @@ def log_turns(event: usage.Event, scope: Scope) -> Iterable[tuple[bool, Turn]]:
                     yield False, Turn("result", result)
                     call = ""
                     continue
-            turn = parse(row, anchor=number == anchor)
+            turn = parse(row, anchor=event.skill if number == anchor else "")
             if turn and turn.role == "read":
                 call = turn.text
             if turn and (turn.text or number == anchor):
@@ -110,8 +130,13 @@ JOIN orchestration_v2_projection_turn_items AS anchor
 WHERE anchor.turn_item_id = ?
   AND (i.type IN ('user_message','assistant_message','agent_message')
        OR i.turn_item_id = anchor.turn_item_id)
-ORDER BY coalesce(json_extract(i.payload_json, '$.startedAt'), i.updated_at), i.rowid
+ORDER BY item_time(i.payload_json, i.updated_at), i.rowid
 """
+
+
+def item_time(raw: str, updated: str) -> str:
+    # SQLite shipped with older Python need not have JSON functions.
+    return usage.as_str(usage.load_json(str(raw)).get("startedAt")) or updated
 
 
 def t3_turns(
@@ -119,10 +144,14 @@ def t3_turns(
 ) -> Iterable[tuple[bool, Turn]]:
     store = userdata / usage.T3_STORE
     with closing(sqlite3.connect(store.as_uri() + "?mode=ro", uri=True)) as db:
+        db.create_function("item_time", 2, item_time)
         for item, kind, raw, updated in db.execute(T3_WINDOW, (event.item_id,)):
             payload = usage.load_json(str(raw))
             time = usage.norm_time(payload.get("startedAt")) or usage.norm_time(updated)
             if not scope.includes(time):
+                continue
+            if not payload:
+                yield False, Turn("gap", "")
                 continue
             role = "assistant"
             if kind == "user_message" and payload.get("createdBy") != "agent":
@@ -163,23 +192,12 @@ def matches(skill: str, loaded: str, commits: list[str]) -> dict[str, str]:
     return result
 
 
-def loaded_text(turn: Turn, skill: str) -> str:
-    if turn.role == "read":
-        return ""
-    text = turn.text.lstrip()
-    if text.startswith(usage.MARKER):
-        return text.partition("\n")[2]
-    block = usage.SKILL_BLOCK.match(text)
-    if block and block.group(1).strip() == skill and text.rstrip().endswith("</skill>"):
-        return text[block.end() :].rstrip()[: -len("</skill>")]
-    return ""
-
-
 def window(
     turns: Iterable[tuple[bool, Turn]], after: int, skill: str, commits: list[str]
 ) -> dict[str, object]:
     before: deque[dict[str, object]] = deque(maxlen=3)
     following: list[dict[str, object]] = []
+    incomplete = False
     found = False
     more = False
     request = ""
@@ -187,13 +205,12 @@ def window(
     for anchor, turn in turns:
         if anchor:
             found = True
-            loaded = loaded_text(turn, skill)
-            if (
-                turn.role == "user"
-                and not usage.SKILL_BLOCK.match(turn.text)
-                and not turn.text.lstrip().startswith(usage.MARKER)
-            ):
-                request = turn.text[:1200]
+            loaded = turn.loaded
+            if turn.role == "user":
+                request = turn.text
+            continue
+        if turn.role == "gap":
+            incomplete = True
             continue
         if turn.role == "result":
             loaded = turn.text
@@ -214,10 +231,12 @@ def window(
         raise ValueError("Load unavailable. Refresh the index.")
     return {
         "matches": matches(skill, loaded, commits),
-        "request": request,
+        "request": request[:1200],
+        "request_clipped": len(request) > 1200,
         "before": list(before),
         "after": following,
         "more": more,
+        "incomplete": incomplete,
     }
 
 
@@ -244,7 +263,7 @@ def report(args: argparse.Namespace) -> dict[str, object]:
     home = Path.home()
     roots = usage.discover(home, os.environ, options)
     scan = usage.Scan()
-    classifier = usage.Classifier(home, roots.skills)
+    classifier = Classifier(home, roots.skills)
     usage.scan_claude(scan, roots.claude, classifier, want_prompt=False)
     usage.scan_codex(scan, roots.codex, classifier, want_prompt=False)
     if roots.t3:
