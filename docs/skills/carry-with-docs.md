@@ -25,7 +25,7 @@ Follow the explicit model-invoked pattern in [skill mechanics](../../skills/writ
 - Apply both dependencies together with an agent-neutral instruction: `carry-me` handles the interview; `domain-modeling` develops the glossary and records consequential design decisions once the user confirms.
 - Apply `domain-modeling` in conversation only during the interview, and write its glossary updates and decision records once the user confirms the shared understanding.
   - _Why:_ Carry Me settles most decisions without the user, so recording as the interview goes would write documentation the user has not reviewed.
-- Keep `domain-modeling` as a separately installed, model-callable dependency with its supporting files.
+- Keep `domain-modeling` a separate, model-callable skill with its supporting files.
 - Keep this skill a small composition entry point, with no workflow beyond the dependency check, loading, and the recording rule.
   - _Why:_ the dependencies own their detailed workflows; Carry Me's interview and final-confirmation requirements still apply.
 
@@ -50,7 +50,7 @@ Compared with the working-tree [`guide-with-docs`](../../skills/guide-with-docs/
  
 -- "guide-me": `npx skills add adammansfield/my-skills --skill guide-me`
 +- "carry-me": `npx skills add adammansfield/my-skills --skill carry-me`
- - "domain-modeling": `npx skills add mattpocock/skills --skill domain-modeling`
+ - "domain-modeling": `npx skills add adammansfield/my-skills --skill domain-modeling`
  
  Leave setup to the user: do not substitute another workflow or install skills automatically.
 ````

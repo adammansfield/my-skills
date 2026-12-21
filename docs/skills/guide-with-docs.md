@@ -25,14 +25,16 @@ Follow the explicit model-invoked pattern in [skill mechanics](../../skills/writ
   Before starting the interview, check that both the "guide-me" and "domain-modeling" skills can be loaded. If either is unavailable, show the install command for each missing one, then stop:
 
   - "guide-me": `npx skills add adammansfield/my-skills --skill guide-me`
-  - "domain-modeling": `npx skills add mattpocock/skills --skill domain-modeling`
+  - "domain-modeling": `npx skills add adammansfield/my-skills --skill domain-modeling`
 
   Leave setup to the user: do not substitute another workflow or install skills automatically.
 
   Once both dependencies are available, load and apply them together.
   ```
   - _Why:_ "load and apply them together" is agent-neutral, so the workflow works in Codex and Claude Code without naming a host-specific tool.
-  - _Why:_ checking first shows every missing install command at once, and the user stays in control of setup. `domain-modeling`'s freshness stays managed by its separate installation.
+  - _Why:_ checking first shows every missing install command at once, and the user stays in control of setup.
+- Point the `domain-modeling` install command at this collection, whose [Domain Modeling](domain-modeling.md) adapts upstream's.
+  - _Why:_ the user wants the documented interviews to depend only on skills they maintain, with upstream changes adopted through syncing.
 - Add this line last, after "Once both dependencies are available, load and apply them together.":
   > During the interview, apply "domain-modeling" in conversation only; write its glossary updates and decision records once the user confirms the shared understanding.
   - _Why:_ upstream records as the interview goes. Guide Me settles many decisions without the user, and later rounds can overturn earlier ones, so waiting means only the confirmed design is written.
@@ -41,7 +43,7 @@ Follow the explicit model-invoked pattern in [skill mechanics](../../skills/writ
 ### Inherited behavior to preserve
 
 - Apply both dependencies together: `guide-me` handles the interview; `domain-modeling` develops the glossary and records consequential design decisions.
-- Keep `domain-modeling` as a separately installed, model-callable dependency with its supporting files.
+- Keep `domain-modeling` a separate, model-callable skill with its supporting files.
 - Keep this skill a small composition entry point, with no workflow beyond the dependency check, loading, and the recording rule.
   - _Why:_ the dependencies own their detailed workflows; Guide Me's interview and final-confirmation requirements still apply.
 
@@ -67,7 +69,7 @@ Compared with [upstream commit `6634aff3416b`](https://github.com/mattpocock/ski
 +Before starting the interview, check that both the "guide-me" and "domain-modeling" skills can be loaded. If either is unavailable, show the install command for each missing one, then stop:
 +
 +- "guide-me": `npx skills add adammansfield/my-skills --skill guide-me`
-+- "domain-modeling": `npx skills add mattpocock/skills --skill domain-modeling`
++- "domain-modeling": `npx skills add adammansfield/my-skills --skill domain-modeling`
 +
 +Leave setup to the user: do not substitute another workflow or install skills automatically.
 +
