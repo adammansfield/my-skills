@@ -21,7 +21,6 @@ The [skill roadmap](../../../../docs/skill-roadmap.md) compares their workflows 
 ## How we use these suites
 
 - **Matt Pocock Skills** is the upstream for [Guide Me](../../../../docs/skills/guide-me.md#sources) (`grilling`), [Guide With Docs](../../../../docs/skills/guide-with-docs.md#sources) (`grill-with-docs`), [Diagnosing Bugs](../../../../docs/skills/diagnosing-bugs.md#sources) (`diagnosing-bugs`) and [Writing for Agents](../../../../docs/skills/writing-for-agents.md#sources) (`writing-for-agents`).
-- **Matt Pocock Skills**’ `tdd` and `codebase-design`, **Agent Skills**’ `test-driven-development` and **pstack**’s `tdd` and `principle-test-behavior-not-implementation` are [influences](../../../../docs/skills/tdd.md#influences) on TDD.
 - **Agent Skills**' `interview-me` is an [influence](../../../../docs/skills/guide-me.md#influences) on Guide Me, which states the goal it designs for and names what is out of scope.
 - **tstack** is the upstream for [Council](../../../../docs/skills/council.md#sources) (`council`).
 - The `council` skill in **tstack** is an [influence](../../../../docs/skills/carry-me.md#influences) on Carry Me, which seeks a second opinion from a different model family.
@@ -29,7 +28,7 @@ The [skill roadmap](../../../../docs/skill-roadmap.md) compares their workflows 
 - [Review Code](../../../../docs/skills/review-code.md#influences) draws on those same three skills and **pstack**’s `interrogate`.
 - **pstack**’s `teach` is the upstream for [Tutor Me](../../../../docs/skills/tutor-me.md#sources), which merges in **pstack**’s `how` and `why` and draws on its `unslop`, **Matt Pocock Skills**’ `wait-what` and **Agent Skills**’ `documentation-and-adrs` as [influences](../../../../docs/skills/tutor-me.md#influences).
 - **pstack**’s `unslop` is the upstream for [Unslop](../../../../docs/skills/unslop.md#sources) (`unslop`).
-- [Implement](../../../../docs/skills/implement.md#influences) draws on **Matt Pocock Skills**’ `implement` and `implement-spec`, **Agent Skills**’ `incremental-implementation`, **tstack**’s `full-send` and **pstack**’s `principle-sequence-verifiable-units`.
+- [Implement](../../../../docs/skills/implement.md#influences) draws on **Matt Pocock Skills**’ `implement`, `tdd`, `implement-spec` and `codebase-design`, **Agent Skills**’ `incremental-implementation` and `test-driven-development`, **tstack**’s `full-send` and **pstack**’s `tdd`, `principle-sequence-verifiable-units` and `principle-test-behavior-not-implementation`.
 - [Improve Architecture](../../../../docs/skills/improve-architecture.md#influences) draws on **Matt Pocock Skills**’ `improve-codebase-architecture` and `codebase-design`, **pstack**’s `correct` and **Agent Skills**’ `code-review-and-quality` and `code-simplification`.
 
 This list is maintained by hand. Adding a suite here has no effect on synchronization. Each adapted skill's intent doc identifies its upstream, and each influenced skill's its influences.

@@ -11,8 +11,7 @@ My repository of agent skills for each stage of a development workflow. Many ada
 | Design | `guide-with-docs` | `guide-me` with glossary and design decision documentation. | Matt Pocock's [`grill-with-docs`][matt-grill-with-docs] |
 | Design | `improve-architecture` | Survey existing code for structural improvements, then design the ones you pick. | Matt Pocock's [`improve-codebase-architecture`][matt-improve-codebase-architecture] (influence) |
 | Build | `diagnosing-bugs` | Diagnose a hard bug or performance regression by building a fast check that fails on it before testing any hypothesis. | Matt Pocock's [`diagnosing-bugs`][matt-diagnosing-bugs] |
-| Build | `implement` | Turn an agreed design, spec or ticket into checked commits on the current branch. | Matt Pocock's [`implement`][matt-implement] (influence) |
-| Build | `tdd` | Build features and fix bugs one behavior at a time, with a failing test before each change and a passing test afterward. | Matt Pocock's [`tdd`][matt-tdd] (influence) |
+| Build | `implement` | Turn an agreed design, spec or ticket into checked commits on the current branch, writing a failing test before each testable change. | Matt Pocock's [`implement`][matt-implement] (influence) |
 | Review | `council` | Get review or feedback from strong models in up to three model families, repeated after fixes until they are satisfied. | Theo Browne's [`council`][tstack-council] |
 | Review | `review-code` | Get a fresh code review from one reviewer, with a focused follow-up after fixes. | Theo Browne's [`sol-loop`][tstack-sol-loop] (influence) |
 | Integrate | `babysit-pr` | Watch a pull request through CI and review, fixing what holds it up, until it is ready or blocked. | Theo Browne's [`babysit-pr`][tstack-babysit-pr] (influence) |
@@ -47,7 +46,6 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 [matt-grilling]: https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md
 [matt-implement]: https://github.com/mattpocock/skills/blob/main/skills/engineering/implement/SKILL.md
 [matt-improve-codebase-architecture]: https://github.com/mattpocock/skills/blob/main/skills/engineering/improve-codebase-architecture/SKILL.md
-[matt-tdd]: https://github.com/mattpocock/skills/blob/main/skills/engineering/tdd/SKILL.md
 [matt-writing-for-agents]: https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md
 [pstack-teach]: https://github.com/cursor/plugins/blob/main/pstack/skills/teach/SKILL.md
 [pstack-unslop]: https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md

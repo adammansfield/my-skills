@@ -41,12 +41,12 @@ The landing method is a pull request by default and a direct push on request. [B
 
 - **Compose, don't restate.** The skill owns the order of the stages and the permissions; each stage's skill owns how it is done:
   1. [Carry Me](carry-me.md), only when there is no agreed scope. The user's confirmation of its decision list is the last point that needs them.
-  2. [Implement](implement.md), which calls [TDD](tdd.md) and [Review Code](review-code.md).
+  2. [Implement](implement.md), which works test-first and calls [Review Code](review-code.md).
   3. [File PR](file-pr.md).
   4. [Babysit PR](babysit-pr.md), with the merge requested.
   5. The report, then [Settle Thread](settle-thread.md).
   - _Why:_ full-send writes each stage inline. Here each stage is a skill the user also runs alone, so a change to one reaches every path that uses it.
-- **Check dependencies first.** Before any work, confirm the skills the run needs and stop with the install command for each missing one, as Implement does for TDD.
+- **Check dependencies first.** Before any work, confirm the skills the run needs and stop with the install command for each missing one, as Implement does for Review Code.
   - _Why:_ each skill installs separately, and a missing one discovered after the build would strand a half-delivered change.
 - **Branch only on the default branch.** On the default branch, create a branch for the task; on any other branch, including a worktree's own, stay on it. This happens before Implement, which commits on whatever branch is checked out. Before filing, rebase onto the branch's base, the default branch unless it already targets another, and confirm the branch holds only this task's commits; commits from other work are a blocker.
   - _Why:_ the user often starts a thread in a worktree that already has its own branch.
