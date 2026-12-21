@@ -121,6 +121,9 @@ class Event(NamedTuple):
     time: str
     folder: str = ""
     prompt: str = ""
+    # Retain the source for local evidence lookup. Neither field goes in reports.
+    transcript: tuple[Path, int] | None = None
+    item_id: str = ""
 
 
 class Skill(NamedTuple):
@@ -426,6 +429,7 @@ class ClaudeFile:
                 time=time,
                 folder=folder_label(as_str(entry.get("cwd"))),
                 prompt=self.prompt,
+                transcript=(self.path, number),
             )
         )
 
@@ -493,6 +497,7 @@ class CodexFile:
         self.subagent = False
         self.cwd = ""
         self.prompt = ""
+        self.number = 0
         self.explicit: set[str] = set()
 
     def read(self, *, want_prompt: bool) -> None:
@@ -522,6 +527,7 @@ class CodexFile:
             self.scan.parents[self.session] = parent
 
     def item(self, entry: dict[str, object], number: int) -> None:
+        self.number = number
         payload = as_object(entry.get("payload"))
         if entry.get("type") != "response_item":
             return
@@ -572,6 +578,7 @@ class CodexFile:
                 evidence="inferred" if inferred else "confirmed",
                 time=time,
                 folder=folder_label(self.cwd),
+                transcript=(self.path, self.number),
                 prompt=self.prompt,
             )
         )
@@ -631,6 +638,7 @@ class T3Reader:
         self.scan = scan
         self.db = db
         self.classify = classify
+        self.item_id = ""
         self.owners: dict[str, Owner] = {}
         self.thread_sessions: dict[str, list[str]] = {}
         self.workspaces: dict[str, str] = {}
@@ -688,6 +696,7 @@ class T3Reader:
 
     def item(self, row: list[str]) -> None:
         item_id, thread, provider_thread, kind, status, updated, payload_json = row
+        self.item_id = item_id
         owner = self.owners.get(provider_thread)
         if owner is None and self.thread_sessions.get(thread):
             owner = next(o for o in self.owners.values() if o.thread == thread)
@@ -754,6 +763,7 @@ class T3Reader:
             context="main",
             evidence="confirmed",
             time=time,
+            item_id=self.item_id,
             folder=folder_label(self.workspaces.get(owner.thread, "")),
         )
 

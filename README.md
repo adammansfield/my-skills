@@ -41,6 +41,7 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 - **Check upstream weekly:** in a T3 Code thread in this checkout, say "schedule upstream checks". The agent proposes a day and time, creates the scheduled task, and runs it once. Say it again to change the time.
 - **Use your edits locally:** say "link skills".
 - **See which skills you use:** say "report skill usage".
+- **Assess skill results** by asking to "evaluate skill effectiveness" or to test a skill change before pushing.
 
 [matt-diagnosing-bugs]: https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md
 [matt-domain-modeling]: https://github.com/mattpocock/skills/blob/main/skills/engineering/domain-modeling/SKILL.md
