@@ -17,7 +17,7 @@ My repository of agent skills for each stage of a development workflow. Many ada
 | Integrate | `babysit-pr` | Watch a pull request through CI and review, fixing what holds it up, until it is ready or blocked. | Theo Browne's [`babysit-pr`][tstack-babysit-pr] (influence) |
 | Integrate | `file-pr` | Open a concise pull request that leads with the problem and shows how the change was proven. | Theo Browne's [`file-pr`][tstack-file-pr] |
 | Integrate | `leaving-pr-comments` | Keep the GitHub comments an agent posts for you short and grounded, each marked with the model that wrote it. | Theo Browne's [`leaving-pr-comments`][tstack-leaving-pr-comments] |
-| Wrap up | `settle-thread` | Tie off or list a thread's loose ends, then settle the T3 Code thread once none are left. | |
+| Wrap up | `settle-thread` | Tie off or list a thread's loose ends, then settle the T3 Code thread once none are left. | Theo Browne's [`catch-up`][tstack-catch-up] (influence) |
 | End to end | `build-and-hold` | Take a task unattended to a change ready to land, as a pull request or a local branch, then hold it for your review. | `build-and-land` |
 | End to end | `build-and-land` | Take a task to the default branch unattended, through a merged pull request or, where the repository asks for it, a direct push. | Theo Browne's [`full-send`][tstack-full-send] (influence) |
 | Support | `cross-platform-scripting` | Pick a language for a cross-platform script that a skill or repository ships, and write it on the standard library with strict checks. | |
@@ -50,6 +50,7 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 [pstack-teach]: https://github.com/cursor/plugins/blob/main/pstack/skills/teach/SKILL.md
 [pstack-unslop]: https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md
 [tstack-babysit-pr]: https://github.com/t3dotgg/tstack/blob/main/skills/babysit-pr/SKILL.md
+[tstack-catch-up]: https://github.com/t3dotgg/tstack/blob/main/skills/catch-up/SKILL.md
 [tstack-council]: https://github.com/t3dotgg/tstack/blob/main/skills/council/SKILL.md
 [tstack-file-pr]: https://github.com/t3dotgg/tstack/blob/main/skills/file-pr/SKILL.md
 [tstack-full-send]: https://github.com/t3dotgg/tstack/blob/main/skills/full-send/SKILL.md
