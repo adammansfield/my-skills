@@ -32,7 +32,7 @@ The merge is the user's decision. Leave the pull request open with automatic mer
 ## Steps
 
 1. **Check the skills.** Before any work, confirm that `implement`, `file-pr`, `babysit-pr` and `leaving-pr-comments` are available, and `carry-me` if step 2 needs it. For each missing one, show `npx skills add adammansfield/my-skills --skill <name>` and stop.
-2. **Agree the scope.** A confirmed `carry-me` or `guide-me` conversation, a spec or a ticket is agreed scope. Otherwise follow `carry-me` now. The unattended run starts when the user confirms its decision list.
+2. **Agree the scope.** A confirmed `carry-me` conversation, in either mode, a spec or a ticket is agreed scope. Otherwise follow `carry-me` now. The unattended run starts when the user confirms its decision list.
 3. **Branch.** On the default branch, create a branch for this task. On any other branch, including a worktree's own, stay on it.
 4. **Build.** Follow `implement` for the agreed scope, committing on this branch.
 5. **Open the PR.** Fetch and rebase onto the latest base branch, which is the default branch unless the branch already targets another, and prove the change again if the rebase brought in new commits. Confirm the branch holds only this task's commits, then follow `file-pr`.

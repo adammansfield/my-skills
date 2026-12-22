@@ -68,7 +68,7 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 - Assume the autonomy only when the user asked for this skill, and keep actions that delete data, touch production or spend money out of scope.
 - Grant committing, pushing the task branch, opening its PR, `--force-with-lease` after a rebase, any proof without asking first (overriding ask-first test rules, not rules on how to test), and replying to, dismissing and resolving review feedback through `leaving-pr-comments`.
 - Check every needed skill before any work, showing the install command for each missing one and stopping.
-- Treat a confirmed `carry-me` or `guide-me` conversation, a spec or a ticket as agreed scope, otherwise follow `carry-me`; the unattended run starts when the user confirms.
+- Treat a confirmed `carry-me` conversation, in either mode, a spec or a ticket as agreed scope, otherwise follow `carry-me`; the unattended run starts when the user confirms.
 - Branch only on the default branch, follow `implement`, then rebase onto the base, prove again if the rebase brought in commits, confirm the branch holds only this task's commits and follow `file-pr`.
 - Prove each fix before pushing it.
 - When blocked, stop watching and ask with the harness's question tool, recommendation first; decide everything else and list those calls in the report. A hold that cannot turn off auto-merge or leave a merge queue is blocked, so it asks here.
@@ -126,7 +126,7 @@ Compared with the working-tree [`build-and-land`](../../skills/build-and-land/SK
  
 -1. **Check the skills.** Before any work, confirm that `implement`, `file-pr`, `babysit-pr`, `leaving-pr-comments` and `settle-thread` are available, and `carry-me` if step 2 needs it. For each missing one, show `npx skills add adammansfield/my-skills --skill <name>` and stop.
 +1. **Check the skills.** Before any work, confirm that `implement`, `file-pr`, `babysit-pr` and `leaving-pr-comments` are available, and `carry-me` if step 2 needs it. For each missing one, show `npx skills add adammansfield/my-skills --skill <name>` and stop.
- 2. **Agree the scope.** A confirmed `carry-me` or `guide-me` conversation, a spec or a ticket is agreed scope. Otherwise follow `carry-me` now. The unattended run starts when the user confirms its decision list.
+ 2. **Agree the scope.** A confirmed `carry-me` conversation, in either mode, a spec or a ticket is agreed scope. Otherwise follow `carry-me` now. The unattended run starts when the user confirms its decision list.
  3. **Branch.** On the default branch, create a branch for this task. On any other branch, including a worktree's own, stay on it.
  4. **Build.** Follow `implement` for the agreed scope, committing on this branch.
  5. **Open the PR.** Fetch and rebase onto the latest base branch, which is the default branch unless the branch already targets another, and prove the change again if the rebase brought in new commits. Confirm the branch holds only this task's commits, then follow `file-pr`.

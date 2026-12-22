@@ -1,3 +1,3 @@
 interface:
   display_name: "Carry Me"
-  short_description: "Settle design decisions with an agent-led interview"
+  short_description: "Settle design decisions in an agent-led or guided interview"

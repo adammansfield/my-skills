@@ -4,7 +4,7 @@ Challenges and sharpens a project's domain terms as you design, and records them
 
 ## Invocation
 
-Follow the implicit model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user wants to define or refine a project's domain terms, maintain its glossary, or record or revise a design decision.` Keep model invocation enabled: [Guide With Docs](guide-with-docs.md) and [Carry With Docs](carry-with-docs.md) load it by name, and [Improve Architecture](improve-architecture.md) checks that it is available before choosing Carry With Docs.
+Follow the implicit model-invoked pattern in [skill mechanics](../../skills/writing-for-agents/references/SKILL-MECHANICS.md#invocation), with the description `Use when the user wants to define or refine a project's domain terms, maintain its glossary, or record or revise a design decision.` Keep model invocation enabled: [Carry With Docs](carry-with-docs.md) loads it by name, and [Improve Architecture](improve-architecture.md) checks that it is available before choosing Carry With Docs.
 
 ## Influences
 
@@ -23,7 +23,7 @@ Matt Pocock's [domain-modeling](https://github.com/mattpocock/skills/blob/main/s
 - Replace upstream's description with the one in [Invocation](#invocation).
   - _Why:_ the repository's implicit model-invoked pattern names the task the user wants done; upstream's names a file.
 - Open "During the session" with "When a calling skill, or a skill loaded alongside this one, says when to write or which questions to put to the user, follow it over this skill's guidance."
-  - _Why:_ Guide With Docs and Carry With Docs write the glossary and decision records only once the user confirms, and the interview skills they load alongside this one decide most questions without the user. Upstream's "Don't batch these up" and its ask-the-user examples would otherwise contradict them.
+  - _Why:_ Carry With Docs writes the glossary and decision records only once the user confirms, and the interview it loads alongside this one decides most questions without the user. Upstream's "Don't batch these up" and its ask-the-user examples would otherwise contradict them.
   - _Why:_ "this skill's guidance", not "the guidance below", so the deference also covers lazy file creation above it and the ADR bar in `ADR-FORMAT.md`.
   - _Why:_ on its own, the skill keeps upstream's inline writing, since a direct request to edit the glossary already authorizes it.
 - Start `ADR-FORMAT.md` with a paragraph that looks for the project's decision-record convention (existing records, its agent instructions, and ADR tooling such as an `.adr-dir` file), matches its location, file format, filename pattern and section headings, continues its numbering "in place of the location, template and numbering below", and raises conflicting evidence "instead of adding another scheme". Matching stops there: a superseded ADR is still deleted, even where the project's convention keeps old records marked superseded. Begin upstream's location sentence with "Otherwise,". In `SKILL.md`, replace "If no `docs/adr/` exists, create it when the first ADR is needed." with "If the project keeps no decision records yet, create `docs/adr/` when the first ADR is needed."

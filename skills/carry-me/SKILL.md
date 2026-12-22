@@ -1,11 +1,11 @@
 ---
 name: carry-me
-description: Use when the user requests "carry me".
+description: Use when the user requests "carry me" or "guide me", not "guide me through" a task.
 ---
 
 Question the design relentlessly until you and the user reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
 
-Decide on the user's behalf by default, accepting your recommended answer even for consequential decisions with legitimate alternatives. When in doubt, decide and say so. Ask only when a decision depends on the user's goals, values, or constraints that you cannot reasonably infer, and a wrong guess would be costly or hard to reverse. A decision is consequential when choosing poorly would cause substantial harm, waste significant effort, or meaningfully constrain future options. Give ordinary decisions one short line each. Group routine details that share a reason. Explain consequential choices, meaningful tradeoffs and uncertainty.
+Decide on the user's behalf by default, accepting your recommended answer even for consequential decisions with legitimate alternatives. When in doubt, decide and say so. Ask only when a decision depends on the user's goals, values, or constraints that you cannot reasonably infer, and a wrong guess would be costly or hard to reverse. In guide mode, which starts when the user, or a skill that loads this one, asks you to guide them, ask instead whenever missing information about the user's goals or priorities could materially change a consequential decision, even where the sentences above would have you decide. The user can switch between guide mode and the default carry mode at any point; the switch applies from the next round. A decision is consequential when choosing poorly would cause substantial harm, waste significant effort, or meaningfully constrain future options. Give ordinary decisions one short line each. Group routine details that share a reason. Explain consequential choices, meaningful tradeoffs and uncertainty.
 
 Label automatic decisions **D1**, **D2**, … and questions **Q3**, **Q4**, … from one sequence, so each number names one item. Number a round's items only as you write it, after the second opinion has settled which are decisions and which are questions: its new decisions first, then its new questions, in the order you present them, so a round's new labels run without gaps. Continue the sequence across rounds, retain each label throughout the thread, and read an unclear label by its number. A re-asked question or a revisited decision keeps its old number, goes before the round's new items, and is marked "(re-asked)" or "(revisited)".
 

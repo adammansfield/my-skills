@@ -5,11 +5,9 @@ My repository of agent skills for each stage of a development workflow. Many ada
 | Workflow stage | Skill | Description | Builds on |
 | --- | --- | --- | --- |
 | Understand | `tutor-me` | Explain a subsystem or a change plainly and at your pace, with diagrams built up one part at a time. | Lauren Tan's [`teach`][pstack-teach] |
-| Design | `carry-me` | An agent-led design interview that makes nearly every decision itself and asks only when a wrong guess would be costly. | `guide-me` |
-| Design | `carry-with-docs` | `carry-me` with glossary and design decision documentation. | `guide-with-docs` |
+| Design | `carry-me` | An agent-led design interview that makes nearly every decision itself and asks only when a wrong guess would be costly, or, in guide mode, asks you at the consequential choices. | Matt Pocock's [`grilling`][matt-grilling] |
+| Design | `carry-with-docs` | `carry-me` with glossary and design decision documentation. | Matt Pocock's [`grill-with-docs`][matt-grill-with-docs] |
 | Design | `domain-modeling` | Challenge a project's domain terms as you design, and record them in its glossary and its hard-to-reverse decisions in decision records. | Matt Pocock's [`domain-modeling`][matt-domain-modeling] |
-| Design | `guide-me` | A guided design interview that decides by default and asks you at the consequential choices. | Matt Pocock's [`grilling`][matt-grilling] |
-| Design | `guide-with-docs` | `guide-me` with glossary and design decision documentation. | Matt Pocock's [`grill-with-docs`][matt-grill-with-docs] |
 | Design | `improve-architecture` | Survey existing code for structural improvements, then design the ones you pick. | Matt Pocock's [`improve-codebase-architecture`][matt-improve-codebase-architecture] (influence) |
 | Build | `diagnosing-bugs` | Diagnose a hard bug or performance regression by building a fast check that fails on it before testing any hypothesis. | Matt Pocock's [`diagnosing-bugs`][matt-diagnosing-bugs] |
 | Build | `implement` | Turn an agreed design, spec or ticket into checked commits on the current branch, writing a failing test before each testable change. | Matt Pocock's [`implement`][matt-implement] (influence) |

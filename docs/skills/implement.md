@@ -8,7 +8,7 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 ## Responsibilities
 
-A confirmed [Guide Me](guide-me.md) or [Carry Me](carry-me.md) conversation is sufficient input. A spec or ticket works too. The user chooses the scope. Implement chooses the order and finishes that scope without requiring another planning artifact or approval after each increment.
+A confirmed [Carry Me](carry-me.md) conversation, in either mode, is sufficient input. A spec or ticket works too. The user chooses the scope. Implement chooses the order and finishes that scope without requiring another planning artifact or approval after each increment.
 
 - Work test-first for testable behavior, following [Test-first changes](#test-first-changes), and run the full suite once at the end.
 - Commit on the current branch by default. A user may already have selected a worktree or may intend to work on `main`. A commit groups changes that can be understood and reverted together, even when they took multiple test-first cycles. Preserve the user’s existing work and leave delivery to separate instructions.

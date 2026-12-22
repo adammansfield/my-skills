@@ -10,6 +10,6 @@ Before starting the interview, check that both the "carry-me" and "domain-modeli
 
 Leave setup to the user: do not substitute another workflow or install skills automatically.
 
-Once both dependencies are available, load and apply them together.
+Once both dependencies are available, load and apply them together, running "carry-me" in guide mode when the user or the calling skill asks for guide mode.
 
 During the interview, apply "domain-modeling" in conversation only; write its glossary updates and decision records once the user confirms the shared understanding.
