@@ -55,7 +55,7 @@ When a sync adopts a change, or keeps a lasting difference from upstream, put th
 ## Apply a sync
 
 1. Apply the smallest changes that satisfy the intent documents. Keep unchanged upstream wording where it fits, and avoid unrelated refactors or invocation changes. Surface conflicts with intent instead of rewriting requirements to match upstream. Preserve required copyright and permission notices.
-2. Refresh the affected documents' `## Upstream` → `### Diff` sections and move their influence pins:
+2. Refresh the affected documents' `## Upstream` → `### Diff` sections and move their baselines and pins:
 
    ```sh
    python3 tools/upstream_snapshots.py --sync URL --ref SHA

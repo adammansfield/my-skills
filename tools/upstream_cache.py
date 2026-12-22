@@ -23,6 +23,9 @@ else:
 
 
 HEAD = "refs/upstream/head"  # The remote's HEAD at the last fetch.
+PINNED = "refs/upstream/pinned/"  # Keeps fetched baselines and pins safe from pruning and garbage collection.
+# An unattended check must fail rather than wait for a credential prompt, as for a deleted repository.
+NO_PROMPT = ("-c", "credential.interactive=false")
 LOCK_WAIT = 600  # Seconds to wait for another session's fetch.
 
 
@@ -36,16 +39,18 @@ class Cache:
     """Full bare clones of external upstreams under `cache_directory`, usually `directory(root)`, fetched
     on demand.
 
-    `tree(url, commit)` returns a repo.CommitTree, fetching first when the commit is missing;
-    `fetch(url)` brings the clone up to date and returns the remote HEAD's commit. Errors raise
-    ValueError naming the upstream. Close the cache, or use it as a context manager, to end the
-    Git processes its trees share.
+    `tree(url, commit)` returns a repo.CommitTree, fetching the commit when the cache lacks it;
+    `fetch(url, commits)` brings the clone up to date, also fetching `commits` by SHA, and returns
+    the remote HEAD's commit. Every commit asked for is kept under PINNED, so pruning a deleted
+    branch or garbage collection never loses a documented baseline or pin. Errors raise ValueError
+    naming the upstream. Close the cache, or use it as a context manager, to end the Git processes
+    its trees share.
     """
 
     def __init__(self, cache_directory):
         self.directory = Path(cache_directory)
         self._objects = {}
-        self._fetched = set()
+        self._trees = {}
 
     def path(self, url):
         """The clone for `url`: a short, readable name, since Windows limits path length."""
@@ -57,34 +62,50 @@ class Cache:
     def fetch(self, url, commits=()):
         """Clone or update `url`, also fetching `commits` by SHA, and return the remote HEAD's commit."""
         path = self.path(url)
-        with self._lock(path):
-            if not (path / "HEAD").is_file():
-                if path.exists():
-                    shutil.rmtree(str(path))  # A clone interrupted before it finished.
-                self.directory.mkdir(parents=True, exist_ok=True)
-                _git(self.directory, "clone", "--bare", "--quiet", "--no-tags", url, path.name)
-            _git(path, "fetch", "--quiet", "--no-tags", "--force", "origin",
-                 "+HEAD:" + HEAD, "+refs/heads/*:refs/heads/*")
-            missing = [sha for sha in commits if not self._has(path, sha)]
-            if missing:
-                _git(path, "fetch", "--quiet", "--no-tags", "origin", *missing)
-        self._fetched.add(url)
+        try:
+            with self._lock(path):
+                if not (path / "HEAD").is_file():
+                    if path.exists():
+                        shutil.rmtree(str(path))  # A clone interrupted before it finished.
+                    _git(self.directory, *NO_PROMPT, "clone", "--bare", "--quiet", url, path.name)
+                # Pruning drops branches upstream deleted, which could otherwise block a new branch of
+                # the same name; PINNED refs lie outside these refspecs, so pruning keeps them.
+                _git(path, *NO_PROMPT, "fetch", "--quiet", "--prune", "--force", "origin", "+HEAD:" + HEAD,
+                     "+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*")
+                self._pin(path, commits)
+        except ValueError as error:
+            raise ValueError("cannot fetch {}: {}".format(url, error)) from error
         return _git(path, "rev-parse", "--verify", HEAD + "^{commit}").strip()
 
     def tree(self, url, commit):
-        """Return the upstream tree at the full commit SHA `commit`, fetching once if the cache lacks it."""
-        path = self.path(url)
-        if not self._has(path, commit) and url not in self._fetched:
+        """Return the upstream tree at the full commit SHA `commit`, fetching it if the cache lacks it."""
+        if (url, commit) not in self._trees:
+            path = self.path(url)
+            if self._missing(path, [commit]):
+                try:
+                    with self._lock(path):
+                        self._pin(path, [commit])
+                except ValueError as error:
+                    raise ValueError("cannot fetch {} from {}: {}".format(commit, url, error)) from error
+            if url not in self._objects:
+                self._objects[url] = repo.Objects(path)
             try:
-                self.fetch(url, [commit])
+                self._trees[url, commit] = repo.CommitTree(path, commit, self._objects[url])
             except ValueError as error:
-                raise ValueError("cannot fetch {}: {}".format(url, error)) from error
-        if url not in self._objects:
-            self._objects[url] = repo.Objects(path)
-        try:
-            return repo.CommitTree(path, commit, self._objects[url])
-        except ValueError as error:
-            raise ValueError("commit {} is not in {}".format(commit, url)) from error
+                raise ValueError("commit {} is not in {}".format(commit, url)) from error
+        return self._trees[url, commit]
+
+    def _pin(self, path, commits):
+        """Fetch any of the full SHAs `commits` the clone lacks, then keep them all under PINNED."""
+        if not (path / "HEAD").is_file():
+            raise ValueError("no clone at {}; fetch it first".format(path))
+        commits = sorted(set(commits))
+        missing = self._missing(path, commits)
+        if missing:
+            _git(path, *NO_PROMPT, "fetch", "--quiet", "origin", *missing)
+        if commits:
+            _git(path, "update-ref", "--stdin",
+                 input="".join("update {}{} {}\n".format(PINNED, sha, sha) for sha in commits))
 
     def head(self, url):
         """Return the remote HEAD's commit at the last fetch of `url`, or None before any fetch."""
@@ -105,14 +126,12 @@ class Cache:
         return History(self.path(url), last_check)
 
     @staticmethod
-    def _has(path, sha):
+    def _missing(path, shas):
+        """Return the SHAs the clone at `path` has no commit for, asking Git once."""
         if not (path / "HEAD").is_file():
-            return False
-        try:
-            _git(path, "cat-file", "-e", sha + "^{commit}")
-            return True
-        except ValueError:
-            return False
+            return list(shas)
+        listed = _git(path, "cat-file", "--batch-check", input="".join(sha + "^{commit}\n" for sha in shas))
+        return [sha for sha, line in zip(shas, listed.splitlines()) if line.split()[-1] == "missing"]
 
     def _lock(self, path):
         self.directory.mkdir(parents=True, exist_ok=True)
@@ -167,7 +186,8 @@ class History:
     def commits(self, base, target, path):
         """Return [(sha, full message)] for the commits after `base` up to `target` that touched `path`,
         newest first."""
-        listed = _git(self.path, "log", "-z", "--format=%H%n%B", "{}..{}".format(base, target), "--", path)
+        listed = _git(self.path, "log", "-z", "--format=%H%n%B", "{}..{}".format(base, target), "--", path,
+                      errors="replace")  # Messages are text for review; an odd byte must not fail the check.
         commits = []
         for entry in listed.split("\0"):
             sha, _, message = entry.strip("\n").partition("\n")
@@ -187,6 +207,6 @@ class History:
         return set(_git(self.path, "rev-list", "{}..{}".format(self.last_check, target)).split())
 
 
-def _git(path, *args):
-    """Run Git in the cache with paths taken literally."""
-    return repo.git(path, "--literal-pathspecs", *args)
+def _git(path, *args, **options):
+    """Run Git in the cache with paths taken literally; `options` go to repo.git."""
+    return repo.git(path, "--literal-pathspecs", *args, **options)

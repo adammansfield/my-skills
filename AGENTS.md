@@ -39,7 +39,7 @@ After editing, regenerate the stale `### Diff` sections:
 python3 tools/upstream_snapshots.py --refresh
 ```
 
-It compares an external upstream at the skill's documented baseline, fetching it into the upstream cache when the cache lacks it, and an in-repo upstream with its working-tree files. It never moves baselines or influence pins; follow `sync-upstreams` when adopting upstream changes. Repeat `--skill NAME` to limit it.
+It compares an external upstream at the skill's documented baseline, fetching it into the upstream cache when the cache lacks it, and an in-repo upstream with its working-tree files. It never moves baselines or pins; follow `sync-upstreams` when adopting upstream changes. Repeat `--skill NAME` to limit it; an in-repo adaptation limited that way needs no network.
 
 Editing a skill that others adapt in-repo makes their snapshots stale. In the same commit, adapt those skills to the change as their intent docs require, then regenerate their snapshots; the pre-commit check rejects stale ones. Run `python3 tools/check_skills.py` and review the resulting diff against the affected intent document.
 

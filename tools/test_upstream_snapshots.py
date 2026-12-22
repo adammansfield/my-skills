@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -203,7 +204,7 @@ class Snapshots(unittest.TestCase):
         self.add_skill("variant", in_repo_doc("widget"))
         self.files["skills/variant/SKILL.md"] = "Variant workflow.\n"
         pending, report = self.refresh(["variant"])
-        self.assertEqual(report, [dict(skill="variant", source="skills/widget", snapshot_stale=True)])
+        self.assertEqual(report, [dict(skill="variant", source="skills/widget", diff_stale=True)])
         updated = dict(pending)["docs/skills/variant.md"]
         self.assertIn("-Local workflow.\n+Variant workflow.\n", updated)
         self.assertIn("Compared with the working-tree [`widget`](../../skills/widget/SKILL.md) files.", updated)
@@ -363,9 +364,10 @@ class FakeCache:
     """The Upstream cache over in-memory commits, with `head` as the remote's HEAD."""
 
     def __init__(self, commits, head):
-        self.commits, self.head_commit = commits, head
+        self.commits, self.head_commit, self.fetched = commits, head, []
 
-    def fetch(self, url):
+    def fetch(self, url, commits=()):
+        self.fetched.append(sorted(commits))
         return self.head_commit
 
     def head(self, url):
@@ -393,7 +395,7 @@ class Recording(unittest.TestCase):
     """Only a full comparison against the remote's HEAD records a check."""
 
     def setUp(self):
-        snapshot = Snapshots("test_stale_snapshot_is_rebuilt_and_then_current")
+        self.snapshot = snapshot = Snapshots("test_stale_snapshot_is_rebuilt_and_then_current")
         snapshot.setUp()
         self.files, self.cache = snapshot.files, FakeCache(snapshot.commits, TARGET)
         self.recorded = []
@@ -424,6 +426,13 @@ class Recording(unittest.TestCase):
         self.assertFalse(self.run_command(["--sync", MATT, "--ref", TARGET, "--skill", "widget"])[1]["recorded"])
         self.assertFalse(self.run_command(["--sync", MATT, "--ref", BASE])[1]["recorded"])
         self.assertEqual(self.recorded, [(MATT, TARGET)])
+
+    def test_a_check_fetches_every_baseline_pin_and_full_sha_ref_up_front(self):
+        self.snapshot.add_loop()
+        self.snapshot.add_skill("council", influence_doc("a" * 40))
+        self.cache.commits["a" * 40] = self.cache.commits[BASE]
+        self.run_command(["--check", MATT, "--ref", TARGET])
+        self.assertEqual(self.cache.fetched, [sorted([BASE, "a" * 40, TARGET])])
 
     def test_a_failed_comparison_records_nothing(self):
         del self.cache.commits[BASE]
@@ -469,6 +478,8 @@ class CommandLine(unittest.TestCase):
         git(upstream, "add", ".")
         git(upstream, "commit", "-qm", "Original skill")
         baseline = git(upstream, "rev-parse", "HEAD")
+        git(upstream, "branch", "feat")
+        git(upstream, "config", "uploadpack.allowAnySHA1InWant", "true")  # As GitHub serves any commit.
         write(upstream / SOURCE / "SKILL.md", UPSTREAM_SKILL + "\nNew upstream behavior.\n")
         git(upstream, "commit", "-qam", "Improve upstream skill")
         target = git(upstream, "rev-parse", "HEAD")
@@ -507,6 +518,17 @@ class CommandLine(unittest.TestCase):
         self.assertEqual([(c["subject"], c["new"]) for c in newer["sources"][0]["commits"]],
                          [("Refine upstream skill", True)])
         self.assertEqual(list(newer["messages"].values()), ["Refine upstream skill\n\nUsers asked for it."])
+
+        # Upstream force-pushes away the synced baseline and renames a branch; the cache is rebuilt.
+        git(upstream, "reset", "-q", "--hard", baseline)
+        git(upstream, "commit", "-q", "--allow-empty", "-m", "Rewrite history")
+        git(upstream, "branch", "-D", "feat")
+        git(upstream, "branch", "feat/x")
+        self.assertEqual(cli(local, "--check", MATT, expect=1)["sources"][0]["commits"], [])
+        shutil.rmtree(str(local / ".git/upstream-cache"), onerror=lambda f, path, e: os.chmod(path, 0o700) or f(path))
+        rewritten = cli(local, "--check", MATT, expect=1)
+        self.assertEqual(rewritten["sources"][0]["base"], target)
+        self.assertIn("-New upstream behavior.\n", rewritten["sources"][0]["files"][0]["patch"])
         git(local, "add", ".")
         git(local, "commit", "-qm", "Local skills")
         git(local, "worktree", "add", "-q", str(base / "worktree"))

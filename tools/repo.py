@@ -15,12 +15,14 @@ import tempfile
 import weakref
 
 
-def git(root, *args):
-    """Run Git in `root` and return stdout as UTF-8 text; raise ValueError with Git's message on failure."""
-    result = subprocess.run(["git", "-C", str(root), *args], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+def git(root, *args, input=None, errors="strict"):
+    """Run Git in `root`, with optional text `input`, and return stdout as UTF-8 text decoded with
+    `errors`; raise ValueError with Git's message on failure."""
+    result = subprocess.run(["git", "-C", str(root), *args], input=None if input is None else input.encode("utf-8"),
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if result.returncode:
         raise ValueError(result.stderr.decode("utf-8", errors="replace").strip())
-    return result.stdout.decode("utf-8")
+    return result.stdout.decode("utf-8", errors=errors)
 
 
 def git_list(root, *args):

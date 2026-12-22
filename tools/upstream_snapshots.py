@@ -55,6 +55,17 @@ def _named(candidates, names):
     return [item for item in candidates if not names or item.name in names]
 
 
+def _refs(selected, url):
+    """Return the baselines and pins from `url` that the selected docs name."""
+    refs = set()
+    for item in selected:
+        if item.upstream and item.upstream.repo == url:
+            refs.add(item.upstream.baseline)
+        refs.update(i.pin for i in item.influences if i.repo == url)
+        refs.update(c.pin for c in item.cited if c.repo == url)
+    return refs
+
+
 def _select(candidates, names, repo_url):
     """Return the candidates drawing on `repo_url`, limited to `names`."""
     named = _named(candidates, names)
@@ -198,7 +209,7 @@ def refresh(tree, at, names=None):
             url, baseline = item.upstream.repo, item.upstream.baseline
             sources = _sources(_commit(lambda commit: at(url, commit), baseline, "baseline"), item, "baseline")
             text, fields = _snapshot(item, tree, sources, baseline), dict(baseline=baseline)
-        return text, dict(fields, snapshot_stale=text != item.parsed.text)
+        return text, dict(fields, diff_stale=text != item.parsed.text)
 
     return _compare(_named(skill_catalog.adaptations(), names), rebuilt)
 
@@ -229,14 +240,15 @@ class Check:
     ref: Optional[str]
 
     def run(self, tree, now, cache):
-        head = cache.fetch(self.upstream)
+        selected = _select(tracked(tree), None, self.upstream)
+        wanted = _refs(selected, self.upstream) | ({self.ref} if self.ref and FULL_SHA.fullmatch(self.ref) else set())
+        head = cache.fetch(self.upstream, wanted)  # Every commit at once: no branch may reach a baseline.
         target = cache.resolve(self.upstream, self.ref) if self.ref else head
         at = lambda commit: cache.tree(self.upstream, commit)  # noqa: E731
         _, skills = prepare(tree, self.upstream, target, at)
         last = check_record.load(tree.root).get(self.upstream)
         history = cache.history(self.upstream, last.get("upstream_sha") if isinstance(last, dict) else None)
-        changes = upstream_changes.compare(_select(tracked(tree), None, self.upstream), self.upstream, target, at,
-                                           history)
+        changes = upstream_changes.compare(selected, self.upstream, target, at, history)
         recorded = self.ref is None or target == head
         if recorded:
             _record(tree, self.upstream, target, now)
@@ -336,12 +348,16 @@ def main(argv=None):
         _parser().error(str(error))
     for name in REPOSITORY_ENVIRONMENT:
         os.environ.pop(name, None)
+    os.environ.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")  # Fail rather than wait for a login.
+    cache = None
     try:
         root = repo.toplevel(Path.cwd())
         with repo.WorkingTree(root) as tree, upstream_cache.Cache(upstream_cache.directory(root)) as cache:
             status, output = command.run(tree, datetime.now(timezone.utc), cache)
     except (ValueError, OSError) as error:
         print(str(error), file=sys.stderr)
+        if cache is not None:
+            print("upstream cache: {} (safe to delete)".format(cache.directory), file=sys.stderr)
         return 2
     print(json.dumps(dict(output, cache=str(cache.directory)), indent=2))
     return status
