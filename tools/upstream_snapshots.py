@@ -233,9 +233,10 @@ class ExternalSnapshots:
     write: bool
 
     def run(self, tree, now):
-        target = repo.CommitTree(self.upstream_dir, self.ref).commit
-        compared = prepare(tree, self.upstream, target, lambda commit: repo.CommitTree(self.upstream_dir, commit),
-                           self.skills)
+        with repo.Objects(self.upstream_dir) as objects:
+            target = repo.CommitTree(self.upstream_dir, self.ref, objects).commit
+            compared = prepare(tree, self.upstream, target,
+                               lambda commit: repo.CommitTree(self.upstream_dir, commit, objects), self.skills)
         return _finish(tree, compared, self.write, target)
 
 

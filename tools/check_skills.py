@@ -251,7 +251,8 @@ def main():
     if args.tests_if_tools_changed and not args.staged:
         parser.error("--tests-if-tools-changed requires --staged")
     root = toplevel(Path.cwd())
-    errors = check(IndexTree(root) if args.staged else WorkingTree(root))
+    with IndexTree(root) if args.staged else WorkingTree(root) as tree:
+        errors = check(tree)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1

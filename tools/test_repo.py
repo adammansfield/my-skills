@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+import unittest.mock
 
 
 SPEC = importlib.util.spec_from_file_location("repo", Path(__file__).with_name("repo.py"))
@@ -22,6 +23,7 @@ class Trees(unittest.TestCase):
         self.write("skills/example/SKILL.md", "staged\n")
         self.git("add", ".")
         self.index, self.working = repo.IndexTree(self.root), repo.WorkingTree(self.root)
+        self.addCleanup(self.index.close)  # Runs before the directory cleanup: Windows locks open files.
 
     def git(self, *args):
         return subprocess.check_output(["git", "-C", str(self.root), *args])
@@ -123,6 +125,38 @@ class Trees(unittest.TestCase):
         self.assertIsNone(tree.link("a.md"))
         with self.assertRaises(OSError):
             tree.read("missing.md")
+
+    def test_git_trees_read_many_files_with_two_git_processes(self):
+        names = ["skills/s{}/SKILL.md".format(n) for n in range(6)]
+        for name in names:
+            self.write(name, name + "\n")
+        self.git("add", ".")
+        self.git("-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "Many")
+        real = subprocess.Popen
+        for make in (lambda: repo.IndexTree(self.root), lambda: repo.CommitTree(self.root, "HEAD")):
+            started = []
+            with unittest.mock.patch.object(repo.subprocess, "Popen",
+                                            side_effect=lambda *a, **k: started.append(a) or real(*a, **k)):
+                with make() as tree:
+                    started.clear()  # Resolving a commit is not a read.
+                    self.assertIn(names[0], tree.paths())
+                    self.assertEqual([tree.read(name) for name in names], [name + "\n" for name in names])
+                    self.assertIsNone(tree.link(names[0]))
+            with self.subTest(tree=type(tree).__name__):
+                self.assertEqual(len(started), 2, started)
+
+    def test_unmerged_and_submodule_entries_are_not_readable_files(self):
+        blob = self.git("hash-object", "-w", "skills/example/SKILL.md").decode().strip()
+        entries = "".join("100644 {} {}\tconflict.md\n".format(blob, stage) for stage in (1, 2, 3))
+        entries += "160000 {} 0\tvendor\n".format("a" * 40)
+        subprocess.run(["git", "-C", str(self.root), "update-index", "--index-info"], input=entries.encode(),
+                       check=True)
+        with repo.IndexTree(self.root) as tree:
+            self.assertIn("conflict.md", tree.paths())
+            for path in ("conflict.md", "vendor"):
+                with self.subTest(path=path), self.assertRaises(ValueError):
+                    tree.read(path)
+            self.assertEqual(tree.read("skills/example/SKILL.md"), "staged\n")
 
     def test_git_errors_carry_git_messages(self):
         with self.assertRaises(ValueError) as raised:
