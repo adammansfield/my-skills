@@ -35,6 +35,8 @@ Follow the explicit user-invoked pattern in [skill mechanics](../../skills/writi
   - _Why:_ with any prefix possible, a name alone could match two items, and a branch can move between the report and the answer.
 - Find the repository from the working directory. Take a branch's base from `branch.<b>.t3-merge-base`, else origin's default branch, and let repeatable `gitSweep.base` settings add bases a tip may be on. Leave a branch whose base cannot be determined for review.
   - _Why:_ a globally installed skill has no repository of its own, and T3 records the base it cut each worktree from.
+- Treat a T3 branch that another branch's `t3-merge-base` names as a base, so it stays until that setting is removed.
+  - _Why:_ a branch cut from another T3 branch may still rebase onto it and diff against it while its own thread is open. The cost is that a setting left on a branch kept by hand holds the base until someone removes it.
 - Read T3's database read-only, and stop before deleting anything when a table, column or payload key it reads is missing.
   - _Why:_ the database is T3's private, undocumented format, which can change in any release.
 - Say that a dry run still fetches the bases and writes loose objects for the merge test, and changes no branch or ref.
