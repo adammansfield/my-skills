@@ -220,14 +220,22 @@ def staged_script_tests(root):
 
 
 def run_script_tests(root, env, tests):
-    """Run the given Node tests; 1 when Node is missing."""
+    """Run the given Node tests; 1 when Node is missing. A failure on a Node too old to strip
+    types also names the version, checked only then so a passing run starts one process."""
     if not tests:
         return 0
+    needed = "Node 22.18 or newer must be on PATH to run " + ", ".join(tests)
     node = shutil.which("node")
     if node is None:
-        print("Node 22.18 or newer must be on PATH to run " + ", ".join(tests), file=sys.stderr)
+        print(needed, file=sys.stderr)
         return 1
-    return subprocess.run([node, "--test", *tests], cwd=root, env=env).returncode
+    status = subprocess.run([node, "--test", *tests], cwd=root, env=env).returncode
+    if status != 0:
+        version = subprocess.run([node, "--version"], capture_output=True, text=True, env=env).stdout.strip()
+        found = re.match(r"v(\d+)\.(\d+)\.", version)
+        if found and (int(found.group(1)), int(found.group(2))) < (22, 18):
+            print("{}; found {}".format(needed, version), file=sys.stderr)
+    return status
 
 
 def main():

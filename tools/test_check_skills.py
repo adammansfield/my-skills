@@ -501,6 +501,34 @@ class Hook(unittest.TestCase):
         self.assertIn("Node 22.18 or newer", stderr.getvalue())
         self.assertIn("skills/example/scripts/example.test.mts", stderr.getvalue())
 
+    def test_failed_script_tests_name_a_node_too_old_to_run_them(self):
+        tests = ["skills/example/scripts/example.test.mts"]
+
+        def run_on(version, test_status):
+            calls = []
+
+            def run(args, **kwargs):
+                calls.append(args[1])
+                if args[1] == "--version":
+                    return subprocess.CompletedProcess(args, 0, stdout=version + "\n", stderr="")
+                return subprocess.CompletedProcess(args, test_status)
+
+            stderr = io.StringIO()
+            with mock.patch.object(checker.shutil, "which", return_value="node"), \
+                    mock.patch.object(checker.subprocess, "run", side_effect=run), \
+                    mock.patch("sys.stderr", stderr):
+                status = checker.run_script_tests(self.root, {}, tests)
+            return status, calls, stderr.getvalue()
+
+        status, calls, stderr = run_on("v22.17.0", 1)
+        self.assertEqual(status, 1)
+        self.assertIn("Node 22.18 or newer must be on PATH to run skills/example/scripts/example.test.mts", stderr)
+        self.assertIn("v22.17.0", stderr)
+        status, calls, stderr = run_on("v22.18.0", 1)
+        self.assertEqual((status, stderr), (1, ""))
+        status, calls, stderr = run_on("v20.0.0", 0)
+        self.assertEqual((status, calls, stderr), (0, ["--test"], ""))
+
     @unittest.skipUnless(shutil.which("node"), "needs Node on PATH")
     def test_hook_runs_skill_script_tests_when_a_script_is_staged(self):
         tools = self.root / "tools"
