@@ -15,8 +15,8 @@ Honor named revisions. Otherwise identify the remote default branch and verify i
 Run from the checkout root on Linux or macOS, replacing `BASE_SHA` and `skills/NAME`. On Windows use `py` or `python` in place of `python3`. Use `.agents/skills/NAME` for an internal skill. Append required skill folders to each command. For a named candidate substitute `--ref REV` for `--worktree`.
 
 ```sh
-python3 .agents/skills/evaluate-skills/scripts/freeze.py --ref BASE_SHA skills/NAME
-python3 .agents/skills/evaluate-skills/scripts/freeze.py --worktree skills/NAME
+python3 .agents/skills/evaluate-skill/scripts/freeze.py --ref BASE_SHA skills/NAME
+python3 .agents/skills/evaluate-skill/scripts/freeze.py --worktree skills/NAME
 ```
 
 The helper copies regular files to fresh private temporary folders. Working bytes include unpushed commits, staged changes as further edited on disk and nonignored untracked files, respecting deletions. Inspect the manifests against the intended diff. Account for ignored requirements, dependencies outside the folders and conflicting staged and working versions explicitly. Include only reviewed task necessities. Keep unrelated dependencies fixed. Record the commits, working changes and file hashes privately. Use these frozen copies throughout.

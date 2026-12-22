@@ -11,7 +11,7 @@ import unittest
 
 from test_skill_usage import link, marker, usage, user_text, write_jsonl
 
-SCRIPT = Path(__file__).resolve().parents[1] / ".agents/skills/evaluate-skills/scripts/evidence.py"
+SCRIPT = Path(__file__).resolve().parents[1] / ".agents/skills/evaluate-skill/scripts/evidence.py"
 TIME = "2026-06-01T08:00:00Z"
 
 

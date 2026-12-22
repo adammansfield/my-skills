@@ -1,11 +1,11 @@
 ---
-name: evaluate-skills
+name: evaluate-skill
 description: Use when the user requests "evaluate skill" or wants to evaluate how well a skill works, including testing a skill change before pushing.
 metadata:
   internal: true
 ---
 
-# Evaluate Skills
+# Evaluate Skill
 
 Default to reviewing historical use. Only an explicit experiment request, including “test this change before pushing”, starts a [trial](references/trials.md). For a trial alone, go straight there and return to **Report**. For both, settle the historical findings first. There is no push hook.
 
@@ -16,7 +16,7 @@ A request for evaluation or usage reporting authorizes local reads of relevant h
 Evaluate one skill: the one the user names, else the one being changed in this conversation or in this checkout's working changes and unpushed commits. If none or several qualify, ask which one before reading any history. Never evaluate the whole catalog. Take a further skill only when the user names it, and finish one skill before starting the next. Honor named dates, projects and revisions. From this checkout's root run the following on Linux or macOS, replacing `NAME`. On Windows replace `python3` with `py` or `python`.
 
 ```sh
-python3 .agents/skills/evaluate-skills/scripts/evidence.py --skill NAME
+python3 .agents/skills/evaluate-skill/scripts/evidence.py --skill NAME
 ```
 
 Use `--since YYYY-MM-DD` and `--until YYYY-MM-DD` for inclusive dates. See `--help` for source overrides. The index reuses the usage scanner. Check source spans, warnings, retention and missing profiles before interpreting gaps. Index counts are candidate top-level sessions. Keep zeroes visible.

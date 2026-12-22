@@ -58,7 +58,7 @@ Consider a form that loses a draft on reload. The implementer writes a failing t
 
 [Diagnosing Bugs](skills/diagnosing-bugs.md) finds the cause of a hard bug or performance regression. It builds a fast check that fails on the bug before testing any hypothesis. It is Matt’s [diagnosing-bugs][matt-diagnosing-bugs] with its human-in-the-loop script rewritten in Python.
 
-[Evaluate Skills](../.agents/skills/evaluate-skills/SKILL.md) is an internal skill for reviewing one skill's outcomes in local sessions and comparing its revisions in isolated trials.
+[Evaluate Skill](../.agents/skills/evaluate-skill/SKILL.md) is an internal skill for reviewing one skill's outcomes in local sessions and comparing its revisions in isolated trials.
 
 [Unslop](skills/unslop.md) edits writing to remove the patterns that mark it as AI-written. It is Lauren’s [unslop][pstack-unslop] unchanged apart from its trigger.
 
