@@ -58,6 +58,10 @@ class Doc:
     def influences(self):
         return self.parsed.influences if self.parsed else ()
 
+    @property
+    def cited(self):
+        return self.parsed.cited if self.parsed else ()
+
 
 @dataclass(frozen=True)
 class Catalog:
@@ -72,8 +76,8 @@ class Catalog:
         return [d for _, d in sorted(self.docs.items()) if d.upstream]
 
     def tracked(self):
-        """The skills whose parsed intent docs name an upstream or influences, by name."""
-        return [d for _, d in sorted(self.docs.items()) if d.upstream or d.influences]
+        """The skills whose parsed intent docs name an upstream, influences or cited files, by name."""
+        return [d for _, d in sorted(self.docs.items()) if d.upstream or d.influences or d.cited]
 
     def cycle(self, doc):
         """Return the chain of in-repo upstreams that leads from `doc` back to it, or None."""

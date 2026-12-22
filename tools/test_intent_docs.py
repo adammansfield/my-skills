@@ -99,6 +99,13 @@ class Parse(unittest.TestCase):
         doc = intent_docs.parse(DOC + cite.format(TSTACK, "https://github.com/mattpocock/skills") + UPSTREAM + INFLUENCES)
         self.assertEqual(len(doc.influences), 1)
 
+    def test_pinned_links_to_other_upstream_files_are_cited_files(self):
+        playbook = "\nSee the [plan]({}/blob/{}/skills/loop/playbooks/plan.md#steps) and [notes]({}/blob/main/NOTES.md).\n"
+        fenced = "\n```\n[x]({}/blob/{}/skills/loop/fenced.md)\n```\n".format(TSTACK, PIN)
+        doc = intent_docs.parse(DOC + playbook.format(TSTACK, PIN, TSTACK) * 2 + fenced)
+        self.assertEqual(doc.cited, (intent_docs.Cited(TSTACK, "skills/loop/playbooks/plan.md", PIN),))
+        self.assertEqual(intent_docs.parse(DOC + INFLUENCES).cited, ())
+
     def test_invocation_body_is_exposed(self):
         self.assertEqual(intent_docs.parse(DOC).body("Invocation").strip(), "Use the example trigger.")
 
@@ -141,6 +148,9 @@ class Parse(unittest.TestCase):
             (DOC + INFLUENCES.replace("skills/loop", "../loop"), "invalid influence source path"),
             (DOC + UPSTREAM + INFLUENCES.replace(TSTACK, "https://github.com/mattpocock/skills")
              .replace("skills/loop", "skills/example"), "already the upstream"),
+            (DOC + "\n[a]({0}/blob/{1}/plan.md) [b]({0}/blob/{2}/plan.md)\n".format(TSTACK, PIN, "e" * 40),
+             "cite each upstream file at one pin"),
+            (DOC + "\n[a]({}/blob/{}/../plan.md)\n".format(TSTACK, PIN), "invalid cited file path"),
         ]:
             with self.subTest(message=message, text=text):
                 with self.assertRaises(ValueError) as raised:
@@ -168,6 +178,17 @@ class WithPins(unittest.TestCase):
         self.assertEqual({i.source: i.pin for i in doc.influences}, {"skills/loop": PIN, "skills/grill": target})
         self.assertEqual(doc.upstream.baseline, BASELINE)
         self.assertEqual(intent_docs.with_pins(doc, matt, target), updated)
+
+    def test_repins_cited_files_anywhere_in_prose_but_not_in_fences(self):
+        cite = "[plan]({}/blob/{}/skills/loop/playbooks/plan.md)".format(TSTACK, PIN)
+        text = DOC.replace("An example skill.", "An example skill after the " + cite + ".") + INFLUENCES
+        text += "\n```\n" + cite + "\n```\n"
+        target = "e" * 40
+        updated = intent_docs.with_pins(intent_docs.parse(text), TSTACK, target)
+        doc = intent_docs.parse(updated)
+        self.assertEqual(doc.cited, (intent_docs.Cited(TSTACK, "skills/loop/playbooks/plan.md", target),))
+        self.assertEqual(doc.influences[0].pin, target)
+        self.assertTrue(updated.endswith("\n```\n" + cite + "\n```\n"))
 
 
 class DeclaresSources(unittest.TestCase):

@@ -10,6 +10,8 @@ compares against the current files instead of a commit.
 An optional `## Influences` section lists external skills the skill borrowed ideas from,
 each linked as a GitHub SKILL.md pinned to a full commit SHA. Influences have no Diff.
 Every external SKILL.md link in a doc's prose must be its upstream or a listed influence.
+Any other GitHub file linked in prose at a full commit SHA is a cited file: checks compare it
+from that pin, and syncs move the pin.
 """
 
 from dataclasses import dataclass
@@ -22,6 +24,7 @@ GITHUB = r"https://github\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
 EXTERNAL = re.compile(r"(" + GITHUB + r")/blob/[^/\s)]+/([^\s)]+/SKILL\.md)")
 PINNED = re.compile(r"(" + GITHUB + r")/blob/([^/\s)]+)/([^\s)]+/SKILL\.md)")
 IN_REPO = re.compile(r"\]\(\.\./\.\./(skills/[^/\s)]+)/SKILL\.md\)")
+CITED = re.compile(r"(" + GITHUB + r")/blob/([0-9a-f]{40})/([^\s)#]+)")
 
 
 @dataclass(frozen=True)
@@ -61,11 +64,20 @@ class Influence:
 
 
 @dataclass(frozen=True)
+class Cited:
+    """An upstream file other than a SKILL.md that the doc links at the commit last reviewed."""
+    repo: str
+    path: str
+    pin: str
+
+
+@dataclass(frozen=True)
 class IntentDoc:
     text: str
     sections: Tuple[Section, ...]
     upstream: Optional[Upstream]
     influences: Tuple[Influence, ...] = ()
+    cited: Tuple[Cited, ...] = ()
 
     def body(self, title, level=2):
         section = _one(self.sections, level, title)
@@ -95,7 +107,7 @@ def parse(text):
         if (repo, str(PurePosixPath(path).parent)) not in declared:
             raise ValueError("declare each linked external skill as the upstream or an influence: {} in {}".format(
                 path, repo))
-    return IntentDoc(text, sections, upstream, influences)
+    return IntentDoc(text, sections, upstream, influences, _cited(text))
 
 
 def declares_sources(text):
@@ -130,11 +142,30 @@ def with_diff(doc, target, patches):
 
 
 def with_pins(doc, repo, target):
-    """Return the doc's text with each influence from `repo` pinned to the commit `target`."""
-    section = _one(doc.sections, 2, "Influences")
-    body = doc.text[section.body_start:section.end]
-    pattern = re.compile("(" + re.escape(repo) + r"/blob/)[0-9a-f]{40}(/[^\s)]+/SKILL\.md)")
-    return doc.text[:section.body_start] + pattern.sub(r"\g<1>" + target + r"\g<2>", body) + doc.text[section.end:]
+    """Return the doc's text with each influence and cited file from `repo` pinned to the commit `target`,
+    wherever its prose links them at a commit."""
+    pinned = {i.source + "/SKILL.md" for i in doc.influences if i.repo == repo}
+    pinned |= {c.path for c in doc.cited if c.repo == repo}
+    pattern = re.compile("(" + re.escape(repo) + r"/blob/)[0-9a-f]{40}/([^\s)#]+)")
+    text = doc.text
+    for line, offset in _prose_lines(doc.text):
+        for match in pattern.finditer(line):
+            if match.group(2) in pinned:  # Same-length SHAs keep every later offset valid.
+                start = offset + match.end(1)
+                text = text[:start] + target + text[start + len(target):]
+    return text
+
+
+def _cited(text):
+    cited = {}
+    for repo, pin, path in CITED.findall(_prose(text)):
+        if PurePosixPath(path).name == "SKILL.md":
+            continue  # Skills are the upstream or influences.
+        if path.startswith("/") or ".." in PurePosixPath(path).parts:
+            raise ValueError("invalid cited file path: " + path)
+        if cited.setdefault((repo, path), pin) != pin:
+            raise ValueError("cite each upstream file at one pin: {} in {}".format(path, repo))
+    return tuple(Cited(repo, path, pin) for (repo, path), pin in sorted(cited.items()))
 
 
 def _influences(text, section, upstream):

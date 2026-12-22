@@ -93,6 +93,10 @@ class Cache:
         except ValueError as error:
             raise ValueError("{} is not a commit in {}".format(ref, url)) from error
 
+    def history(self, url, last_check=None):
+        """Return the History of the clone of `url`, marking commits after `last_check`, a full SHA or None."""
+        return History(self.path(url), last_check)
+
     @staticmethod
     def _has(path, sha):
         if not (path / "HEAD").is_file():
@@ -139,6 +143,35 @@ class Cache:
 
     def __exit__(self, *exc):
         self.close()
+
+
+class History:
+    """Commit history in one cached clone, for upstream_changes."""
+
+    def __init__(self, path, last_check):
+        self.path, self.last_check = path, last_check
+
+    def commits(self, base, target, path):
+        """Return [(sha, full message)] for the commits after `base` up to `target` that touched `path`,
+        newest first."""
+        listed = _git(self.path, "log", "-z", "--format=%H%n%B", "{}..{}".format(base, target), "--", path)
+        commits = []
+        for entry in listed.split("\0"):
+            sha, _, message = entry.strip("\n").partition("\n")
+            if sha:
+                commits.append((sha, message.strip()))
+        return commits
+
+    def new_since_last_check(self, target):
+        """Return the commits after the last check up to `target`, or None when there was no check or
+        its commit is gone or not an ancestor of `target`."""
+        if not self.last_check:
+            return None
+        try:
+            _git(self.path, "merge-base", "--is-ancestor", self.last_check, target)
+        except ValueError:
+            return None
+        return set(_git(self.path, "rev-list", "{}..{}".format(self.last_check, target)).split())
 
 
 def _git(path, *args):

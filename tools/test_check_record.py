@@ -105,6 +105,15 @@ class CheckRecord(unittest.TestCase):
         self.assertEqual(status["skills"], ["council", "widget"])
         self.assertFalse(self.status(self.record(self.record(), OTHER))["due"])
 
+    def test_a_cited_file_makes_its_repository_due_and_its_pin_part_of_the_scope(self):
+        cite = "# Skill\n\nA skill after the [plan]({}/blob/{}/skills/loop/plan.md).\n\n## Invocation\n\nExplicit.\n"
+        self.docs = {"planner": cite.format(OTHER, "d" * 40)}
+        self.assertEqual([(u["url"], u["skills"]) for u in self.status({})["upstreams"]], [(OTHER, ["planner"])])
+        records = self.record(url=OTHER)
+        self.assertFalse(self.status(records)["due"])
+        self.docs = {"planner": cite.format(OTHER, "e" * 40)}
+        self.assertTrue(self.status(records)["due"])
+
     def test_a_new_pin_invalidates_a_fresh_record(self):
         self.docs = {"council": influenced()}
         records = self.record(url=OTHER)

@@ -24,6 +24,10 @@ _Avoid_: origin, parent skill
 An external skill that a skill borrowed ideas from, listed in its intent doc's `## Influences` section and pinned to the commit last reviewed. It has no Diff snapshot; syncing reports its changes and moves its pin.
 _Avoid_: inspiration, secondary upstream
 
+**Cited file**:
+An upstream file other than a `SKILL.md`, such as a playbook, that an intent doc links in prose pinned to a commit. Checks compare it from its pin, and syncs move the pin.
+_Avoid_: cited source, linked file
+
 **Upstream candidate**:
 A skill suite worth exploring for adaptations or inspiration. A suite can already be an upstream for one skill while remaining a candidate for others.
 

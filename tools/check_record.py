@@ -64,10 +64,10 @@ def save(root, records):
 
 
 def _external(tracked):
-    """Map each external repository URL to the skills it supplies as an upstream or influences."""
+    """Map each external repository URL to the skills it supplies as an upstream, influences or cited files."""
     groups = {}
     for item in tracked:
-        repos = [i.repo for i in item.influences]
+        repos = [i.repo for i in item.influences] + [c.repo for c in item.cited]
         if item.upstream and not item.upstream.in_repo:
             repos.append(item.upstream.repo)
         for url in sorted(set(repos)):
@@ -81,6 +81,7 @@ def _fingerprint(url, items):
         if a.upstream and a.upstream.repo == url:
             scope.append((a.name, "upstream", a.upstream.source, a.upstream.baseline))
         scope.extend((a.name, "influence", i.source, i.pin) for i in a.influences if i.repo == url)
+        scope.extend((a.name, "cited", c.path, c.pin) for c in a.cited if c.repo == url)
     return hashlib.sha256(json.dumps(scope).encode()).hexdigest()
 
 

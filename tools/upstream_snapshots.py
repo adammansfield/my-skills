@@ -22,6 +22,7 @@ import check_record
 import intent_docs
 import repo
 import upstream_cache
+import upstream_changes
 
 
 def _catalog(tree):
@@ -41,8 +42,9 @@ def tracked(tree):
 
 
 def _draws_on(item, repo_url):
-    """Whether the item is adapted from or influenced by the external upstream `repo_url`."""
-    return bool(item.upstream and item.upstream.repo == repo_url) or any(i.repo == repo_url for i in item.influences)
+    """Whether the item is adapted from, influenced by or cites the external upstream `repo_url`."""
+    return (bool(item.upstream and item.upstream.repo == repo_url) or any(i.repo == repo_url for i in item.influences)
+            or any(c.repo == repo_url for c in item.cited))
 
 
 def _named(candidates, names):
@@ -123,30 +125,33 @@ def _commit(at, sha, role):
         raise ValueError("{} {} is not in the upstream: {}".format(role, sha, error)) from error
 
 
-def _influence_text(tree, influence, role):
-    path = influence.source + "/SKILL.md"
-    try:
-        return tree.read(path)
-    except (OSError, ValueError) as error:
-        raise ValueError("missing {} file {}".format(role, path)) from error
+def _require(tree, path):
+    if path not in tree.paths():
+        raise ValueError("missing upstream file " + path)
 
 
 def _snapshot_external(item, tree, url, current, target, at):
-    """Return (updated text, report fields): the Diff rebuilt if `url` is the item's upstream, and each
-    influence from `url` compared with its pin and repinned to `target`."""
-    text, fields = item.parsed.text, {}
+    """Return (text synced to `target`, report fields) for an item drawing on `url`: its Diff rebuilt at
+    `target` if `url` is its upstream, and its influence and cited-file pins from `url` moved there.
+
+    `diff_stale` says whether the Diff needs a refresh at its own baseline; `pins_behind` whether any
+    baseline or pin from `url` lags `target`. A moved influence or cited file is an error.
+    """
+    text, fields, refs = item.parsed.text, {}, []
     if item.upstream and item.upstream.repo == url:
-        baseline = _commit(at, item.upstream.baseline, "baseline")
-        sources = _sources(current, item, "upstream")
-        fields.update(baseline=item.upstream.baseline, source_changed=sources != _sources(baseline, item, "baseline"))
-        text = _snapshot(item, tree, sources, target)
-    influences = [i for i in item.influences if i.repo == url]
-    if influences:
-        fields["influences"] = [
-            dict(source=i.source, pin=i.pin, source_changed=_influence_text(current, i, "upstream")
-                 != _influence_text(_commit(at, i.pin, "pin"), i, "pinned"))
-            for i in influences]
+        baseline = item.upstream.baseline
+        refs.append(baseline)
+        at_baseline = _sources(_commit(at, baseline, "baseline"), item, "baseline")
+        fields["diff_stale"] = _snapshot(item, tree, at_baseline, baseline) != text
+        text = _snapshot(item, tree, _sources(current, item, "upstream"), target)
+    pinned = [(i.source + "/SKILL.md", i.pin) for i in item.influences if i.repo == url]
+    pinned += [(c.path, c.pin) for c in item.cited if c.repo == url]
+    for path, pin in pinned:
+        _require(current, path)
+        refs.append(pin)
+    if pinned:
         text = intent_docs.with_pins(intent_docs.parse(text), url, target)
+    fields["pins_behind"] = any(ref != target for ref in refs)
     return text, fields
 
 
@@ -158,10 +163,9 @@ def _compare(selected, snapshot):
             updated, fields = snapshot(item)
         except ValueError as error:
             raise ValueError("{}: {}".format(item.path, error)) from error
-        stale = updated != item.parsed.text
-        if stale:
+        if updated != item.parsed.text:
             pending.append((item.path, updated))
-        report.append(dict(skill=item.name, **fields, snapshot_stale=stale))
+        report.append(dict(skill=item.name, **fields))
     return pending, report
 
 
@@ -189,10 +193,12 @@ def refresh(tree, at, names=None):
 
     def rebuilt(item):
         if item.upstream.in_repo:
-            return snapshot_in_repo(tree, item, skill_catalog), dict(source=item.upstream.source)
-        url, baseline = item.upstream.repo, item.upstream.baseline
-        sources = _sources(_commit(lambda commit: at(url, commit), baseline, "baseline"), item, "baseline")
-        return _snapshot(item, tree, sources, baseline), dict(baseline=baseline)
+            text, fields = snapshot_in_repo(tree, item, skill_catalog), dict(source=item.upstream.source)
+        else:
+            url, baseline = item.upstream.repo, item.upstream.baseline
+            sources = _sources(_commit(lambda commit: at(url, commit), baseline, "baseline"), item, "baseline")
+            text, fields = _snapshot(item, tree, sources, baseline), dict(baseline=baseline)
+        return text, dict(fields, snapshot_stale=text != item.parsed.text)
 
     return _compare(_named(skill_catalog.adaptations(), names), rebuilt)
 
@@ -223,21 +229,27 @@ class Refresh:
     skills: Optional[List[str]]
 
     def run(self, tree, now, cache):
-        return _finish(tree, refresh(tree, cache.tree, self.skills), write=True)
+        return _finish(tree, refresh(tree, cache.tree, self.skills))
 
 
 @dataclass(frozen=True)
 class Check:
-    """Fetch `upstream` and compare every skill drawing on it at `ref`, by default the remote's HEAD,
-    without writing tracked files."""
+    """Fetch `upstream`, compare every skill drawing on it at `ref`, by default the remote's HEAD, and
+    report what changed in the sources they draw on, without writing tracked files. Exit 1 when a
+    source changed."""
     upstream: str
     ref: Optional[str]
 
     def run(self, tree, now, cache):
         head = cache.fetch(self.upstream)
         target = cache.resolve(self.upstream, self.ref) if self.ref else head
-        compared = prepare(tree, self.upstream, target, lambda commit: cache.tree(self.upstream, commit))
-        return _finish(tree, compared, write=False, target=target)
+        at = lambda commit: cache.tree(self.upstream, commit)  # noqa: E731
+        _, skills = prepare(tree, self.upstream, target, at)
+        last = check_record.load(tree.root).get(self.upstream)
+        history = cache.history(self.upstream, last.get("upstream_sha") if isinstance(last, dict) else None)
+        changes = upstream_changes.compare(_select(tracked(tree), None, self.upstream), self.upstream, target, at,
+                                           history)
+        return int(changes["changed"]), dict(target=target, **changes, skills=skills)
 
 
 @dataclass(frozen=True)
@@ -251,20 +263,18 @@ class Sync:
     def run(self, tree, now, cache):
         compared = prepare(tree, self.upstream, self.ref, lambda commit: cache.tree(self.upstream, commit),
                            self.skills)
-        return _finish(tree, compared, write=True, target=self.ref)
+        return _finish(tree, compared, target=self.ref)
 
 
-def _finish(tree, compared, write, target=None):
-    """Write stale snapshots when asked; every selected doc was validated before any is written.
-    A read-only comparison exits 1 when a snapshot or pin would change."""
+def _finish(tree, compared, target=None):
+    """Write the pending docs; every selected doc was validated before any is written."""
     pending, report = compared
-    if write:
-        for path, content in pending:
-            repo.atomic_write(tree.root / path, content)
-    output = dict(skills=report, written=len(pending) if write else 0)
+    for path, content in pending:
+        repo.atomic_write(tree.root / path, content)
+    output = dict(skills=report, written=len(pending))
     if target:
         output = dict(target=target, **output)
-    return int(bool(pending) and not write), output
+    return 0, output
 
 
 FULL_SHA = re.compile(r"[0-9a-f]{40}")
