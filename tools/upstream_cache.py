@@ -78,10 +78,13 @@ class Cache:
         return _git(path, "rev-parse", "--verify", HEAD + "^{commit}").strip()
 
     def tree(self, url, commit):
-        """Return the upstream tree at the full commit SHA `commit`, fetching it if the cache lacks it."""
+        """Return the upstream tree at the full commit SHA `commit`, cloning the upstream or fetching the
+        commit if the cache lacks it, and pinning the commit either way."""
         if (url, commit) not in self._trees:
             path = self.path(url)
-            if self._missing(path, [commit]):
+            if not (path / "HEAD").is_file():
+                self.fetch(url, [commit])
+            else:
                 try:
                     with self._lock(path):
                         self._pin(path, [commit])

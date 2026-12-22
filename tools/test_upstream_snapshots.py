@@ -470,6 +470,9 @@ class CommandLine(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
 
+        def remove_cache():  # Git marks pack files read-only, which Windows will not delete.
+            shutil.rmtree(str(local / ".git/upstream-cache"), onerror=lambda f, path, e: os.chmod(path, 0o700) or f(path))
+
         for root in (upstream, local):
             root.mkdir()
             git(root, "init", "-q")
@@ -503,6 +506,7 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(doc.read_bytes(), original)
 
         write(local / "skills/widget/SKILL.md", "Edited locally.\n")
+        remove_cache()  # A refresh clones a cache that is not there.
         self.assertEqual(cli(local, "--refresh")["written"], 1)
         self.assertIn("+Edited locally.\n", doc.read_text())
         self.assertIn("{}/commit/{}".format(MATT, baseline), doc.read_text())
@@ -525,7 +529,7 @@ class CommandLine(unittest.TestCase):
         git(upstream, "branch", "-D", "feat")
         git(upstream, "branch", "feat/x")
         self.assertEqual(cli(local, "--check", MATT, expect=1)["sources"][0]["commits"], [])
-        shutil.rmtree(str(local / ".git/upstream-cache"), onerror=lambda f, path, e: os.chmod(path, 0o700) or f(path))
+        remove_cache()
         rewritten = cli(local, "--check", MATT, expect=1)
         self.assertEqual(rewritten["sources"][0]["base"], target)
         self.assertIn("-New upstream behavior.\n", rewritten["sources"][0]["files"][0]["patch"])
