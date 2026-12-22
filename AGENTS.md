@@ -33,19 +33,13 @@ Follow the description patterns in [skill mechanics](skills/writing-for-agents/r
 
 Before editing an adapted skill, read its `docs/skills/NAME.md` for source mappings, desired differences, and inherited behavior to preserve. Update the documented differences when changing intended behavior. Follow [Intent docs](#intent-docs).
 
-After editing, regenerate the affected skill's `### Diff` section. For an external upstream, compare against its existing documented baseline, using an upstream Git checkout containing that commit:
+After editing, regenerate the stale `### Diff` sections:
 
 ```sh
-python3 tools/upstream_snapshots.py --upstream URL --upstream-dir PATH --ref BASELINE_SHA --skill NAME --write
+python3 tools/upstream_snapshots.py --refresh
 ```
 
-Keep the baseline unchanged for local edits; a run at the skill's own baseline leaves its influence pins alone; follow `sync-upstreams` when adopting upstream changes.
-
-For an in-repo upstream, regenerate against the working tree:
-
-```sh
-python3 tools/upstream_snapshots.py --in-repo --write
-```
+It compares an external upstream at the skill's documented baseline, fetching it into the upstream cache when the cache lacks it, and an in-repo upstream with its working-tree files. It never moves baselines or influence pins; follow `sync-upstreams` when adopting upstream changes. Repeat `--skill NAME` to limit it.
 
 Editing a skill that others adapt in-repo makes their snapshots stale. In the same commit, adapt those skills to the change as their intent docs require, then regenerate their snapshots; the pre-commit check rejects stale ones. Run `python3 tools/check_skills.py` and review the resulting diff against the affected intent document.
 

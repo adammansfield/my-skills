@@ -190,7 +190,7 @@ def _in_repo_errors(tree, skill_catalog):
         try:
             if upstream_snapshots.snapshot_in_repo(tree, item, skill_catalog) != item.parsed.text:
                 errors.append((item.path, "stale in-repo Diff snapshot; run python3 tools/upstream_snapshots.py "
-                                          "--in-repo --write"))
+                                          "--refresh --skill " + item.name))
         except ValueError as error:
             errors.append((item.path, str(error)))
     return errors

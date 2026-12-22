@@ -1,8 +1,10 @@
-"""Exercise Diff snapshots through in-memory trees, and the CLI and Check record against real Git."""
+"""Exercise Diff snapshots through in-memory trees, and the CLI once end to end against real Git."""
 
-from datetime import datetime, timezone
+import contextlib
 import importlib.util
+import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -110,8 +112,8 @@ class Snapshots(unittest.TestCase):
     def prepare(self, names=None, url=MATT, target=TARGET):
         return snapshots.prepare(snapshots.repo.MemoryTree(self.files), url, target, self.at, names)
 
-    def prepare_in_repo(self, names=None):
-        return snapshots.prepare_in_repo(snapshots.repo.MemoryTree(self.files), names)
+    def refresh(self, names=None):
+        return snapshots.refresh(snapshots.repo.MemoryTree(self.files), lambda url, commit: self.at(commit), names)
 
     def apply(self, pending):
         self.files.update(pending)
@@ -197,24 +199,29 @@ class Snapshots(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "a" * 40):
             self.prepare()
 
-    def test_in_repo_snapshots_compare_with_the_source_in_the_same_tree(self):
+    def test_refresh_rebuilds_in_repo_snapshots_from_the_source_in_the_same_tree(self):
         self.add_skill("variant", in_repo_doc("widget"))
         self.files["skills/variant/SKILL.md"] = "Variant workflow.\n"
-        pending, report = self.prepare_in_repo()
+        pending, report = self.refresh(["variant"])
         self.assertEqual(report, [dict(skill="variant", source="skills/widget", snapshot_stale=True)])
         updated = dict(pending)["docs/skills/variant.md"]
         self.assertIn("-Local workflow.\n+Variant workflow.\n", updated)
         self.assertIn("Compared with the working-tree [`widget`](../../skills/widget/SKILL.md) files.", updated)
         self.apply(pending)
-        self.assertEqual(self.prepare_in_repo()[0], [])
+        self.assertEqual(self.refresh(["variant"])[0], [])
         self.files["skills/widget/SKILL.md"] = "Edited source.\n"
-        self.assertEqual(len(self.prepare_in_repo()[0]), 1)
+        self.assertEqual(len(self.refresh(["variant"])[0]), 1)
 
-    def test_in_repo_snapshots_skip_external_upstreams(self):
+    def test_refresh_rebuilds_external_snapshots_at_their_own_baselines(self):
         self.add_skill("variant", in_repo_doc("widget"))
-        self.assertEqual([r["skill"] for r in self.prepare_in_repo()[1]], ["variant"])
-        with self.assertRaisesRegex(ValueError, "widget"):
-            self.prepare_in_repo(["widget"])
+        pending, report = self.refresh()
+        self.assertEqual([(r["skill"], r.get("baseline")) for r in report], [("variant", None), ("widget", BASE)])
+        updated = dict(pending)["docs/skills/widget.md"]
+        self.assertIn("Compared with [upstream commit `{}`]({}/commit/{}).".format(BASE[:12], MATT, BASE), updated)
+        self.assertIn("+Local workflow.\n", updated)
+        self.assertNotIn("New upstream behavior", updated)
+        self.apply(pending)
+        self.assertEqual(self.refresh()[0], [])
 
     def test_in_repo_cycles_and_missing_sources_are_errors(self):
         for docs in [[("loop", "loop")], [("one", "two"), ("two", "one")], [("orphan", "missing")]]:
@@ -223,7 +230,7 @@ class Snapshots(unittest.TestCase):
                 for name, source in docs:
                     self.add_skill(name, in_repo_doc(source))
                 with self.assertRaisesRegex(ValueError, docs[0][0]):
-                    self.prepare_in_repo()
+                    self.refresh()
 
     def test_unreadable_intent_doc_is_an_error_not_a_skipped_skill(self):
         class Unreadable(snapshots.repo.MemoryTree):
@@ -233,18 +240,19 @@ class Snapshots(unittest.TestCase):
                 return super().read(path)
 
         with self.assertRaisesRegex(ValueError, "widget.md: .*utf-8"):
-            snapshots.adaptations(Unreadable(self.files))
+            snapshots.tracked(Unreadable(self.files))
 
     def test_a_cycle_elsewhere_does_not_block_a_selected_in_repo_snapshot(self):
         self.add_skill("variant", in_repo_doc("widget"))
         self.add_skill("loop", in_repo_doc("loop"))
-        self.assertEqual([r["skill"] for r in self.prepare_in_repo(["variant"])[1]], ["variant"])
+        self.assertEqual([r["skill"] for r in self.refresh(["variant"])[1]], ["variant"])
         with self.assertRaisesRegex(ValueError, "loop.md: in-repo adaptation cycle: loop -> loop"):
-            self.prepare_in_repo()
+            self.refresh()
 
     def test_original_skills_without_upstream_are_skipped(self):
         self.files["docs/skills/original.md"] = "# Original\n\nA workflow.\n\n## Invocation\n\nExplicit.\n"
-        self.assertEqual([a.name for a in snapshots.adaptations(snapshots.repo.MemoryTree(self.files))], ["widget"])
+        self.files["docs/skills/draft.md"] = "# Draft\n\nA skill in progress.\n"  # Broken, but not tracked.
+        self.assertEqual([a.name for a in snapshots.tracked(snapshots.repo.MemoryTree(self.files))], ["widget"])
 
     def add_loop(self, base="Loop.\n", target="Loop with a new limit.\n"):
         for commit, text in [(BASE, base), (TARGET, target)]:
@@ -280,13 +288,19 @@ class Snapshots(unittest.TestCase):
         doc = snapshots.intent_docs.parse(self.files["docs/skills/widget.md"])
         self.assertEqual((doc.upstream.baseline, doc.influences[0].pin), (TARGET, TARGET))
 
-    def test_local_refresh_at_the_baseline_leaves_pins_alone(self):
+    def test_refresh_leaves_baselines_and_pins_alone(self):
         self.add_loop()
-        self.commits["a" * 40] = self.commits[TARGET]
-        self.files["docs/skills/widget.md"] = influence_doc("a" * 40, base=adaptation_doc(BASE))
+        self.files["docs/skills/widget.md"] = influence_doc(TARGET, base=adaptation_doc(BASE))
+        updated = dict(self.refresh()[0])["docs/skills/widget.md"]
+        self.assertIn("{}/blob/{}/{}/SKILL.md".format(MATT, TARGET, LOOP), updated)
+        self.assertIn("{}/commit/{}".format(MATT, BASE), updated)
+
+    def test_a_sync_at_the_baseline_still_moves_other_pins(self):
+        self.add_loop()
+        self.files["docs/skills/widget.md"] = influence_doc(TARGET, base=adaptation_doc(BASE))
         pending, report = self.prepare(target=BASE)
-        self.assertEqual(report[0]["influences"], [dict(source=LOOP, pin="a" * 40, source_changed=True)])
-        self.assertIn("{}/blob/{}/{}/SKILL.md".format(MATT, "a" * 40, LOOP), dict(pending)["docs/skills/widget.md"])
+        self.assertEqual(report[0]["influences"], [dict(source=LOOP, pin=TARGET, source_changed=True)])
+        self.assertIn("{}/blob/{}/{}/SKILL.md".format(MATT, BASE, LOOP), dict(pending)["docs/skills/widget.md"])
 
     def test_influences_from_another_repository_are_left_alone(self):
         self.add_loop()
@@ -322,188 +336,101 @@ class Plans(unittest.TestCase):
 
     def test_each_mode_resolves_its_options(self):
         self.assertEqual(snapshots.plan(["--status"]), snapshots.Status())
+        self.assertEqual(snapshots.plan(["--refresh", "--skill", "a", "--skill", "b"]), snapshots.Refresh(["a", "b"]))
+        self.assertEqual(snapshots.plan(["--check", MATT]), snapshots.Check(MATT, None))
+        self.assertEqual(snapshots.plan(["--check", MATT, "--ref", "v1"]), snapshots.Check(MATT, "v1"))
+        self.assertEqual(snapshots.plan(["--sync", MATT, "--ref", TARGET, "--skill", "a"]),
+                         snapshots.Sync(MATT, TARGET, ["a"]))
         self.assertEqual(snapshots.plan(["--upstream", MATT, "--record-check", TARGET]), snapshots.Record(MATT, TARGET))
-        self.assertEqual(snapshots.plan(["--in-repo", "--skill", "a", "--skill", "b", "--write"]),
-                         snapshots.InRepoSnapshots(["a", "b"], write=True))
-        self.assertEqual(snapshots.plan(["--upstream", MATT, "--upstream-dir", "up", "--ref", "HEAD"]),
-                         snapshots.ExternalSnapshots(MATT, Path("up"), "HEAD", None, write=False))
 
     def test_invalid_combinations_are_usage_errors(self):
         for argv, message in [
-                (["--status", "--in-repo"], "--status and --record-check cannot be combined with snapshot options"),
-                (["--status", "--skill", "widget"], "--status and --record-check cannot be combined"),
-                (["--status", "--upstream", MATT], "omit --upstream"),
-                (["--record-check", TARGET], "requires --upstream"),
-                (["--record-check", TARGET, "--upstream", MATT, "--skill", "widget"], "cannot be combined"),
-                (["--in-repo", "--upstream", MATT], "--in-repo cannot be combined"),
-                (["--upstream-dir", "up", "--ref", "HEAD"], "requires --upstream"),
-                (["--upstream", MATT, "--ref", "HEAD"], "requires --upstream, --upstream-dir, and --ref")]:
+                ([], "choose a mode"),
+                (["--sync", MATT], "full commit SHA"),
+                (["--sync", MATT, "--ref", "HEAD"], "full commit SHA"),
+                (["--check", MATT, "--skill", "widget"], "a check compares every skill"),
+                (["--status", "--ref", "HEAD"], "--ref applies to --check and --sync"),
+                (["--refresh", "--upstream", MATT], "--upstream only names"),
+                (["--record-check", TARGET], "requires --upstream")]:
             with self.subTest(argv=argv), self.assertRaisesRegex(ValueError, message):
+                snapshots.plan(argv)
+
+    def test_retired_options_are_rejected(self):
+        for argv in (["--write"], ["--in-repo"], ["--upstream-dir", "up"], ["--status", "--refresh"]):
+            with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 snapshots.plan(argv)
 
 
 class CommandLine(unittest.TestCase):
-    """The CLI and the clone-local Check record against real Git repositories."""
+    """One end-to-end run through real Git, with a local repository standing in for GitHub."""
 
-    def setUp(self):
+    def test_check_refresh_sync_and_status_through_the_upstream_cache(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name) / "local"
-        self.upstream = Path(temporary.name) / "upstream"
-        for root in (self.root, self.upstream):
+        base = Path(temporary.name)
+        upstream, local = base / "upstream", base / "local"
+        config = base / "gitconfig"
+        config.write_text('[user]\n\tname = Snapshot Test\n\temail = test@example.invalid\n'
+                          '[url "{}"]\n\tinsteadOf = {}\n'.format(upstream.as_uri(), MATT))
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        # Only file URLs: a broken rewrite fails instead of reaching GitHub.
+        env.update(GIT_CONFIG_GLOBAL=str(config), GIT_CONFIG_NOSYSTEM="1", GIT_ALLOW_PROTOCOL="file")
+
+        def git(root, *args):
+            return subprocess.run(["git", "-C", str(root), *args], env=env, check=True, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, universal_newlines=True).stdout.strip()
+
+        def cli(root, *args, expect=0):
+            result = subprocess.run([sys.executable, snapshots.__file__, *args], cwd=str(root), env=env,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+            self.assertEqual(result.returncode, expect, result.stderr)
+            return json.loads(result.stdout)
+
+        def write(path, text):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+
+        for root in (upstream, local):
             root.mkdir()
-            self.git(root, "init", "-q")
-            self.git(root, "config", "user.name", "Snapshot Test")
-            self.git(root, "config", "user.email", "test@example.invalid")
-        self.skill = self.upstream / SOURCE / "SKILL.md"
-        self.skill.parent.mkdir(parents=True)
-        self.skill.write_text(UPSTREAM_SKILL)
-        ui = self.skill.parent / "agents/openai.yaml"
-        ui.parent.mkdir()
-        ui.write_text(UPSTREAM_UI)
-        self.baseline = self.commit("Original skill")
-        self.skill.write_text(self.skill.read_text() + "\nNew upstream behavior.\n")
-        self.target = self.commit("Improve upstream skill")
-        self.doc = self.add_adaptation("widget")
-        self.now = datetime(2026, 11, 10, tzinfo=timezone.utc)
+            git(root, "init", "-q")
+        write(upstream / SOURCE / "SKILL.md", UPSTREAM_SKILL)
+        write(upstream / SOURCE / "agents/openai.yaml", UPSTREAM_UI)
+        git(upstream, "add", ".")
+        git(upstream, "commit", "-qm", "Original skill")
+        baseline = git(upstream, "rev-parse", "HEAD")
+        write(upstream / SOURCE / "SKILL.md", UPSTREAM_SKILL + "\nNew upstream behavior.\n")
+        git(upstream, "commit", "-qam", "Improve upstream skill")
+        target = git(upstream, "rev-parse", "HEAD")
+        write(local / "skills/widget/SKILL.md", "Local workflow.\n")
+        write(local / "skills/widget/agents/openai.yaml", 'interface:\n  display_name: "Local"\n')
+        doc = local / "docs/skills/widget.md"
+        write(doc, adaptation_doc(baseline))
 
-    def git(self, root, *args):
-        return subprocess.check_output(["git", "-C", str(root), *args], stderr=subprocess.STDOUT).decode().strip()
-
-    def commit(self, message):
-        self.git(self.upstream, "add", ".")
-        self.git(self.upstream, "commit", "-qm", message)
-        return self.git(self.upstream, "rev-parse", "HEAD")
-
-    def add_adaptation(self, name):
-        local = self.root / "skills" / name
-        (local / "agents").mkdir(parents=True)
-        (local / "SKILL.md").write_text("Local workflow.\n")
-        (local / "agents/openai.yaml").write_text('interface:\n  display_name: "Local"\n')
-        doc = self.root / "docs/skills" / (name + ".md")
-        doc.parent.mkdir(parents=True, exist_ok=True)
-        doc.write_text(adaptation_doc(self.baseline))
-        return doc
-
-    def add_in_repo_adaptation(self, name, source):
-        doc = self.add_adaptation(name)
-        doc.write_text(in_repo_doc(source))
-        return doc
-
-    def cli(self, *args):
-        return subprocess.run([sys.executable, snapshots.__file__, *args], cwd=self.root,
-                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-
-    def snapshot_cli(self, *args):
-        return self.cli("--upstream", MATT, "--upstream-dir", str(self.upstream), "--ref", "HEAD", *args)
-
-    def test_check_is_read_only_and_write_is_idempotent(self):
-        original = self.doc.read_bytes()
-        checked = self.snapshot_cli()
-        self.assertEqual(checked.returncode, 1, checked.stderr)
-        self.assertEqual(self.doc.read_bytes(), original)
-        self.assertTrue(json.loads(checked.stdout)["skills"][0]["source_changed"])
-        written = self.snapshot_cli("--write")
-        self.assertEqual(written.returncode, 0, written.stderr)
-        updated = self.doc.read_bytes()
-        self.assertIn(self.target.encode(), updated)
-        self.assertEqual(self.snapshot_cli().returncode, 0)
-        self.assertEqual(self.snapshot_cli("--write").returncode, 0)
-        self.assertEqual(self.doc.read_bytes(), updated)
-
-    def test_in_repo_check_reads_the_working_tree_and_write_refreshes(self):
-        doc = self.add_in_repo_adaptation("variant", "widget")
-        (self.root / "skills/variant/SKILL.md").write_text("Variant workflow.\n")
-        checked = self.cli("--in-repo")
-        self.assertEqual(checked.returncode, 1, checked.stderr)
-        self.assertEqual([s["skill"] for s in json.loads(checked.stdout)["skills"]], ["variant"])
-        self.assertEqual(self.cli("--in-repo", "--write").returncode, 0)
-        self.assertIn("+Variant workflow.\n", doc.read_text())
-        self.assertEqual(self.cli("--in-repo").returncode, 0)
-
-    def test_ambiguous_mapping_prevents_all_writes(self):
-        other = self.add_adaptation("z-other")
-        other.write_text(other.read_text().replace("### Desired differences", "[duplicate](https://github.com/mattpocock/skills/blob/main/other/SKILL.md)\n\n### Desired differences"))
-        originals = [p.read_bytes() for p in (self.doc, other)]
-        result = self.snapshot_cli("--write")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("unambiguous", result.stderr)
-        self.assertEqual([p.read_bytes() for p in (self.doc, other)], originals)
-
-    def test_missing_blob_is_an_error_without_writes(self):
-        self.skill.unlink()
-        self.commit("Remove skill")
-        original = self.doc.read_bytes()
-        result = self.snapshot_cli("--write")
-        self.assertEqual(result.returncode, 2)
-        self.assertEqual(self.doc.read_bytes(), original)
-
-    def test_missing_upstream_metadata_is_written_as_an_addition(self):
-        (self.skill.parent / "agents/openai.yaml").unlink()
-        self.commit("Remove metadata")
-        result = self.snapshot_cli("--write")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("--- /dev/null\n", self.doc.read_text())
-
-    def test_invalid_ref_or_missing_baseline_fails_clearly(self):
-        invalid = self.cli("--upstream", MATT, "--upstream-dir", str(self.upstream), "--ref", "no-such-ref")
-        self.assertEqual(invalid.returncode, 2)
-        self.doc.write_text(self.doc.read_text().replace(self.baseline, "a" * 40))
-        self.assertEqual(self.snapshot_cli().returncode, 2)
-
-    def status(self):
-        result = self.cli("--status")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        return json.loads(result.stdout)
-
-    def test_status_without_record_is_due_and_does_not_write(self):
-        status = self.status()
+        status = cli(local, "--status")
         self.assertTrue(status["due"])
-        self.assertEqual(status["skills"], ["widget"])
-        self.assertFalse(snapshots.check_record.path(self.root).exists())
+        self.assertEqual(Path(status["cache"]).resolve(), (local / ".git/upstream-cache").resolve())
 
-    def test_recorded_check_is_checkout_local_and_untracked(self):
-        recorded = self.cli("--record-check", self.target, "--upstream", MATT)
-        self.assertEqual(recorded.returncode, 0, recorded.stderr)
-        self.assertEqual(json.loads(recorded.stdout)["upstream_sha"], self.target)
-        self.assertFalse(self.status()["due"])
-        state = snapshots.check_record.path(self.root)
-        self.assertEqual(state.parent.resolve(), (self.root / ".git").resolve())
-        self.assertNotIn("upstream-check.json", self.git(self.root, "ls-files", "--others", "--exclude-standard"))
+        original = doc.read_bytes()
+        checked = cli(local, "--check", MATT, expect=1)
+        self.assertEqual(checked["target"], target)
+        self.assertTrue(checked["skills"][0]["source_changed"])
+        self.assertEqual(doc.read_bytes(), original)
 
-    def test_linked_worktrees_share_the_record(self):
-        self.git(self.root, "add", ".")
-        self.git(self.root, "commit", "-qm", "Local skills")
-        worktree = self.root.parent / "worktree"
-        self.git(self.root, "worktree", "add", "-q", str(worktree))
-        self.assertEqual(self.cli("--record-check", self.target, "--upstream", MATT).returncode, 0)
-        self.assertEqual(snapshots.check_record.path(worktree).resolve(), snapshots.check_record.path(self.root).resolve())
-        self.assertIn(MATT, snapshots.check_record.load(worktree))
+        write(local / "skills/widget/SKILL.md", "Edited locally.\n")
+        self.assertEqual(cli(local, "--refresh")["written"], 1)
+        self.assertIn("+Edited locally.\n", doc.read_text())
+        self.assertIn("{}/commit/{}".format(MATT, baseline), doc.read_text())
 
-    def test_unreadable_or_old_format_record_is_due(self):
-        state = snapshots.check_record.path(self.root)
-        for text in ["not json", json.dumps(dict(checked_at=self.now.isoformat(), upstream_sha=self.target, scope="x"))]:
-            with self.subTest(text=text):
-                state.write_text(text)
-                self.assertTrue(self.status()["due"])
+        self.assertEqual(cli(local, "--sync", MATT, "--ref", target)["written"], 1)
+        self.assertIn("{}/commit/{}".format(MATT, target), doc.read_text())
+        self.assertEqual(cli(local, "--check", MATT)["skills"][0]["snapshot_stale"], False)
 
-    def test_malformed_doc_is_an_error_not_a_due_check(self):
-        self.doc.write_text(self.doc.read_text().replace("### Sources", "### Notes"))
-        result = self.cli("--status")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("widget.md", result.stderr)
+        cli(local, "--upstream", MATT, "--record-check", target)
+        git(local, "add", ".")
+        git(local, "commit", "-qm", "Local skills")
+        git(local, "worktree", "add", "-q", str(base / "worktree"))
+        self.assertFalse(cli(base / "worktree", "--status")["due"])  # Worktrees share the record and cache.
 
-    def test_broken_doc_without_upstream_does_not_affect_status(self):
-        (self.doc.parent / "draft.md").write_text("# Draft\n\nA skill in progress.\n")
-        self.assertEqual(self.status()["skills"], ["widget"])
-
-    def test_usage_and_record_errors_exit_2_without_writing(self):
-        for args in [("--in-repo", "--upstream", MATT), ("--record-check", "short-sha", "--upstream", MATT)]:
-            with self.subTest(args=args):
-                result = self.cli(*args)
-                self.assertEqual(result.returncode, 2)
-                self.assertTrue(result.stderr)
-        self.assertFalse(snapshots.check_record.path(self.root).exists())
 
 if __name__ == "__main__":
     unittest.main()

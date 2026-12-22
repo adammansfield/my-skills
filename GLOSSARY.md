@@ -47,6 +47,10 @@ _Avoid_: patch, diff section
 The note, local to the clone and shared by its worktrees, of when the skills adapted from or influenced by each external repository were last compared with it, and at which commit.
 _Avoid_: freshness state, sync log
 
+**Upstream cache**:
+The full bare clone of each external upstream that the snapshot tool fetches into the clone's Git common directory, shared by its worktrees, never tracked, and safe to delete.
+_Avoid_: upstream checkout, upstream dir
+
 **Skill catalog**:
 Every skill, internal skill and intent doc in a tree, parsed once.
 _Avoid_: inventory, registry

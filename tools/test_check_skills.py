@@ -115,7 +115,9 @@ class MetadataChecks(unittest.TestCase):
         self.files["README.md"] += "| Build | `{0}` | Adapted. | `{1}` |\n".format(name, source)
 
     def refresh_in_repo_snapshots(self):
-        pending, _ = snapshots.prepare_in_repo(snapshots.repo.MemoryTree(self.files))
+        tree = snapshots.repo.MemoryTree(self.files)
+        names = [d.name for d in snapshots.catalog.read(tree).adaptations() if d.upstream.in_repo]
+        pending, _ = snapshots.refresh(tree, None, names)  # In-repo sources need no upstream.
         self.files.update(pending)
 
     def test_in_repo_snapshots_must_match_their_sources(self):

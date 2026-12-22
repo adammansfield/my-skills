@@ -1,0 +1,146 @@
+"""Keep a full bare clone of each external upstream in the clone's Git common directory.
+Python 3.8+, standard library only.
+
+The Upstream cache is shared by every worktree of the clone, never tracked, and safe to delete:
+the next fetch rebuilds it. Upstream content is only ever read as Git objects; nothing is
+checked out or run. Fetches take a lock per upstream, so sessions sharing the clone wait for
+each other instead of corrupting a clone.
+"""
+
+import contextlib
+from pathlib import Path
+import re
+import shutil
+import sys
+import time
+
+import repo
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
+
+
+HEAD = "refs/upstream/head"  # The remote's HEAD at the last fetch.
+LOCK_WAIT = 600  # Seconds to wait for another session's fetch.
+
+
+def directory(root):
+    """The cache directory, beside the Check record in Git's common directory."""
+    common = Path(repo.git(root, "rev-parse", "--git-common-dir").strip())
+    return (common if common.is_absolute() else Path(root) / common) / "upstream-cache"
+
+
+class Cache:
+    """Full bare clones of external upstreams under `cache_directory`, usually `directory(root)`, fetched
+    on demand.
+
+    `tree(url, commit)` returns a repo.CommitTree, fetching first when the commit is missing;
+    `fetch(url)` brings the clone up to date and returns the remote HEAD's commit. Errors raise
+    ValueError naming the upstream. Close the cache, or use it as a context manager, to end the
+    Git processes its trees share.
+    """
+
+    def __init__(self, cache_directory):
+        self.directory = Path(cache_directory)
+        self._objects = {}
+        self._fetched = set()
+
+    def path(self, url):
+        """The clone for `url`: a short, readable name, since Windows limits path length."""
+        match = re.fullmatch(r"https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)", url)
+        if not match:
+            raise ValueError("not a GitHub repository URL: " + url)
+        return self.directory / "{}--{}".format(*match.groups()).lower()
+
+    def fetch(self, url, commits=()):
+        """Clone or update `url`, also fetching `commits` by SHA, and return the remote HEAD's commit."""
+        path = self.path(url)
+        with self._lock(path):
+            if not (path / "HEAD").is_file():
+                if path.exists():
+                    shutil.rmtree(str(path))  # A clone interrupted before it finished.
+                self.directory.mkdir(parents=True, exist_ok=True)
+                _git(self.directory, "clone", "--bare", "--quiet", "--no-tags", url, path.name)
+            _git(path, "fetch", "--quiet", "--no-tags", "--force", "origin",
+                 "+HEAD:" + HEAD, "+refs/heads/*:refs/heads/*")
+            missing = [sha for sha in commits if not self._has(path, sha)]
+            if missing:
+                _git(path, "fetch", "--quiet", "--no-tags", "origin", *missing)
+        self._fetched.add(url)
+        return _git(path, "rev-parse", "--verify", HEAD + "^{commit}").strip()
+
+    def tree(self, url, commit):
+        """Return the upstream tree at the full commit SHA `commit`, fetching once if the cache lacks it."""
+        path = self.path(url)
+        if not self._has(path, commit) and url not in self._fetched:
+            try:
+                self.fetch(url, [commit])
+            except ValueError as error:
+                raise ValueError("cannot fetch {}: {}".format(url, error)) from error
+        if url not in self._objects:
+            self._objects[url] = repo.Objects(path)
+        try:
+            return repo.CommitTree(path, commit, self._objects[url])
+        except ValueError as error:
+            raise ValueError("commit {} is not in {}".format(commit, url)) from error
+
+    def resolve(self, url, ref):
+        """Return the full commit SHA that `ref` names in the clone of `url`."""
+        try:
+            return _git(self.path(url), "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").strip()
+        except ValueError as error:
+            raise ValueError("{} is not a commit in {}".format(ref, url)) from error
+
+    @staticmethod
+    def _has(path, sha):
+        if not (path / "HEAD").is_file():
+            return False
+        try:
+            _git(path, "cat-file", "-e", sha + "^{commit}")
+            return True
+        except ValueError:
+            return False
+
+    @contextlib.contextmanager
+    def _lock(self, path):
+        self.directory.mkdir(parents=True, exist_ok=True)
+        with open(str(path) + ".lock", "a+") as handle:
+            deadline = time.monotonic() + LOCK_WAIT
+            while True:
+                try:
+                    if sys.platform == "win32":
+                        handle.seek(0)
+                        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    else:
+                        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except OSError:
+                    if time.monotonic() > deadline:
+                        raise ValueError("another session has been fetching {} for over {} seconds".format(
+                            path.name, LOCK_WAIT))
+                    time.sleep(1)
+            try:
+                yield
+            finally:
+                if sys.platform == "win32":
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                # flock is released when the handle closes.
+
+    def close(self):
+        for objects in self._objects.values():
+            objects.close()
+        self._objects.clear()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+def _git(path, *args):
+    """Run Git in the cache with paths taken literally."""
+    return repo.git(path, "--literal-pathspecs", *args)
