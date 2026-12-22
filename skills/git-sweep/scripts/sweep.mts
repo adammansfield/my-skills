@@ -230,11 +230,28 @@ export type Run = {
   checkpointOwners: number;
 };
 
+// Runs the sweep with the command line's arguments and returns its exit code: 0 when it ran, 1
+// when it stopped and 2 for a bad argument.
+export function sweepCommand(args: string[]): number {
+  try {
+    main(parseArgs(args));
+    return 0;
+  } catch (error) {
+    if (error instanceof UsageError) {
+      console.error(`usage: node sweep.mts [--apply] [--approve <item>@<sha>]... [--t3-db <path>] [--repo <dir>]; ${error.message}`);
+      return 2;
+    }
+    if (!(error instanceof SweepError)) throw error;
+    console.error(`sweep: stopped, nothing changed after this point: ${error.message}`);
+    return 1;
+  }
+}
+
 function main(options: Options) {
-  const commonDir = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], options.cwd).trim();
-  const repo = dirname(commonDir);
   // Read T3 first, so a schema change stops the sweep before anything else happens.
   const { threads, owners } = readT3(options.t3Db);
+  const commonDir = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], options.cwd).trim();
+  const repo = dirname(commonDir);
   // Read everything before deleting anything, so a failure stops the run with nothing changed.
   const state = readRepo(repo, commonDir);
   const previous = readState(commonDir);
@@ -417,7 +434,7 @@ function parseApprovals(approvals: string[]): Map<string, string> {
   for (const approval of approvals) {
     const at = approval.lastIndexOf("@");
     const sha = approval.slice(at + 1);
-    if (at <= 0 || !/^[0-9a-f]{7,40}$/i.test(sha)) usage(`--approve takes <item>@<sha> as a report prints it, not ${approval}`);
+    if (at <= 0 || !/^[0-9a-f]{7,40}$/i.test(sha)) throw new UsageError(`--approve takes <item>@<sha> as a report prints it, not ${approval}`);
     parsed.set(approval.slice(0, at), sha);
   }
   return parsed;
@@ -829,10 +846,7 @@ function formatTime(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function usage(problem: string): never {
-  console.error(`usage: node sweep.mts [--apply] [--approve <item>@<sha>]... [--t3-db <path>] [--repo <dir>]; ${problem}`);
-  process.exit(2);
-}
+class UsageError extends Error {}
 
 function parseArgs(args: string[]): Options {
   const approvals: string[] = [];
@@ -849,7 +863,7 @@ function parseArgs(args: string[]): Options {
     else if (arg === "--approve" && value) (approvals.push(value), i++);
     else if (arg === "--t3-db" && value) (options.t3Db = value, i++);
     else if (arg === "--repo" && value) (options.cwd = value, i++);
-    else usage(`unknown argument ${arg}`);
+    else throw new UsageError(`unknown argument ${arg}`);
   }
   options.approvals = parseApprovals(approvals);
   // An approval is an instruction to delete.
@@ -859,11 +873,5 @@ function parseArgs(args: string[]): Options {
 
 const invokedPath = process.argv[1];
 if (invokedPath !== undefined && realPath(invokedPath) === realPath(fileURLToPath(import.meta.url))) {
-  try {
-    main(parseArgs(process.argv.slice(2)));
-  } catch (error) {
-    if (!(error instanceof SweepError)) throw error;
-    console.error(`sweep: stopped, nothing changed after this point: ${error.message}`);
-    process.exit(1);
-  }
+  process.exitCode = sweepCommand(process.argv.slice(2));
 }

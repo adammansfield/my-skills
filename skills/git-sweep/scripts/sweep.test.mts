@@ -26,6 +26,7 @@ import {
   readT3,
   returnBranches,
   sweep,
+  sweepCommand,
 } from "./sweep.mts";
 
 const now = Date.parse("2026-12-21T12:00:00Z");
@@ -338,6 +339,36 @@ describe("readT3", () => {
     assert.throws(() => readT3(database("key", [{ id: "x", payload: noLineage }])), /T3 schema changed: thread x lacks lineage/);
     const unreadable = { ...empty, settledOverride: "settled", settledAt: "yesterday-ish" };
     assert.throws(() => readT3(database("time", [{ id: "x", payload: unreadable }])), /T3 schema changed: thread x has an unreadable time yesterday-ish/);
+  });
+});
+
+describe("the command", () => {
+  // The exit code and the lines printed to stderr.
+  function command(args: string[]): { code: number; printed: string[] } {
+    const printed: string[] = [];
+    const print = console.error;
+    console.error = (line: string) => printed.push(line);
+    try {
+      return { code: sweepCommand(args), printed };
+    } finally {
+      console.error = print;
+    }
+  }
+
+  it("exits 1 and says it stopped when T3's database is missing", () => {
+    const { code, printed } = command(["--t3-db", join(tmpdir(), "git-sweep-no-such-db.sqlite")]);
+    assert.equal(code, 1);
+    assert.equal(printed.length, 1);
+    assert.match(printed[0]!, /^sweep: stopped, nothing changed after this point: T3 database not found: /);
+  });
+
+  it("exits 2 with the usage line for an unknown argument or an approval without a commit", () => {
+    for (const args of [["--bogus"], ["--approve", "feature/x"]]) {
+      const { code, printed } = command(args);
+      assert.equal(code, 2);
+      assert.equal(printed.length, 1);
+      assert.match(printed[0]!, /^usage: node sweep\.mts /);
+    }
   });
 });
 
