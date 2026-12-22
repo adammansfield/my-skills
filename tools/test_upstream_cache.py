@@ -24,17 +24,17 @@ class Cache(unittest.TestCase):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 cache.path(url)
 
-    def test_a_second_fetch_of_one_upstream_waits_for_the_first(self):
+    def test_a_second_lock_on_one_file_waits_for_the_first(self):
         with tempfile.TemporaryDirectory() as directory:
-            cache = upstream_cache.Cache(Path(directory))
+            first, second = Path(directory) / "first", Path(directory) / "second"
             with unittest.mock.patch.object(upstream_cache, "LOCK_WAIT", 0):
-                with cache._lock(cache.path(MATT)):
+                with upstream_cache.lock(first):
                     with self.assertRaisesRegex(ValueError, "another session"):
-                        with cache._lock(cache.path(MATT)):
+                        with upstream_cache.lock(first):
                             pass
-                    with cache._lock(cache.path("https://github.com/cursor/plugins")):
-                        pass  # Other upstreams are not blocked.
-                with cache._lock(cache.path(MATT)):
+                    with upstream_cache.lock(second):
+                        pass  # Other files are not blocked.
+                with upstream_cache.lock(first):
                     pass  # Released.
 
 

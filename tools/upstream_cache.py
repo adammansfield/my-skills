@@ -4,7 +4,7 @@ Python 3.8+, standard library only.
 The Upstream cache is shared by every worktree of the clone, never tracked, and safe to delete:
 the next fetch rebuilds it. Upstream content is only ever read as Git objects; nothing is
 checked out or run. Fetches take a lock per upstream, so sessions sharing the clone wait for
-each other instead of corrupting a clone.
+each other instead of corrupting a clone; `lock` also guards other shared files.
 """
 
 import contextlib
@@ -86,6 +86,13 @@ class Cache:
         except ValueError as error:
             raise ValueError("commit {} is not in {}".format(commit, url)) from error
 
+    def head(self, url):
+        """Return the remote HEAD's commit at the last fetch of `url`, or None before any fetch."""
+        try:
+            return self.resolve(url, HEAD)
+        except ValueError:
+            return None
+
     def resolve(self, url, ref):
         """Return the full commit SHA that `ref` names in the clone of `url`."""
         try:
@@ -107,31 +114,9 @@ class Cache:
         except ValueError:
             return False
 
-    @contextlib.contextmanager
     def _lock(self, path):
         self.directory.mkdir(parents=True, exist_ok=True)
-        with open(str(path) + ".lock", "a+") as handle:
-            deadline = time.monotonic() + LOCK_WAIT
-            while True:
-                try:
-                    if sys.platform == "win32":
-                        handle.seek(0)
-                        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-                    else:
-                        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except OSError:
-                    if time.monotonic() > deadline:
-                        raise ValueError("another session has been fetching {} for over {} seconds".format(
-                            path.name, LOCK_WAIT))
-                    time.sleep(1)
-            try:
-                yield
-            finally:
-                if sys.platform == "win32":
-                    handle.seek(0)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-                # flock is released when the handle closes.
+        return lock(path)
 
     def close(self):
         for objects in self._objects.values():
@@ -143,6 +128,34 @@ class Cache:
 
     def __exit__(self, *exc):
         self.close()
+
+
+@contextlib.contextmanager
+def lock(path):
+    """Hold an exclusive lock on `path` + ".lock" while the block runs, waiting up to LOCK_WAIT seconds
+    for another session; the operating system releases it if the process dies."""
+    with open(str(path) + ".lock", "a+") as handle:
+        deadline = time.monotonic() + LOCK_WAIT
+        while True:
+            try:
+                if sys.platform == "win32":
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise ValueError("another session has held {} for over {} seconds".format(
+                        Path(path).name, LOCK_WAIT))
+                time.sleep(1)
+        try:
+            yield
+        finally:
+            if sys.platform == "win32":
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            # flock is released when the handle closes.
 
 
 class History:

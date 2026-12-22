@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 
 SPEC = importlib.util.spec_from_file_location("upstream_snapshots", Path(__file__).with_name("upstream_snapshots.py"))
@@ -340,7 +341,6 @@ class Plans(unittest.TestCase):
         self.assertEqual(snapshots.plan(["--check", MATT, "--ref", "v1"]), snapshots.Check(MATT, "v1"))
         self.assertEqual(snapshots.plan(["--sync", MATT, "--ref", TARGET, "--skill", "a"]),
                          snapshots.Sync(MATT, TARGET, ["a"]))
-        self.assertEqual(snapshots.plan(["--upstream", MATT, "--record-check", TARGET]), snapshots.Record(MATT, TARGET))
 
     def test_invalid_combinations_are_usage_errors(self):
         for argv, message in [
@@ -348,16 +348,88 @@ class Plans(unittest.TestCase):
                 (["--sync", MATT], "full commit SHA"),
                 (["--sync", MATT, "--ref", "HEAD"], "full commit SHA"),
                 (["--check", MATT, "--skill", "widget"], "a check compares every skill"),
-                (["--status", "--ref", "HEAD"], "--ref applies to --check and --sync"),
-                (["--refresh", "--upstream", MATT], "--upstream only names"),
-                (["--record-check", TARGET], "requires --upstream")]:
+                (["--status", "--ref", "HEAD"], "--ref applies to --check and --sync")]:
             with self.subTest(argv=argv), self.assertRaisesRegex(ValueError, message):
                 snapshots.plan(argv)
 
     def test_retired_options_are_rejected(self):
-        for argv in (["--write"], ["--in-repo"], ["--upstream-dir", "up"], ["--status", "--refresh"]):
+        for argv in (["--write"], ["--in-repo"], ["--upstream-dir", "up"], ["--record-check", TARGET],
+                     ["--upstream", MATT], ["--status", "--refresh"]):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 snapshots.plan(argv)
+
+
+class FakeCache:
+    """The Upstream cache over in-memory commits, with `head` as the remote's HEAD."""
+
+    def __init__(self, commits, head):
+        self.commits, self.head_commit = commits, head
+
+    def fetch(self, url):
+        return self.head_commit
+
+    def head(self, url):
+        return self.head_commit
+
+    def resolve(self, url, ref):
+        return ref
+
+    def tree(self, url, commit):
+        if commit not in self.commits:
+            raise ValueError("unknown commit " + commit)
+        return self.commits[commit]
+
+    def history(self, url, last_check=None):
+        class History:
+            def commits(self, base, target, path):
+                return [(target, "Change")]
+
+            def new_since_last_check(self, target):
+                return None
+        return History()
+
+
+class Recording(unittest.TestCase):
+    """Only a full comparison against the remote's HEAD records a check."""
+
+    def setUp(self):
+        snapshot = Snapshots("test_stale_snapshot_is_rebuilt_and_then_current")
+        snapshot.setUp()
+        self.files, self.cache = snapshot.files, FakeCache(snapshot.commits, TARGET)
+        self.recorded = []
+        recorder = unittest.mock.patch.object(snapshots, "_record",
+                                              side_effect=lambda tree, url, sha, now: self.recorded.append((url, sha)))
+        recorder.start()
+        self.addCleanup(recorder.stop)
+        written = unittest.mock.patch.object(snapshots.repo, "atomic_write")
+        written.start()
+        self.addCleanup(written.stop)
+
+    def run_command(self, argv):
+        tree = snapshots.repo.MemoryTree(self.files)
+        tree.root = Path("local")
+        with unittest.mock.patch.object(snapshots.check_record, "load", return_value={}):
+            return snapshots.plan(argv).run(tree, None, self.cache)
+
+    def test_a_check_of_the_remote_head_records_even_when_it_finds_changes(self):
+        status, output = self.run_command(["--check", MATT])
+        self.assertEqual((status, output["recorded"], self.recorded), (1, True, [(MATT, TARGET)]))
+
+    def test_a_check_of_an_older_ref_records_nothing(self):
+        status, output = self.run_command(["--check", MATT, "--ref", BASE])
+        self.assertEqual((output["recorded"], self.recorded), (False, []))
+
+    def test_a_full_sync_of_the_remote_head_records_and_a_limited_or_older_one_does_not(self):
+        self.assertTrue(self.run_command(["--sync", MATT, "--ref", TARGET])[1]["recorded"])
+        self.assertFalse(self.run_command(["--sync", MATT, "--ref", TARGET, "--skill", "widget"])[1]["recorded"])
+        self.assertFalse(self.run_command(["--sync", MATT, "--ref", BASE])[1]["recorded"])
+        self.assertEqual(self.recorded, [(MATT, TARGET)])
+
+    def test_a_failed_comparison_records_nothing(self):
+        del self.cache.commits[BASE]
+        with self.assertRaises(ValueError):
+            self.run_command(["--check", MATT])
+        self.assertEqual(self.recorded, [])
 
 
 class CommandLine(unittest.TestCase):
@@ -406,12 +478,13 @@ class CommandLine(unittest.TestCase):
         write(doc, adaptation_doc(baseline))
 
         status = cli(local, "--status")
-        self.assertTrue(status["due"])
+        self.assertEqual(status["upstreams"][0]["reason"], "no check recorded")
         self.assertEqual(Path(status["cache"]).resolve(), (local / ".git/upstream-cache").resolve())
 
         original = doc.read_bytes()
         checked = cli(local, "--check", MATT, expect=1)
-        self.assertEqual(checked["target"], target)
+        self.assertEqual((checked["target"], checked["recorded"]), (target, True))
+        self.assertFalse(cli(local, "--status")["due"])
         [source] = checked["sources"]
         self.assertEqual([(c["sha"], c["subject"], c["new"]) for c in source["commits"]],
                          [(target, "Improve upstream skill", None)])
@@ -428,7 +501,6 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(cli(local, "--check", MATT)["skills"], [dict(skill="widget", diff_stale=False,
                                                                        pins_behind=False)])
 
-        cli(local, "--upstream", MATT, "--record-check", target)
         write(upstream / SOURCE / "SKILL.md", UPSTREAM_SKILL + "\nNewer upstream behavior.\n")
         git(upstream, "commit", "-qam", "Refine upstream skill\n\nUsers asked for it.")
         newer = cli(local, "--check", MATT, expect=1)

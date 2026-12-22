@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh, check and sync Diff snapshots and influence pins, and report or record upstream checks.
+"""Refresh, check and sync Diff snapshots and pins, and report and record upstream checks.
 Python 3.8+, standard library only.
 
 External upstreams are fetched into the Upstream cache (see upstream_cache); `--status` never
@@ -212,18 +212,6 @@ class Status:
 
 
 @dataclass(frozen=True)
-class Record:
-    """Record a completed check of every skill adapted from or influenced by `upstream` at commit `sha`."""
-    upstream: str
-    sha: str
-
-    def run(self, tree, now, cache):
-        records = check_record.record(tracked(tree), check_record.load(tree.root), self.upstream, self.sha, now)
-        check_record.save(tree.root, records)
-        return 0, records[self.upstream]
-
-
-@dataclass(frozen=True)
 class Refresh:
     """Rebuild stale Diff snapshots after local edits, fetching only baselines the cache lacks."""
     skills: Optional[List[str]]
@@ -236,7 +224,7 @@ class Refresh:
 class Check:
     """Fetch `upstream`, compare every skill drawing on it at `ref`, by default the remote's HEAD, and
     report what changed in the sources they draw on, without writing tracked files. Exit 1 when a
-    source changed."""
+    source changed. A check of the remote's HEAD records itself."""
     upstream: str
     ref: Optional[str]
 
@@ -249,13 +237,16 @@ class Check:
         history = cache.history(self.upstream, last.get("upstream_sha") if isinstance(last, dict) else None)
         changes = upstream_changes.compare(_select(tracked(tree), None, self.upstream), self.upstream, target, at,
                                            history)
-        return int(changes["changed"]), dict(target=target, **changes, skills=skills)
+        recorded = self.ref is None or target == head
+        if recorded:
+            _record(tree, self.upstream, target, now)
+        return int(changes["changed"]), dict(target=target, recorded=recorded, **changes, skills=skills)
 
 
 @dataclass(frozen=True)
 class Sync:
     """Rebuild the Diffs of skills drawing on `upstream` at the reviewed commit `ref` and move their
-    baselines and pins to it."""
+    baselines and pins to it. A sync of every skill at the remote's HEAD records itself as a check."""
     upstream: str
     ref: str
     skills: Optional[List[str]]
@@ -263,7 +254,18 @@ class Sync:
     def run(self, tree, now, cache):
         compared = prepare(tree, self.upstream, self.ref, lambda commit: cache.tree(self.upstream, commit),
                            self.skills)
-        return _finish(tree, compared, target=self.ref)
+        status, output = _finish(tree, compared, target=self.ref)
+        recorded = not self.skills and cache.head(self.upstream) == self.ref
+        if recorded:
+            _record(tree, self.upstream, self.ref, now)
+        return status, dict(output, recorded=recorded)
+
+
+def _record(tree, url, sha, now):
+    """Record a completed check of every skill drawing on `url` at `sha`, under a lock so sessions sharing
+    the clone keep each other's records."""
+    with upstream_cache.lock(check_record.path(tree.root)):
+        check_record.save(tree.root, check_record.record(tracked(tree), check_record.load(tree.root), url, sha, now))
 
 
 def _finish(tree, compared, target=None):
@@ -284,8 +286,8 @@ def _parser():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--status", action="store_true",
-                       help="report whether each external upstream's 30-day check is due and list adapted and "
-                            "influenced skills; no network access")
+                       help="report whether each external upstream's 30-day check is due and why, and list the "
+                            "skills drawing on each; no network access")
     modes.add_argument("--refresh", action="store_true",
                        help="after local edits, rebuild every stale Diff: external ones at their own baselines, "
                             "in-repo ones from their sources; never moves baselines or pins")
@@ -293,10 +295,6 @@ def _parser():
                        help="fetch the external upstream and compare every skill drawing on it; read-only")
     modes.add_argument("--sync", metavar="URL",
                        help="with --ref SHA, rebuild Diffs at that reviewed commit and move baselines and pins to it")
-    modes.add_argument("--record-check", metavar="SHA",
-                       help="with --upstream, record a completed check of ALL skills adapted from or influenced by it "
-                            "in local Git state")
-    parser.add_argument("--upstream", metavar="URL", help="the external upstream for --record-check")
     parser.add_argument("--ref", help="the commit to compare: any ref for --check, a full SHA for --sync")
     parser.add_argument("--skill", action="append", dest="skills",
                         help="limit --refresh or --sync to a skill; repeat as needed")
@@ -304,21 +302,15 @@ def _parser():
 
 
 def plan(argv):
-    """Return the command for `argv` (Status, Record, Refresh, Check or Sync), each with
+    """Return the command for `argv` (Status, Refresh, Check or Sync), each with
     `run(tree, now, cache) -> (exit status, JSON output)`; raise ValueError for an invalid combination of options."""
     args = _parser().parse_args(argv)
-    if args.upstream and not args.record_check:
-        raise ValueError("--upstream only names the upstream for --record-check")
     if args.ref and not (args.check or args.sync):
         raise ValueError("--ref applies to --check and --sync")
     if args.skills and not (args.refresh or args.sync):
         raise ValueError("--skill applies to --refresh and --sync; a check compares every skill")
     if args.status:
         return Status()
-    if args.record_check:
-        if not args.upstream:
-            raise ValueError("--record-check requires --upstream")
-        return Record(args.upstream, args.record_check)
     if args.refresh:
         return Refresh(args.skills)
     if args.check:

@@ -7,7 +7,7 @@ metadata:
 
 Work in the `adammansfield/my-skills` checkout. Read its root `AGENTS.md` and the intent doc of every adapted or influenced skill before comparing upstream. Adapted skills are those whose `docs/skills/NAME.md` has a `## Upstream` section, and influenced skills those with `## Influences`; a doc can also cite other upstream files pinned to a commit, which checks compare too; `python3 tools/upstream_snapshots.py --status` lists both under `skills`, groups them under `upstreams` by each external repository URL they draw on, and lists in-repo adaptations under `in_repo`.
 
-Work through one external repository at a time; each has its own baseline commits, influence pins and check record. In-repo upstreams need no fetch or check record: the pre-commit check keeps their snapshots current.
+Work through one external repository at a time; each has its own baseline commits, pins and check record. In-repo upstreams need no fetch or check record: the pre-commit check keeps their snapshots current.
 
 These documents define the source mappings, influences, desired differences, and inherited behavior to preserve.
 
@@ -17,7 +17,7 @@ These documents define the source mappings, influences, desired differences, and
 - **Sync**: apply compatible local changes, refresh snapshots, and validate without another confirmation. Ask when upstream conflicts with documented intent. Commit, push, and reinstall only when the request includes those actions.
 - **Schedule**: set up the recurring T3 Code task that runs a scheduled check, as in [Schedule](#schedule).
 
-An explicit request always checks immediately. For a session-entry check, `python3 tools/upstream_snapshots.py --status` reports which external upstreams are due; check only those. If fresh, continue the user's task. If fetching fails, briefly report it and continue; leave the successful-check record unchanged and avoid repeated attempts that session.
+An explicit request always checks immediately. For a session-entry check, `python3 tools/upstream_snapshots.py --status` reports which external upstreams are due; check only those. If fresh, continue the user's task. If fetching fails, briefly report it and continue; the check record stays as it was, and avoid repeated attempts that session.
 
 A scheduled check is the session-entry check run unattended by the task from [Schedule](#schedule). Run it in the main worktree, the first path `git worktree list` prints, so it reads the user's latest local commits and any adopted edits land where they work. When nothing is due, say so and stop. When a check finds upstream changes relevant to a skill here, use the `carry-me` skill to decide with the user whether and how to adopt them, then adopt the confirmed changes in sync mode; edit nothing before the user confirms.
 
@@ -33,7 +33,7 @@ A scheduled check is the session-entry check run unattended by the task from [Sc
 3. Read the report. Exit 0 means no source a skill here draws on changed, 1 means at least one did, and 2 means a comparison error. Each entry under `sources` is one upstream skill folder, influence folder or cited file at one baseline or pin, with the `skills` that draw on it. A changed source lists its `files` with patches and the `commits` that touched it, newest first; their full messages are under `messages`. `new` marks commits after the last recorded check, or is null when that is unknown; it orders review and never means a change was declined. Under `skills`, `diff_stale` means the Diff needs `--refresh` and `pins_behind` means a sync would move baselines or pins; neither is evidence of an upstream improvement. A patch marked `truncated` is cut off; the full change is in the clone under the reported `cache` path.
 4. Read the mapped sources, relevant invocation guidance, and licensing notices in that clone at `target`. Follow renames when paths move; the helper reports a missing upstream file, or a moved influence or cited file, as an error rather than guessing a new mapping.
 5. Judge each relevant change as in [Judge each change](#judge-each-change).
-6. In check mode, report the target SHA, the judged changes or no changes, and any comparison gaps. Use the successful-check record section below when eligible, then finish without changing snapshots or skill files.
+6. In check mode, report the target SHA, the judged changes or no changes, and any comparison gaps, then finish without changing snapshots or skill files.
 
 ## Judge each change
 
@@ -66,15 +66,9 @@ When a sync adopts a change, or keeps a lasting difference from upstream, put th
 4. Run `python3 tools/check_skills.py` and inspect the resulting diff against every requirement in the affected intent documents, including inherited behavior and dependency composition. Distinguish metadata checks from behavioral assessment and report unverified behavior.
 5. Report the upstream SHA, adopted and skipped changes with reasons, remaining intentional differences, and validation. Include that SHA in a sync commit's body when a commit is requested.
 
-## Successful-check record
+## Check record
 
-After a successful comparison of **all** skills adapted from or influenced by an external repository, record its resolved target SHA, even if it found changes:
-
-```sh
-python3 tools/upstream_snapshots.py --upstream URL --record-check SHA
-```
-
-This writes only Git state local to the clone and shared by its worktrees, containing the UTC timestamp, upstream SHA, and comparison scope. Do not record a partial or failed check as a complete check. In check mode, record after reporting; in sync mode, record after the final snapshots and validation so the scope reflects the result.
+The helper records checks itself, in Git state local to the clone and shared by its worktrees: a `--check` of the remote's HEAD, even one that finds changes, and a `--sync` of every skill at the remote's HEAD. A refresh, a failed comparison, a `--sync` limited by `--skill`, and a check or sync of an older commit record nothing. `--status` names each upstream's due entries and the reason: no check recorded, a check 30 or more days old, or a skill, influence or cited file that is new or has a baseline or pin other than the one checked.
 
 ## Schedule
 
