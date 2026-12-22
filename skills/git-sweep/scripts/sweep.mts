@@ -37,7 +37,7 @@ import { fileURLToPath } from "node:url";
 const HoldMs = 24 * 60 * 60 * 1000;
 const GitTimeoutMs = 10 * 60 * 1000;
 // The status `gitAfterDeleting` gives git that failed to start or was stopped partway.
-const GitUnfinished = -1;
+export const GitUnfinished = -1;
 // The T3 tables, columns and payload keys this script reads.
 const ThreadTable = "orchestration_v2_projection_threads";
 const ThreadColumns = ["thread_id", "project_id", "title", "archived_at", "deleted_at", "payload_json"];
@@ -75,7 +75,7 @@ export type CheckpointRef = { ref: string; committedAt: number };
 export type CheckpointRelease = { thread: Thread | null; refs: string[]; reason: string };
 
 // Failure that stops the sweep before it changes anything more.
-class SweepError extends Error {}
+export class SweepError extends Error {}
 
 // The branches threads of the repository at `repoRoot` recorded with a worktree, never a base.
 export function ownedBranches(threads: Iterable<Thread>, repoRoot: string, bases: string[]): Set<string> {
@@ -170,19 +170,51 @@ function rootOf(thread: Thread, threads: Map<string, Thread>): Thread {
   return root;
 }
 
-// --- The run ---------------------------------------------------------------------------------
+// --- The sweep -------------------------------------------------------------------------------
 
 type Options = { apply: boolean; approvals: Map<string, string>; t3Db: string; cwd: string };
 
 // One entry of `git worktree list --porcelain`.
-type Worktree = { path: string; branch: string | null; prunable: boolean };
+export type Worktree = { path: string; branch: string | null; prunable: boolean };
+
+// What the sweep reads from the repository before it deletes anything.
+export type RepoState = {
+  // The real path of the main worktree.
+  root: string;
+  // The branches never swept: origin's default, `gitSweep.base` and every `t3-merge-base`.
+  bases: string[];
+  defaultBase: string | null;
+  // The bases on origin, freshly fetched.
+  onOrigin: string[];
+  // Each branch's `branch.<b>.t3-merge-base`.
+  mergeBases: Map<string, string>;
+  heads: Map<string, string>;
+  backups: Map<string, string>;
+  // The main worktree first.
+  worktrees: Worktree[];
+  // The branches a rebase or bisect in progress returns to or will update.
+  rebasing: Set<string>;
+  checkpoints: CheckpointRef[];
+};
+
+export type Merged = { reason: string } | { skip: string; signature: string };
+
+export type GitResult = { status: number; stderr: string };
+
+// The git commands the sweep runs per item, only for the items that reach them.
+export type GitActions = {
+  // Whether a branch's work is on origin; throws a SweepError when git fails.
+  merged(branch: string, base: string | null, onOrigin: string[]): Merged;
+  deleteRef(ref: string, sha: string): GitResult;
+  removeSettings(branch: string): GitResult;
+  deleteRefs(refs: string[]): GitResult;
+};
 
 // A skipped item: `signature` changes when its state does, which reports it again. `token` is how
 // an approval names it; a skip without one is the user's to clear by hand.
-type Skip = { key: string; signature: string; line: string; token: string | null };
+export type Skip = { key: string; signature: string; line: string; token: string | null };
 
-type Run = {
-  repo: string;
+export type Run = {
   apply: boolean;
   now: number;
   actions: string[];
@@ -201,11 +233,37 @@ type Run = {
 function main(options: Options) {
   const commonDir = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], options.cwd).trim();
   const repo = dirname(commonDir);
-  const repoRoot = realPath(repo);
+  // Read T3 first, so a schema change stops the sweep before anything else happens.
+  const { threads, owners } = readT3(options.t3Db);
+  // Read everything before deleting anything, so a failure stops the run with nothing changed.
+  const state = readRepo(repo, commonDir);
+  const previous = readState(commonDir);
+  const run = sweep(threads, owners, state, gitActions(repo), { apply: options.apply, approvals: options.approvals, now: Date.now() });
+  if (previous.error) run.errors.unshift(previous.error);
+  const { output, record } = formatReport(run, previous.reported);
+  for (const line of output) console.log(line);
+  if (!run.apply) return;
+  try {
+    writeFileSync(join(commonDir, StateFile), JSON.stringify(record, null, 2) + "\n", "utf8");
+    writeFileSync(join(commonDir, OutputFile), `${formatTime(run.now)}\n${output.join("\n")}\n`, "utf8");
+  } catch (error) {
+    // The run's changes are already made and reported; the next run reports every skip as new.
+    console.log(`  error: the record in ${commonDir} was not written: ${(error as Error).message}`);
+  }
+}
+
+// Decides each branch, backup ref and checkpoint ref of the repository and, with `apply`, deletes
+// it through `git`.
+export function sweep(
+  threads: Map<string, Thread>,
+  owners: Map<string, string>,
+  repo: RepoState,
+  git: GitActions,
+  options: { apply: boolean; approvals: Map<string, string>; now: number },
+): Run {
   const run: Run = {
-    repo,
     apply: options.apply,
-    now: Date.now(),
+    now: options.now,
     actions: [],
     skips: [],
     errors: [],
@@ -218,36 +276,29 @@ function main(options: Options) {
     checkpointRefs: 0,
     checkpointOwners: 0,
   };
-
-  // Read T3 first, so a schema change stops the sweep before anything else happens.
-  const { threads, owners } = readT3(options.t3Db);
-  const repoThreads = [...threads.values()].filter((t) => t.projectRoot !== null && isSameOrUnder(t.projectRoot, repoRoot));
-
-  const mergeBases = readMergeBases(repo);
-  const defaultBase = originDefaultBranch(repo);
-  const configured = gitLines(["config", "--get-all", "gitSweep.base"], repo, true);
-  const baseNames = unique([...(defaultBase ? [defaultBase] : []), ...configured, ...mergeBases.values()]);
-  const onOrigin = baseNames.filter((b) => refExists(repo, `refs/remotes/origin/${b}`));
-  fetchBases(repo, onOrigin);
-
-  // Read everything before deleting anything, so a failure stops the run with nothing changed.
-  const previous = readState(commonDir, run);
-  const owned = ownedBranches(repoThreads, repoRoot, baseNames);
-  const heads = readRefs(repo, "refs/heads/");
-  const backups = readRefs(repo, "refs/backup/");
-  const worktrees = listWorktrees(repo);
-  const checkpoints = readCheckpointRefs(repo);
+  const repoThreads = [...threads.values()].filter((t) => t.projectRoot !== null && isSameOrUnder(t.projectRoot, repo.root));
+  const owned = ownedBranches(repoThreads, repo.root, repo.bases);
   // A worktree uses a branch it has checked out, even with its folder gone, and one it is
   // rebasing or bisecting, though it lists that one as detached.
-  const checkedOut = new Map(worktrees.filter((w) => w.branch).map((w) => [w.branch!, w]));
-  for (const branch of returnBranches(commonDir)) {
+  const checkedOut = new Map(repo.worktrees.filter((w) => w.branch).map((w) => [w.branch!, w]));
+  for (const branch of repo.rebasing) {
     if (!checkedOut.has(branch)) checkedOut.set(branch, { path: "", branch, prunable: false });
   }
-  const live = new Set(worktrees.slice(1).filter((w) => !w.prunable).map((w) => norm(w.path)));
+  const live = new Set(repo.worktrees.slice(1).filter((w) => !w.prunable).map((w) => norm(w.path)));
   const deleted = new Set<string>();
   const naming = (branch: string) => repoThreads.filter((t) => t.branch === branch);
 
-  for (const [branch, tip] of heads) {
+  // Deletes a ref only while it is still at `sha`; a failure is a run error, not a stop, so the
+  // report still lists what this run deleted before it.
+  const deleteRef = (ref: string, sha: string) => {
+    const result = git.deleteRef(ref, sha);
+    if (result.status === 0) return true;
+    const outcome = result.status === GitUnfinished ? `may be deleted, git did not finish, it was at ${short(sha)}` : "not deleted";
+    run.errors.push(`${ref}: ${outcome}: ${result.stderr}`);
+    return false;
+  };
+
+  for (const [branch, tip] of repo.heads) {
     if (!owned.has(branch)) continue;
     const worktree = checkedOut.get(branch);
     if (worktree) {
@@ -261,10 +312,9 @@ function main(options: Options) {
     if (approved === "stale") continue;
     let reason = "approved";
     if (!approved) {
-      const base = mergeBases.get(branch) ?? defaultBase;
-      let merged: ReturnType<typeof mergedState>;
+      let merged: Merged;
       try {
-        merged = mergedState(repo, branch, base, onOrigin);
+        merged = git.merged(branch, repo.mergeBases.get(branch) ?? repo.defaultBase, repo.onOrigin);
       } catch (error) {
         if (!(error instanceof SweepError)) throw error;
         run.errors.push(`${branch}: kept, the merge test failed: ${error.message}`);
@@ -276,25 +326,25 @@ function main(options: Options) {
       }
       reason = merged.reason;
     }
-    let backup = backups.get(branch);
+    let backup = repo.backups.get(branch);
     if (run.apply) {
       // Deleting at the tip the checks saw leaves a branch that moved since for the next run.
-      if (!deleteRef(run, `refs/heads/${branch}`, tip)) continue;
+      if (!deleteRef(`refs/heads/${branch}`, tip)) continue;
       // The branch's settings, such as its upstream and base, go with it; it may have none, which
       // git reports with 128. A t3-merge-base left behind would count as a base on later runs.
-      const config = gitAfterDeleting(run, ["config", "--remove-section", `branch.${branch}`]);
+      const config = git.removeSettings(branch);
       if (config.status !== 0 && config.status !== 128) {
         run.errors.push(`branch.${branch}: settings not removed: ${config.stderr}`);
       }
-      if (backup && !deleteRef(run, `refs/backup/${branch}`, backup)) backup = undefined;
+      if (backup && !deleteRef(`refs/backup/${branch}`, backup)) backup = undefined;
     }
     deleted.add(branch);
     const withBackup = backup ? `, with refs/backup/${branch} at ${short(backup)}` : "";
     act(run, `${verb(run.apply, "delete")} branch ${branch} at ${short(tip)} (${reason})${withBackup}`, threadsOf);
   }
 
-  for (const [name, sha] of backups) {
-    if (deleted.has(name) || heads.has(name)) continue;
+  for (const [name, sha] of repo.backups) {
+    if (deleted.has(name) || repo.heads.has(name)) continue;
     const ref = `refs/backup/${name}`;
     const released = owned.has(name) && isReleased(run, holdOf(naming(name), threads, run.now));
     if (owned.has(name) && !released) continue;
@@ -304,13 +354,13 @@ function main(options: Options) {
       skip(run, ref, `unowned:${sha}`, `no T3 thread recorded ${name}`, sha);
       continue;
     }
-    if (run.apply && !deleteRef(run, ref, sha)) continue;
+    if (run.apply && !deleteRef(ref, sha)) continue;
     const reason = approved ? "approved" : `${name} is gone`;
     act(run, `${verb(run.apply, "delete")} ${ref} at ${short(sha)} (${reason})`, released ? naming(name) : []);
   }
 
-  const plan = planCheckpoints(checkpoints, owners, threads, live, run.now);
-  sweepCheckpoints(run, plan.releases);
+  const plan = planCheckpoints(repo.checkpoints, owners, threads, live, run.now);
+  sweepCheckpoints(run, git, plan.releases);
   if (plan.unmatched.length > 0) {
     const line = `${plan.unmatched.length} old-layout checkpoint refs under ${LegacyCheckpointPrefix} name no thread in T3's database; delete them by hand if no other T3 install uses this repository`;
     run.skips.push({ key: "legacy-checkpoints", signature: String(plan.unmatched.length), line, token: null });
@@ -319,25 +369,25 @@ function main(options: Options) {
   for (const [item, sha] of run.approvals) {
     if (!run.usedApprovals.has(item)) run.errors.push(`approve ${item}@${sha}: no such skipped item, or it is held by a thread`);
   }
-  report(run, commonDir, previous);
+  return run;
 }
 
-// Deletes a ref only while it is still at `sha`; a failure is a run error, not a stop, so the
-// report still lists what this run deleted before it.
-// `--no-deref` deletes a symbolic ref itself rather than the branch it points at.
-function deleteRef(run: Run, ref: string, sha: string): boolean {
-  const result = gitAfterDeleting(run, ["update-ref", "--no-deref", "-d", ref, sha]);
-  if (result.status === 0) return true;
-  const outcome = result.status === GitUnfinished ? `may be deleted, git did not finish, it was at ${short(sha)}` : "not deleted";
-  run.errors.push(`${ref}: ${outcome}: ${result.stderr}`);
-  return false;
+// The git commands of a real run, in the repository at `repo`.
+function gitActions(repo: string): GitActions {
+  return {
+    merged: (branch, base, onOrigin) => mergedState(repo, branch, base, onOrigin),
+    // `--no-deref` deletes a symbolic ref itself rather than the branch it points at.
+    deleteRef: (ref, sha) => gitAfterDeleting(repo, ["update-ref", "--no-deref", "-d", ref, sha]),
+    removeSettings: (branch) => gitAfterDeleting(repo, ["config", "--remove-section", `branch.${branch}`]),
+    deleteRefs: (refs) => gitAfterDeleting(repo, ["update-ref", "--stdin"], refs.map((ref) => `delete ${ref}\n`).join("")),
+  };
 }
 
 // Runs git once deletions may have begun. Git failing to start or timing out is a run error
 // rather than a stop, so the report still lists what this run deleted.
-function gitAfterDeleting(run: Run, args: string[], input?: string): { status: number; stderr: string } {
+function gitAfterDeleting(repo: string, args: string[], input?: string): GitResult {
   try {
-    return runGit(args, run.repo, input);
+    return runGit(args, repo, input);
   } catch (error) {
     if (!(error instanceof SweepError)) throw error;
     return { status: GitUnfinished, stderr: error.message };
@@ -374,12 +424,7 @@ function parseApprovals(approvals: string[]): Map<string, string> {
 }
 
 // Whether a branch's work is on origin, or why it is skipped.
-function mergedState(
-  repo: string,
-  branch: string,
-  base: string | null,
-  onOrigin: string[],
-): { reason: string } | { skip: string; signature: string } {
+function mergedState(repo: string, branch: string, base: string | null, onOrigin: string[]): Merged {
   for (const candidate of onOrigin) {
     if (run("git", ["merge-base", "--is-ancestor", `refs/heads/${branch}`, `refs/remotes/origin/${candidate}`], repo).status === 0) {
       return { reason: `tip on origin/${candidate}` };
@@ -402,11 +447,10 @@ function mergedState(
   return { skip: `${missing} ${missing === 1 ? "commit" : "commits"} not on origin/${base}`, signature: "unmerged" };
 }
 
-function sweepCheckpoints(run: Run, releases: CheckpointRelease[]) {
+function sweepCheckpoints(run: Run, git: GitActions, releases: CheckpointRelease[]) {
   if (releases.length === 0) return;
   if (run.apply) {
-    const input = releases.flatMap((r) => r.refs.map((ref) => `delete ${ref}\n`)).join("");
-    const result = gitAfterDeleting(run, ["update-ref", "--stdin"], input);
+    const result = git.deleteRefs(releases.flatMap((r) => r.refs));
     if (result.status !== 0) {
       const outcome = result.status === GitUnfinished ? "git update-ref did not finish, some may be deleted" : "git update-ref failed, none deleted";
       run.errors.push(`checkpoint refs: ${outcome}: ${result.stderr}`);
@@ -434,18 +478,18 @@ function skip(run: Run, item: string, signature: string, reason: string, tip: st
 // --- Report ----------------------------------------------------------------------------------
 
 // A skipped item as an apply run recorded it: its signature, and when it was first reported so.
-type Reported = { signature: string; since: string };
+export type Reported = { signature: string; since: string };
 
-function readState(commonDir: string, run: Run): Map<string, Reported> {
+// What the last apply run recorded, and an error when the record is unreadable.
+export function readState(commonDir: string): { reported: Map<string, Reported>; error: string | null } {
   const path = join(commonDir, StateFile);
   const reported = new Map<string, Reported>();
-  if (!existsSync(path)) return reported;
+  if (!existsSync(path)) return { reported, error: null };
   let state: unknown;
   try {
     state = JSON.parse(readFileSync(path, "utf8"));
   } catch {
-    run.errors.push(`${path} is unreadable, so every skip is reported as new; an apply run rewrites it`);
-    return reported;
+    return { reported, error: `${path} is unreadable, so every skip is reported as new; an apply run rewrites it` };
   }
   const entries = isRecord(state) && isRecord(state["reported"]) ? state["reported"] : {};
   for (const [key, value] of Object.entries(entries)) {
@@ -453,13 +497,13 @@ function readState(commonDir: string, run: Run): Map<string, Reported> {
       reported.set(key, { signature: value["signature"], since: value["since"] });
     }
   }
-  return reported;
+  return { reported, error: null };
 }
 
-// Prints the run. A skip an approval can lift is `skip <n>.` when new or changed since the last
-// apply run and `kept <n>.` otherwise, numbered after the new ones; one only the user can clear
-// is `by hand:`. An apply run records the skips and writes the output beside the record.
-function report(run: Run, commonDir: string, previous: Map<string, Reported>) {
+// The run's report, and the record an apply run keeps. A skip an approval can lift is
+// `skip <n>.` when new or changed since the last apply run and `kept <n>.` otherwise, numbered
+// after the new ones; one only the user can clear is `by hand:`.
+export function formatReport(run: Run, previous: Map<string, Reported>): { output: string[]; record: object } {
   const keptSince = (s: Skip) => {
     const before = previous.get(s.key);
     return before?.signature === s.signature ? before.since : null;
@@ -502,26 +546,17 @@ function report(run: Run, commonDir: string, previous: Map<string, Reported>) {
     lines.length === 0
       ? [`sweep${mode}: nothing ${kept.length > 0 ? "new" : "to do"} (${parts.join(", ")})`, ...keptLines]
       : [`sweep${mode}: ${counts.join(", ")} (${parts.join(", ")})`, ...lines, ...keptLines];
-  for (const line of output) console.log(line);
 
-  if (run.apply) {
-    const nowIso = new Date(run.now).toISOString();
-    const reported = Object.fromEntries(run.skips.map((s) => [s.key, { signature: s.signature, since: keptSince(s) ?? nowIso }]));
-    try {
-      writeFileSync(join(commonDir, StateFile), JSON.stringify({ updatedAt: nowIso, reported }, null, 2) + "\n", "utf8");
-      writeFileSync(join(commonDir, OutputFile), `${formatTime(run.now)}\n${output.join("\n")}\n`, "utf8");
-    } catch (error) {
-      // The run's changes are already made and reported; the next run reports every skip as new.
-      console.log(`  error: the record in ${commonDir} was not written: ${(error as Error).message}`);
-    }
-  }
+  const nowIso = new Date(run.now).toISOString();
+  const reported = Object.fromEntries(run.skips.map((s) => [s.key, { signature: s.signature, since: keptSince(s) ?? nowIso }]));
+  return { output, record: { updatedAt: nowIso, reported } };
 }
 
 // --- T3 --------------------------------------------------------------------------------------
 
 // Every thread in T3's database, deleted and child ones included, and the thread of each
 // current-layout checkpoint ref.
-function readT3(dbPath: string): { threads: Map<string, Thread>; owners: Map<string, string> } {
+export function readT3(dbPath: string): { threads: Map<string, Thread>; owners: Map<string, string> } {
   if (!existsSync(dbPath)) throw new SweepError(`T3 database not found: ${dbPath}; pass --t3-db`);
   const db = new DatabaseSync(dbPath, { readOnly: true });
   try {
@@ -594,6 +629,28 @@ function requireColumns(db: DatabaseSync, table: string, wanted: string[]) {
 
 // --- Git -------------------------------------------------------------------------------------
 
+// Reads the repository at `repo`, fetching its bases from origin first.
+function readRepo(repo: string, commonDir: string): RepoState {
+  const mergeBases = readMergeBases(repo);
+  const defaultBase = originDefaultBranch(repo);
+  const configured = gitLines(["config", "--get-all", "gitSweep.base"], repo, true);
+  const bases = unique([...(defaultBase ? [defaultBase] : []), ...configured, ...mergeBases.values()]);
+  const onOrigin = bases.filter((b) => refExists(repo, `refs/remotes/origin/${b}`));
+  fetchBases(repo, onOrigin);
+  return {
+    root: realPath(repo),
+    bases,
+    defaultBase,
+    onOrigin,
+    mergeBases,
+    heads: readRefs(repo, "refs/heads/"),
+    backups: readRefs(repo, "refs/backup/"),
+    worktrees: parseWorktrees(git(["worktree", "list", "--porcelain"], repo)),
+    rebasing: returnBranches(commonDir),
+    checkpoints: readCheckpointRefs(repo),
+  };
+}
+
 function originDefaultBranch(repo: string): string | null {
   const head = runGit(["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], repo);
   const ref = head.stdout.trim();
@@ -640,9 +697,10 @@ function readCheckpointRefs(repo: string): CheckpointRef[] {
   });
 }
 
-function listWorktrees(repo: string): Worktree[] {
+// The entries of `git worktree list --porcelain`.
+export function parseWorktrees(porcelain: string): Worktree[] {
   const worktrees: Worktree[] = [];
-  for (const block of git(["worktree", "list", "--porcelain"], repo).split(/\r?\n\r?\n/)) {
+  for (const block of porcelain.split(/\r?\n\r?\n/)) {
     const lines = block.split(/\r?\n/).filter(Boolean);
     const path = lines.find((l) => l.startsWith("worktree "))?.slice("worktree ".length);
     if (!path) continue;
@@ -658,7 +716,7 @@ function listWorktrees(repo: string): Worktree[] {
 
 // The branches a rebase or bisect in progress returns to or will update, in the main worktree or
 // a linked one. Git treats them as checked out and refuses to delete them.
-function returnBranches(commonDir: string): Set<string> {
+export function returnBranches(commonDir: string): Set<string> {
   const gitDirs = [commonDir];
   const linked = join(commonDir, "worktrees");
   if (existsSync(linked)) {

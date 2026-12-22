@@ -39,8 +39,10 @@ Follow the explicit user-invoked pattern in [skill mechanics](../../skills/writi
   - _Why:_ the database is T3's private, undocumented format, which can change in any release.
 - Say that a dry run still fetches the bases and writes loose objects for the merge test, and changes no branch or ref.
   - _Why:_ a fully read-only dry run would need a second merge test.
-- Ship the script as TypeScript run by Node 22.18 or newer, or Bun 1.4 or newer, using only `node:` modules. The pre-commit hook runs `sweep.test.mts` when TypeScript is staged.
+- Ship the script as TypeScript run by Node 22.18 or newer, or Bun 1.4 or newer, using only `node:` modules. The pre-commit hook runs `sweep.test.mts` when the skill's TypeScript is staged.
   - _Why:_ the script began as TypeScript, chosen over Python for speed, and `node:sqlite` runs under both runtimes.
+- Keep the decisions in a function that takes what the script read and the git commands it runs, so the tests run it in-process with git replaced, and keep a single real run against a repository built in one `git fast-import`.
+  - _Why:_ a test that builds a repository spawns dozens of git processes at about 130 ms each on Windows. The first suite built one per test and took over a minute; the hook runs it on every commit to the script.
 - Recommend on each skipped item with the 🤖, 🟢 and ❓ markers, getting a blind second opinion only for a Delete that loses commits on no origin branch, and number items so a terse reply answers them. Items the user saw and kept stay quiet until their state changes.
   - _Why:_ the same report shape as Carry Me lets a short reply finish a sweep, and only deletions that lose work warrant a second look.
 - After an apply run whose report asks nothing, follow `settle-thread`; a dry run never settles.
