@@ -35,7 +35,7 @@ class Evidence(unittest.TestCase):
         )
 
     def evidence(self, *args):
-        result = self.run_cli(*args)
+        result = self.run_cli(*args) if "--skill" in args else self.run_cli("--skill", "alpha", *args)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
@@ -49,8 +49,9 @@ class Evidence(unittest.TestCase):
         write_jsonl(self.root / "claude/projects/s1/subagents/agent-a.jsonl", [
             marker(self.skill, "s1", TIME, "tool2", True), user_text("other branch", TIME),
         ])
+        self.assertNotEqual(self.run_cli().returncode, 0)
         index = self.evidence()
-        self.assertEqual(index["sessions"], {"alpha": 1, "internal": 0})
+        self.assertEqual(index["sessions"], {"alpha": 1})
         self.assertNotIn("private request", json.dumps(index))
         self.assertEqual(len(index["loads"]), 2)
         key = next(row["key"] for row in index["loads"] if row["context"] == "main")
@@ -91,10 +92,9 @@ class Evidence(unittest.TestCase):
         internal = self.block("inside")["content"].replace("alpha", "internal")
         self.codex("both", [{"type": "message", "role": "user", "content":
                              [{"text": text} for text in ["use both", alpha, internal]]}])
-        keys = [row["key"] for row in self.evidence()["loads"]]
-        self.assertEqual(len(keys), 2)
-        for key in keys:
-            row = self.evidence("--load", key, "--ref", "HEAD")["loads"][0]
+        for skill in ("alpha", "internal"):
+            [load] = self.evidence("--skill", skill)["loads"]
+            row = self.evidence("--skill", skill, "--load", load["key"], "--ref", "HEAD")["loads"][0]
             self.assertEqual(row["request"], "use both")
             self.assertEqual(row["matches"], {self.git("rev-parse", "HEAD"): "full"})
 

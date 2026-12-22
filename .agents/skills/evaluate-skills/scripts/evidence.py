@@ -247,10 +247,9 @@ def report(args: argparse.Namespace) -> dict[str, object]:
         for base in ("skills", ".agents/skills")
         for p in Path(base).glob("*/SKILL.md")
     }
-    if args.skill:
-        if args.skill not in catalog:
-            raise ValueError("Unknown skill. Run from the repository root.")
-        catalog = {args.skill}
+    if args.skill not in catalog:
+        raise ValueError("Unknown skill. Run from the repository root.")
+    catalog = {args.skill}
     commits = [resolve(ref) for ref in args.ref]
     options = usage.Options(
         args.claude_dir,
@@ -310,7 +309,7 @@ def main() -> None:
     for name in ("claude", "codex", "skills"):
         parser.add_argument(f"--{name}-dir", action="append", type=Path)
     parser.add_argument("--t3-dir", type=Path)
-    parser.add_argument("--skill")
+    parser.add_argument("--skill", required=True)
     for option in ("--since", "--until"):
         parser.add_argument(option, type=lambda s: date.fromisoformat(s).isoformat())
     parser.add_argument("--ref", action="append", default=[])
