@@ -15,8 +15,9 @@
 //
 // - Branch: one a thread of this repository's T3 project recorded with a worktree, whatever its
 //   prefix, never a base. Deleted when released, checked out in no worktree, and merged: its tip
-//   on an origin base, every commit on `origin/<base>` (`git cherry`), or merging it into
-//   `origin/<base>` gives origin's own tree. Its base is `branch.<b>.t3-merge-base`, else
+//   on an origin base, every commit on `origin/<base>` (`git cherry`), merging it into
+//   `origin/<base>` gives origin's own tree, or its commits split into runs that each match a
+//   squash commit on `origin/<base>` by patch-id. Its base is `branch.<b>.t3-merge-base`, else
 //   origin's default branch; `gitSweep.base` adds bases a tip may be on.
 // - Backup ref: deleted with its branch, or once its branch is gone and released.
 // - Checkpoint ref: a thread's, in either layout, once released and its worktree is gone; a
@@ -461,7 +462,46 @@ function mergedState(repo: string, branch: string, base: string | null, onOrigin
   if (merged.status === 0 && merged.stdout.split(/\r?\n/)[0] === git(["rev-parse", `${upstream}^{tree}`], repo).trim()) {
     return { reason: `merging it into origin/${base} changes nothing` };
   }
+  // Squash-merged, after which origin changed the same lines, or stacked and squash-merged one
+  // part at a time: the merge test conflicts, but each run of its commits has a squash commit's patch.
+  const from = git(["merge-base", upstream, `refs/heads/${branch}`], repo).trim();
+  const patchIds = (patch: string) =>
+    patch.trim() === "" ? [] : git(["patch-id", "--stable"], repo, patch).split(/\r?\n/).filter(Boolean).map((l) => l.split(" ")[0]!);
+  const landed = new Set(patchIds(git(["log", "-p", "--no-merges", `${from}..${upstream}`], repo)));
+  const commits = git(["rev-list", "--reverse", "--first-parent", `${from}..refs/heads/${branch}`], repo).split(/\r?\n/).filter(Boolean);
+  if (squashRuns(commits, from, landed, (a, b) => patchIds(git(["diff", a, b], repo))[0])) {
+    return { reason: `its commits were squash-merged into origin/${base}` };
+  }
   return { skip: `${missing} ${missing === 1 ? "commit" : "commits"} not on origin/${base}`, signature: "unmerged" };
+}
+
+// Diffs a squash-run search takes before it gives up and leaves the branch for review.
+const MaxSquashDiffs = 20;
+
+// Whether `commits`, a branch's commits after `from` oldest first, split into consecutive runs
+// whose combined diff each has a patch-id in `landed`, the patch-ids of the commits the base gained
+// since `from`. `git patch-id` ignores line numbers, so a squash commit matches after the base moves on.
+export function squashRuns(
+  commits: string[],
+  from: string,
+  landed: Set<string>,
+  patchIdOf: (from: string, to: string) => string | undefined,
+): boolean {
+  if (commits.length === 0 || landed.size === 0) return false;
+  let previous = from;
+  let diffs = 0;
+  for (let start = 0; start < commits.length; ) {
+    let end = start;
+    for (; end < commits.length; end++) {
+      if (++diffs > MaxSquashDiffs) return false;
+      const id = patchIdOf(previous, commits[end]!);
+      if (id !== undefined && landed.has(id)) break;
+    }
+    if (end === commits.length) return false;
+    previous = commits[end]!;
+    start = end + 1;
+  }
+  return true;
 }
 
 function sweepCheckpoints(run: Run, git: GitActions, releases: CheckpointRelease[]) {
@@ -774,8 +814,8 @@ function gitLines(args: string[], cwd: string, noMatchIsEmpty = false): string[]
   return result.stdout.split(/\r?\n/).filter(Boolean);
 }
 
-function git(args: string[], cwd: string): string {
-  const result = runGit(args, cwd);
+function git(args: string[], cwd: string, input?: string): string {
+  const result = runGit(args, cwd, input);
   if (result.status !== 0) throw new SweepError(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
   return result.stdout;
 }

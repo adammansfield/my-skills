@@ -25,6 +25,7 @@ import {
   readState,
   readT3,
   returnBranches,
+  squashRuns,
   sweep,
   sweepCommand,
 } from "./sweep.mts";
@@ -372,6 +373,40 @@ describe("the command", () => {
   });
 });
 
+describe("squashRuns", () => {
+  // A fake patch-id: a diff's id names the range it spans, so `landed` lists the squash merges.
+  const patchId = (from: string, to: string) => `${from}..${to}`;
+
+  it("finds a branch squash-merged whole", () => {
+    assert.equal(squashRuns(["a", "b", "c"], "m", new Set(["m..c"]), patchId), true);
+  });
+
+  it("finds a stacked branch squash-merged one part at a time", () => {
+    assert.equal(squashRuns(["a", "b", "c", "d"], "m", new Set(["m..b", "b..d"]), patchId), true);
+  });
+
+  it("keeps a branch with a commit after its last squash merge", () => {
+    assert.equal(squashRuns(["a", "b", "c"], "m", new Set(["m..b"]), patchId), false);
+  });
+
+  it("keeps a branch whose squash merge left out its first commit", () => {
+    assert.equal(squashRuns(["a", "b"], "m", new Set(["a..b"]), patchId), false);
+  });
+
+  it("keeps a branch with no commits, or a base with none to match", () => {
+    assert.equal(squashRuns([], "m", new Set(["m..a"]), patchId), false);
+    assert.equal(squashRuns(["a"], "m", new Set(), patchId), false);
+  });
+
+  it("gives up after 20 diffs", () => {
+    const commits = Array.from({ length: 25 }, (_, i) => `c${i}`);
+    let calls = 0;
+    const counting = (from: string, to: string) => (calls++, patchId(from, to));
+    assert.equal(squashRuns(commits, "m", new Set(["m..c24"]), counting), false);
+    assert.equal(calls, 20);
+  });
+});
+
 describe("repository state", () => {
   let scratch = "";
   before(() => (scratch = mkdtempSync(join(tmpdir(), "git-sweep-state-"))));
@@ -424,12 +459,14 @@ describe("a real run", () => {
     return r.stdout;
   }
 
-  it("deletes landed branches, squashed ones included, with their settings, backups and checkpoint refs", () => {
+  it("deletes landed branches, squashed and conflicting ones included, with their settings, backups and checkpoint refs", () => {
     const repo = join(scratch, "repo");
     git(scratch, ["init", "--quiet", "--ref-format=files", "-b", "main", repo]);
     // release and origin/release hold f = x, and main and origin/main move on to f = z.
     // feature/squashed, based on release, reaches f = x in two commits through f = y, so only the
     // merge test against its own base sees it landed; feature/unmerged stops at f = y.
+    // feature/conflicted takes the same two steps on main, whose later f = z makes the merge test
+    // conflict, so only the squash runs see it landed as main's f = x.
     // feature/gone is checked out in a worktree whose folder is gone, and feature/rebasing is
     // being rebased in another.
     const legacyRef = `refs/t3/checkpoints/${Buffer.from("t-merged", "utf8").toString("base64url")}/turn/1`;
@@ -447,6 +484,8 @@ describe("a real run", () => {
       commit("refs/heads/feature/squashed", 12, 10, 2),
       commit("refs/heads/feature/squashed", 13, 12, 1),
       commit("refs/heads/feature/unmerged", 14, 10, 2),
+      commit("refs/heads/feature/conflicted", 16, 10, 2),
+      commit("refs/heads/feature/conflicted", 17, 16, 1),
       ...[
         "refs/heads/release",
         "refs/heads/feature/merged",
@@ -470,7 +509,7 @@ describe("a real run", () => {
     };
     write("refs/remotes/origin/HEAD", "ref: refs/remotes/origin/main\n");
     // Origin is the repository itself, which spares cloning one.
-    const config = `[remote "origin"]\n\turl = .\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n[branch "feature/merged"]\n\tt3-merge-base = main\n[branch "feature/squashed"]\n\tt3-merge-base = release\n`;
+    const config = `[remote "origin"]\n\turl = .\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n[branch "feature/merged"]\n\tt3-merge-base = main\n[branch "feature/squashed"]\n\tt3-merge-base = release\n[branch "feature/conflicted"]\n\tt3-merge-base = main\n`;
     write("config", readFileSync(join(gitDir, "config"), "utf8") + config);
     // Linked worktrees as git records them, their folders never made. An index keeps the
     // maintenance a fetch runs from pruning them.
@@ -491,7 +530,7 @@ describe("a real run", () => {
     sql.prepare(`insert into projection_projects values ('p', ?)`).run(repo);
     const settledAt = new Date(Date.now() - hours(25)).toISOString();
     const insert = sql.prepare(`insert into orchestration_v2_projection_threads values (?, 'p', ?, null, null, ?)`);
-    for (const name of ["merged", "squashed", "unmerged", "gone", "rebasing"]) {
+    for (const name of ["merged", "squashed", "conflicted", "unmerged", "gone", "rebasing"]) {
       const payload = { branch: `feature/${name}`, worktreePath: join(scratch, name), settledOverride: "settled", settledAt, lineage: null };
       insert.run(`t-${name}`, name, JSON.stringify(payload));
     }
@@ -503,9 +542,10 @@ describe("a real run", () => {
     const approve = `refs/backup/feature/lost@${landed.slice(0, 10)}`;
     const run = spawnSync(process.execPath, [script, "--t3-db", db, "--approve", approve], { cwd: repo, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
-    assert.match(run.stdout, /^sweep: 3 deleted, 2 checkpoint refs of 1 threads, 1 to answer, 1 errors \(0 held by unsettled threads, 1 still in a worktree, 1 in a missing worktree \(git worktree prune\)\)/);
+    assert.match(run.stdout, /^sweep: 4 deleted, 2 checkpoint refs of 1 threads, 1 to answer, 1 errors \(0 held by unsettled threads, 1 still in a worktree, 1 in a missing worktree \(git worktree prune\)\)/);
     assert.match(run.stdout, /deleted branch feature\/merged at \w{10} \(tip on origin\/main\), with refs\/backup\/feature\/merged/);
     assert.match(run.stdout, /deleted branch feature\/squashed at \w{10} \(merging it into origin\/release changes nothing\)/);
+    assert.match(run.stdout, /deleted branch feature\/conflicted at \w{10} \(its commits were squash-merged into origin\/main\)/);
     assert.match(run.stdout, /deleted refs\/backup\/feature\/lost at \w{10} \(approved\)/);
     assert.match(run.stdout, /deleted 2 checkpoint refs of thread t-merged/);
     assert.match(run.stdout, /error: .*git-sweep\.json is unreadable/);
@@ -521,7 +561,7 @@ describe("a real run", () => {
       "refs/remotes/origin/main",
       "refs/remotes/origin/release",
     ]);
-    assert.doesNotMatch(readFileSync(join(gitDir, "config"), "utf8"), /feature\/(merged|squashed)/);
+    assert.doesNotMatch(readFileSync(join(gitDir, "config"), "utf8"), /feature\/(merged|squashed|conflicted)/);
     assert.deepEqual([...readState(gitDir).reported.keys()], ["feature/unmerged"]);
   });
 });
