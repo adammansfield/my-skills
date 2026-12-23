@@ -28,6 +28,8 @@ pyright --pythonversion 3.9 --pythonplatform Darwin script.py
 
 The ignored rules cover docstrings, `print`, magic numbers, exception-message style, package layout, and S603, which flags every subprocess call. In a hook or CI, run `ruff format --check` instead, so a check never rewrites files.
 
+Ruff checks the executable bit (EXE001, EXE002) only on Linux and macOS, so a script with a shebang passes on Windows and fails there. Record the bit in Git with `git update-index --chmod=+x script.py`, which works on Windows too.
+
 ## Write
 
 - Use `shutil.which` to resolve programs, `pathlib.Path` for paths, and `tempfile.TemporaryDirectory()` for scratch space.
