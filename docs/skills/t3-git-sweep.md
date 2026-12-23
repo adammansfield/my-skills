@@ -35,7 +35,7 @@ Follow the explicit user-invoked pattern in [skill mechanics](../../skills/writi
   - _Why:_ T3 deletes checkpoint refs only for deleted threads and stopped writing the old layout in October 2026, so both build up. Every ref slows `git fetch` and ref listings. `git config fetch.hideRefs refs/t3` speeds fetches in the meantime.
 - Approve an item as `<item>@<sha>`, exactly as the report prints it, and delete it only while its tip is still that commit; an approval implies `apply`.
   - _Why:_ with any prefix possible, a name alone could match two items, and a branch can move between the report and the answer.
-- Find the repository from the working directory. Take a branch's base from `branch.<b>.t3-merge-base`, else origin's default branch, and let repeatable `gitSweep.base` settings add bases a tip may be on. Leave a branch whose base cannot be determined for review.
+- Find the repository from the working directory. Take a branch's base from `branch.<b>.t3-merge-base`, else origin's default branch, and let repeatable `t3GitSweep.base` settings add bases a tip may be on. Leave a branch whose base cannot be determined for review.
   - _Why:_ a globally installed skill has no repository of its own, and T3 records the base it cut each worktree from.
 - Treat a T3 branch that another branch's `t3-merge-base` names as a base, so it stays until that setting is removed.
   - _Why:_ a branch cut from another T3 branch may still rebase onto it and diff against it while its own thread is open. The cost is that a setting left on a branch kept by hand holds the base until someone removes it.

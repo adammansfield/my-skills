@@ -293,7 +293,7 @@ describe("sweep", () => {
 
 describe("readT3", () => {
   let scratch = "";
-  before(() => (scratch = mkdtempSync(join(tmpdir(), "git-sweep-t3-"))));
+  before(() => (scratch = mkdtempSync(join(tmpdir(), "t3-git-sweep-t3-"))));
   after(() => rmSync(scratch, { recursive: true, force: true }));
   const empty = { branch: null, worktreePath: null, settledOverride: null, settledAt: null, lineage: null };
 
@@ -357,7 +357,7 @@ describe("the command", () => {
   }
 
   it("exits 1 and says it stopped when T3's database is missing", () => {
-    const { code, printed } = command(["--t3-db", join(tmpdir(), "git-sweep-no-such-db.sqlite")]);
+    const { code, printed } = command(["--t3-db", join(tmpdir(), "t3-git-sweep-no-such-db.sqlite")]);
     assert.equal(code, 1);
     assert.equal(printed.length, 1);
     assert.match(printed[0]!, /^sweep: stopped, nothing changed after this point: T3 database not found: /);
@@ -409,7 +409,7 @@ describe("squashRuns", () => {
 
 describe("repository state", () => {
   let scratch = "";
-  before(() => (scratch = mkdtempSync(join(tmpdir(), "git-sweep-state-"))));
+  before(() => (scratch = mkdtempSync(join(tmpdir(), "t3-git-sweep-state-"))));
   after(() => rmSync(scratch, { recursive: true, force: true }));
   const write = (path: string, text: string) => {
     mkdirSync(dirname(join(scratch, path)), { recursive: true });
@@ -440,17 +440,17 @@ describe("repository state", () => {
 
   it("reads the last apply run's record, and reports one it cannot read", () => {
     assert.deepEqual(readState(join(scratch, "nowhere")), { reported: new Map(), error: null });
-    write("good/git-sweep.json", JSON.stringify({ reported: { "feature/x": { signature: "s", since: "2026-12-20T00:00:00.000Z" } } }));
+    write("good/t3-git-sweep.json", JSON.stringify({ reported: { "feature/x": { signature: "s", since: "2026-12-20T00:00:00.000Z" } } }));
     assert.deepEqual([...readState(join(scratch, "good")).reported], [["feature/x", { signature: "s", since: "2026-12-20T00:00:00.000Z" }]]);
-    write("bad/git-sweep.json", "{ not json");
-    assert.match(readState(join(scratch, "bad")).error!, /git-sweep\.json is unreadable/);
+    write("bad/t3-git-sweep.json", "{ not json");
+    assert.match(readState(join(scratch, "bad")).error!, /t3-git-sweep\.json is unreadable/);
   });
 });
 
 // One real run: the git commands themselves, against a repository built by a single fast-import.
 describe("a real run", () => {
   let scratch = "";
-  before(() => (scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "git-sweep-")))));
+  before(() => (scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "t3-git-sweep-")))));
   after(() => rmSync(scratch, { recursive: true, force: true }));
 
   function git(cwd: string, args: string[], input?: string): string {
@@ -520,7 +520,7 @@ describe("a real run", () => {
       write(`worktrees/${id}/index`, "");
     }
     write("worktrees/rebasing/rebase-merge/head-name", "refs/heads/feature/rebasing\n");
-    write("git-sweep.json", "{ not json");
+    write("t3-git-sweep.json", "{ not json");
 
     const db = join(scratch, "statev2.sqlite");
     const sql = new DatabaseSync(db);
@@ -548,7 +548,7 @@ describe("a real run", () => {
     assert.match(run.stdout, /deleted branch feature\/conflicted at \w{10} \(its commits were squash-merged into origin\/main\)/);
     assert.match(run.stdout, /deleted refs\/backup\/feature\/lost at \w{10} \(approved\)/);
     assert.match(run.stdout, /deleted 2 checkpoint refs of thread t-merged/);
-    assert.match(run.stdout, /error: .*git-sweep\.json is unreadable/);
+    assert.match(run.stdout, /error: .*t3-git-sweep\.json is unreadable/);
     assert.match(run.stdout, /skip 1\. feature\/unmerged at \w{10} \(approve feature\/unmerged@\w{10}\): 1 commit not on origin\/main/);
     const refs = git(repo, ["for-each-ref", "--format=%(refname)"]).split(/\r?\n/).filter(Boolean);
     assert.deepEqual(refs, [

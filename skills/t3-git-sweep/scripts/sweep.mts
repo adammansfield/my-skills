@@ -18,7 +18,7 @@
 //   on an origin base, every commit on `origin/<base>` (`git cherry`), merging it into
 //   `origin/<base>` gives origin's own tree, or its commits split into runs that each match a
 //   squash commit on `origin/<base>` by patch-id. Its base is `branch.<b>.t3-merge-base`, else
-//   origin's default branch; `gitSweep.base` adds bases a tip may be on.
+//   origin's default branch; `t3GitSweep.base` adds bases a tip may be on.
 // - Backup ref: deleted with its branch, or once its branch is gone and released.
 // - Checkpoint ref: a thread's, in either layout, once released and its worktree is gone; a
 //   current-layout ref of no thread once its commit is 24 h old. Old-layout refs of no known
@@ -49,8 +49,8 @@ const CheckpointTable = "orchestration_v2_projection_checkpoints";
 const CheckpointColumns = ["thread_id", "payload_json"];
 const CheckpointPrefix = "refs/t3/orchestration-v2/checkpoints/";
 const LegacyCheckpointPrefix = "refs/t3/checkpoints/";
-const StateFile = "git-sweep.json";
-const OutputFile = "git-sweep.txt";
+const StateFile = "t3-git-sweep.json";
+const OutputFile = "t3-git-sweep.txt";
 
 export type Done = { kind: "deleted" | "archived" | "settled"; at: number };
 
@@ -182,7 +182,7 @@ export type Worktree = { path: string; branch: string | null; prunable: boolean 
 export type RepoState = {
   // The real path of the main worktree.
   root: string;
-  // The branches never swept: origin's default, `gitSweep.base` and every `t3-merge-base`.
+  // The branches never swept: origin's default, `t3GitSweep.base` and every `t3-merge-base`.
   bases: string[];
   defaultBase: string | null;
   // The bases on origin, freshly fetched.
@@ -690,7 +690,7 @@ function requireColumns(db: DatabaseSync, table: string, wanted: string[]) {
 function readRepo(repo: string, commonDir: string): RepoState {
   const mergeBases = readMergeBases(repo);
   const defaultBase = originDefaultBranch(repo);
-  const configured = gitLines(["config", "--get-all", "gitSweep.base"], repo, true);
+  const configured = gitLines(["config", "--get-all", "t3GitSweep.base"], repo, true);
   const bases = unique([...(defaultBase ? [defaultBase] : []), ...configured, ...mergeBases.values()]);
   const onOrigin = bases.filter((b) => refExists(repo, `refs/remotes/origin/${b}`));
   fetchBases(repo, onOrigin);

@@ -24,7 +24,7 @@ node <this skill's folder>/scripts/sweep.mts [--apply] [--approve <item>@<sha>].
 
 The command is the same on Windows, macOS and Linux. It needs Node 22.18 or newer; `bun` 1.4 or newer runs it too. Add `--t3-db <path>` when T3's database is not at `~/.t3/userdata/statev2.sqlite`.
 
-Exit 1 means it stopped (the fetch failed, or T3's database changed shape): report its message and go no further. Exit 2 is a usage error in your command. An apply run also writes its output to `git-sweep.txt` in the repository's Git directory.
+Exit 1 means it stopped (the fetch failed, or T3's database changed shape): report its message and go no further. Exit 2 is a usage error in your command. An apply run also writes its output to `t3-git-sweep.txt` in the repository's Git directory.
 
 ## 2. Recommend
 
