@@ -258,15 +258,46 @@ def run_script_tests(root, env, tests):
     return status
 
 
+TYPESCRIPT_CHECK_FILES = ("package.json", "package-lock.json", "tsconfig.check.json")
+TYPESCRIPT_CHECKERS = ("typescript", "@types/node")
+
+
+def staged_typescript_check_changed(root):
+    """Whether staged changes, deletions and both sides of moves included, touch TypeScript or the
+    root files that pin and configure its check."""
+    paths = git_list(root, "diff", "--cached", "--name-only", "--no-renames")
+    return any(path.endswith(".mts") or path in TYPESCRIPT_CHECK_FILES for path in paths)
+
+
+def run_typescript_check(root, env):
+    """Run the root package's `npm run check`; 0 in a tree without a package.json. Fail when the
+    pinned checkers are not installed, since npm would otherwise run any tsc on PATH."""
+    root = Path(root)
+    if not (root / "package.json").is_file():
+        print("TypeScript check skipped (no package.json).")
+        return 0
+    missing = [name for name in TYPESCRIPT_CHECKERS if not (root / "node_modules" / name / "package.json").is_file()]
+    if missing:
+        print("The TypeScript check needs {}; run `npm ci` in {}".format(", ".join(missing), root), file=sys.stderr)
+        return 1
+    npm = shutil.which("npm")
+    if npm is None:
+        print("npm must be on PATH to run the TypeScript check", file=sys.stderr)
+        return 1
+    return subprocess.run([npm, "run", "check"], cwd=root, env=env).returncode
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--staged", action="store_true", help="check Git's index instead of working files")
     tests = parser.add_mutually_exclusive_group()
     tests.add_argument("--tests", action="store_true",
-                       help="also run the working-tree Python test suite and skill script tests")
+                       help="also run the working-tree Python test suite, skill script tests and the "
+                            "TypeScript check")
     tests.add_argument("--tests-if-tools-changed", action="store_true",
-                       help="with --staged, run Python tests for staged tooling changes and script "
-                            "tests of skills with staged TypeScript changes")
+                       help="with --staged, run Python tests for staged tooling changes, script "
+                            "tests of skills with staged TypeScript changes, and the TypeScript check "
+                            "for staged TypeScript or checker changes")
     args = parser.parse_args()
     if args.tests_if_tools_changed and not args.staged:
         parser.error("--tests-if-tools-changed requires --staged")
@@ -291,6 +322,10 @@ def main():
         failed |= run_script_tests(root, env, to_run) != 0
     elif args.tests_if_tools_changed:
         print("Script tests skipped (no staged TypeScript changes in a skill with tests).")
+    if args.tests or (args.tests_if_tools_changed and staged_typescript_check_changed(root)):
+        failed |= run_typescript_check(root, env) != 0
+    elif args.tests_if_tools_changed:
+        print("TypeScript check skipped (no staged TypeScript or checker changes).")
     return 1 if failed else 0
 
 

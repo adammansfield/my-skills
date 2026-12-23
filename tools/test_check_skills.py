@@ -509,6 +509,89 @@ class Hook(unittest.TestCase):
         self.git("add", "tools/shared.mts")
         self.assertEqual(checker.staged_script_tests(self.root), everything)
 
+    def test_staged_typescript_check_follows_scripts_and_their_checker_files(self):
+        def changed(*paths):
+            with mock.patch.object(checker, "git_list", return_value=list(paths)):
+                return checker.staged_typescript_check_changed(self.root)
+
+        self.assertFalse(changed())
+        self.assertFalse(changed("skills/example/SKILL.md", "tools/check_skills.py"))
+        for path in ("skills/example/scripts/run.mts", ".agents/skills/x/scripts/y.mts", "tools/shared.mts",
+                     "package.json", "package-lock.json", "tsconfig.check.json"):
+            self.assertTrue(changed("README.md", path), path)
+        self.assertFalse(changed("skills/example/package.json"))
+
+    def write_package(self, *installed):
+        (self.root / "package.json").write_text('{"scripts": {"check": "tsc -p tsconfig.check.json"}}\n')
+        for name in installed:
+            (self.root / "node_modules" / name).mkdir(parents=True)
+            (self.root / "node_modules" / name / "package.json").write_text("{}\n")
+
+    def run_typescript_check(self, which="npm", status=0):
+        calls = []
+
+        def run(args, **kwargs):
+            calls.append((args, kwargs.get("cwd")))
+            return subprocess.CompletedProcess(args, status)
+
+        stderr = io.StringIO()
+        with mock.patch.object(checker.shutil, "which", return_value=which), \
+                mock.patch.object(checker.subprocess, "run", side_effect=run), \
+                mock.patch("sys.stderr", stderr), mock.patch("sys.stdout", io.StringIO()):
+            result = checker.run_typescript_check(self.root, {})
+        return result, calls, stderr.getvalue()
+
+    def test_typescript_check_runs_the_check_script_and_returns_its_status(self):
+        self.write_package("typescript", "@types/node")
+        self.assertEqual(self.run_typescript_check(status=2)[:2], (2, [(["npm", "run", "check"], self.root)]))
+        self.assertEqual(self.run_typescript_check(status=0)[0], 0)
+
+    def test_typescript_check_without_its_pinned_checkers_fails_and_names_npm_ci(self):
+        # Without the local install, npm would fall back to any tsc on PATH.
+        for installed in ((), ("typescript",), ("@types/node",)):
+            with self.subTest(installed=installed):
+                shutil.rmtree(self.root / "node_modules", ignore_errors=True)
+                self.write_package(*installed)
+                status, calls, stderr = self.run_typescript_check()
+                self.assertEqual((status, calls), (1, []))
+                self.assertIn("npm ci", stderr)
+
+    def test_typescript_check_without_npm_fails_and_names_npm(self):
+        self.write_package("typescript", "@types/node")
+        status, calls, stderr = self.run_typescript_check(which=None)
+        self.assertEqual((status, calls), (1, []))
+        self.assertIn("npm", stderr)
+
+    def test_hook_runs_the_typescript_check_only_for_staged_changes_and_tests_always(self):
+        def main(argv, changed, status=0):
+            runs = []
+
+            def run(root, env):
+                runs.append(root)
+                return status
+
+            with mock.patch.object(sys, "argv", ["check_skills.py", *argv]), \
+                    mock.patch.object(checker, "toplevel", return_value=self.root), \
+                    mock.patch.object(checker, "check", return_value=[]), \
+                    mock.patch.object(checker, "staged_tooling_changed", return_value=False), \
+                    mock.patch.object(checker, "staged_script_tests", return_value=[]), \
+                    mock.patch.object(checker, "script_tests", return_value=[]), \
+                    mock.patch.object(checker.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)), \
+                    mock.patch.object(checker, "staged_typescript_check_changed", return_value=changed), \
+                    mock.patch.object(checker, "run_typescript_check", side_effect=run), \
+                    mock.patch("sys.stdout", io.StringIO()) as stdout:
+                return checker.main(), len(runs), stdout.getvalue()
+
+        hook = ["--staged", "--tests-if-tools-changed"]
+        self.assertEqual(main(hook, changed=False)[:2], (0, 0))
+        self.assertIn("TypeScript check skipped", main(hook, changed=False)[2])
+        self.assertEqual(main(hook, changed=True, status=2)[:2], (1, 1))
+        self.assertEqual(main(["--tests"], changed=False, status=2)[:2], (1, 1))
+        self.assertEqual(main([], changed=True)[:2], (0, 0))
+
+    def test_typescript_check_is_skipped_in_a_tree_without_package_json(self):
+        self.assertEqual(self.run_typescript_check()[:2], (0, []))
+
     def test_script_tests_without_node_fail_and_name_node(self):
         (self.root / "skills/example/scripts").mkdir()
         (self.root / "skills/example/scripts/example.test.mts").write_text("export {};\n")
