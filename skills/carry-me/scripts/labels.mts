@@ -7,7 +7,8 @@
 // prints one JSON report:
 //
 // - status: "ok"; "skipped" outside T3 Code; "incomplete" when the thread could not be read in
-//   full or has no recap under a "Decisions still in effect" line. Exit 1 only when incomplete.
+//   full or its last reply before the confirmation has no recap under a "Decisions still in
+//   effect" line. Exit 1 only when incomplete.
 // - labels: every label the rounds showed, with its latest kind and title, whether a round marked
 //   it "(revisited)" or "(re-asked)", and whether the recap mentions its number.
 // - neverShown: numbers up to the highest label that no round showed.
@@ -15,8 +16,8 @@
 // - wrongOpeners: "Continuing after" lines that did not name the highest label so far.
 // - missingFromRecap: labels the recap never mentions; a replaced decision belongs here too.
 //
-// The recap is the last assistant message with that line before the user's latest message. Bold
-// labels after the line, in any message, are recap entries rather than round items.
+// The recap is the last assistant message before the user's latest message, and must have that
+// line. Bold labels after the line, in any message, are recap entries rather than round items.
 
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
@@ -51,11 +52,14 @@ const MaxOutputBytes = 512 * 1024 * 1024;
 const TitleLength = 80;
 
 const RecapHeading = /^[\s#>*_]*Decisions still in effect[\s*_:.]*$/im;
-// A round item: a line that starts, after any list marker and emoji, with a bold label.
-const Header = /^\s*(?:[-*+]\s+)?(?:[^\w\s*]+\s*)*\*\*([DQ])(\d+)\*\*(\s*\((?:re-asked|revisited)\))?\s*[-–—:]\s*(.*)$/u;
+// A round item: a line that starts, after any list marker and emoji, with a bold label. One class
+// before the label keeps a long line of punctuation, such as a table rule, from backtracking.
+const Header = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?[^\w*]*\*\*([DQ])(\d+)\*\*(\s*\((?:re-asked|revisited)[^)]*\))?\s*[-–—:]\s*(.*)$/u;
 const Opener = /Continuing after\s*\**\s*([DQ])(\d+)/i;
 const Mention = /(?<![A-Za-z0-9])([DQ])(\d+)(?![0-9])/g;
-const Range = /(?<![A-Za-z0-9])[DQ](\d+)\**\s*(?:-|–|—|to|through)\s*\**[DQ]?(\d+)(?![0-9])/g;
+// "D1–3" joined directly, or "D1 - Q5", "D1 to D5" with the closing label's letter, so a number
+// that opens an outcome ("**D1** - 30 s timeout") is not read as the end of a range.
+const Range = /(?<![A-Za-z0-9])[DQ](\d+)(?:[-–—](\d+)|\**\s*(?:-|–|—|to|through)\s*\**[DQ](\d+))(?![0-9])/g;
 const SafeId = /^[A-Za-z0-9:_.-]+$/;
 
 type Item = { kind: string; number: number; title: string; marked: boolean };
@@ -88,7 +92,7 @@ function mentionedNumbers(text: string): Set<number> {
   for (const match of text.matchAll(Mention)) numbers.add(Number(match[2]));
   for (const match of text.matchAll(Range)) {
     const from = Number(match[1]);
-    const to = Number(match[2]);
+    const to = Number(match[2] ?? match[3]);
     for (let n = from; n <= to && to - from < 1000; n++) numbers.add(n);
   }
   return numbers;
@@ -103,16 +107,15 @@ export function analyze(messages: Message[]): Report {
       break;
     }
   }
-  let recapIndex = -1;
-  for (let i = lastUser - 1; i >= 0; i--) {
-    const message = messages[i];
-    if (message?.role === "assistant" && RecapHeading.test(message.text)) {
-      recapIndex = i;
-      break;
-    }
-  }
-  if (recapIndex < 0) {
-    return { status: "incomplete", reason: 'no recap under a "Decisions still in effect" line before the confirmation', ...empty };
+  let recapIndex = lastUser - 1;
+  while (recapIndex >= 0 && messages[recapIndex]?.role !== "assistant") recapIndex--;
+  // An older recap would hide the rounds after it, so only the reply the user confirmed counts.
+  if (recapIndex < 0 || !RecapHeading.test(messages[recapIndex]?.text ?? "")) {
+    return {
+      status: "incomplete",
+      reason: 'the last reply before the confirmation has no recap under a "Decisions still in effect" line',
+      ...empty,
+    };
   }
 
   const latest = new Map<number, Item & { firstMessage: number }>();

@@ -113,6 +113,48 @@ describe("analyze", () => {
     assert.equal(report.labels[1]?.title, "Tests use recorded threads");
   });
 
+  it("reads numbered items and revisit notes, and long punctuation lines quickly", () => {
+    const thread = [...clean];
+    thread[3] = round2([
+      "| Option | Cost |",
+      "|-----------|---------|------|",
+      "1. 🟢 **D4** - Raise the output buffer.",
+      "❓ **Q2** (revisited, on hold) - **Use recorded threads?**: They catch format drift.",
+      "- 🟢 **Q5** - x.",
+    ]);
+    const started = performance.now();
+    const report = analyze(thread);
+    assert.ok(performance.now() - started < 1000, "a punctuation line must not backtrack");
+    assert.deepEqual(
+      report.labels.map((l) => [l.label, l.marked]),
+      [["D1", false], ["Q2", true], ["Q3", false], ["D4", false], ["Q5", false]],
+    );
+    assert.deepEqual(report.repeatedUnmarked, []);
+  });
+
+  it("reads a number after a label as part of its outcome, not the end of a range", () => {
+    const thread = [...clean];
+    thread[5] = recap(["- **D1** - 30 s CLI timeout.", "- **Q3** - TypeScript.", "- **D4**, **Q5** - x."]);
+    assert.deepEqual(analyze(thread).missingFromRecap, ["D2"]);
+    thread[5] = recap(["- **D1–2** - CLI, tests.", "- **Q3** - TypeScript.", "- **D4** to **Q5** - x."]);
+    assert.deepEqual(analyze(thread).missingFromRecap, []);
+  });
+
+  it("is incomplete when the last reply before the confirmation lacks the heading, even after an earlier recap", () => {
+    const thread = [
+      ...clean.slice(0, 3),
+      recap(["- **D1**, **D2**, **Q3** - all."]),
+      user("one more"),
+      round2(["- 🟢 **D4** - Raise the output buffer."]),
+      user("ok"),
+      assistant("Recap:\n\n- **D1**, **D2**, **Q3** - all."),
+      user("yes"),
+    ];
+    const report = analyze(thread);
+    assert.equal(report.status, "incomplete");
+    assert.match(report.reason ?? "", /Decisions still in effect/);
+  });
+
   it("is incomplete without a recap under the heading", () => {
     const report = analyze([user("carry me"), round1, user("yes")]);
     assert.equal(report.status, "incomplete");
