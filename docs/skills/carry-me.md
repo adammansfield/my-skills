@@ -19,10 +19,12 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 ## Structure
 
-`SKILL.md` follows the order the agent works: the opening and design tree, deciding and asking with the two modes, the round loop, fact lookups, the second opinion and its model family, labels, the example round and its question wording, reshaping the tree after answers, and completion with the recap.
+`SKILL.md` follows the order the agent works: the opening and design tree, deciding and asking with the two modes, the round loop, fact lookups, the second opinion and its model family, labels, the example round and its question wording, reshaping the tree after answers, and completion with the recap. The opening stays above the first header, and `##` headers mark the rest without changing that order: Deciding and asking, Rounds, Facts, Second opinion, Labels and round format, After the answers, and Completion.
 
 - _Why:_ each paragraph then builds only on terms already introduced, and a rule sits beside what it governs, such as the labels beside the example round. Carry Me once kept grilling's paragraph order and inserted its own paragraphs, which put the labels before the rounds and second opinion they refer to, and fact lookups after the second opinion that relies on them.
 - _Why:_ rules that grilling stated twice are stated once: numbering questions lives with the labels, and which questions wait for a later round lives with the round loop rather than with reshaping.
+- _Why:_ headers give an agent a named place to find a rule again mid-interview, such as the labels or the second opinion's model family, and match the layout of the other long skills here. Each round stays prose rather than numbered steps: a round loops through newly unblocked decisions and asks while lookups run, which a numbered sequence would flatten, and steps would restate rules that live in their own sections. Adopt steps only if a trial with and without them shows they fix an observed failure.
+- _Why:_ everything stays in `SKILL.md` rather than `references/`: every round uses the second opinion's model-family rules, and every T3 Code interview ends with the recap check.
 
 ## Design tree and rounds
 
