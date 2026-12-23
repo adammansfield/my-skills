@@ -1,4 +1,4 @@
-# Git Sweep
+# T3 Git Sweep
 
 Deletes the branches, backup refs and checkpoint refs that settled T3 Code threads leave in a repository, so the leftovers of stopped, interrupted and finished threads do not pile up.
 
@@ -13,6 +13,8 @@ Follow the explicit user-invoked pattern in [skill mechanics](../../skills/writi
 
 - Let `scripts/sweep.mts` make every decision; the skill runs it, recommends on what it skipped, reports and relays answers. Deletion happens only inside the script.
   - _Why:_ the same rules then apply on every run, and the script's tests cover them.
+- Clear what T3 Code threads leave behind, and other backup refs only on approval, and name the skill for T3. Leave hand-made branches, stashes, remote-tracking refs and `git gc` to the user and Git.
+  - _Why:_ a settled thread is the signal that its work is finished, and other Git leftovers have no such signal. The sweep stops without T3's database, and the name `git-sweep` read as general Git cleanup.
 - Count a branch as T3's only when a thread of this repository's T3 project recorded it with a worktree, whatever its prefix, and never a base.
   - _Why:_ T3 lets each project set its own branch prefix, and a person can make branches under the same prefix by hand. A prefix rule missed branches under a project's own prefix and could catch hand-made ones.
 - Delete a branch only once every thread naming it, or that thread's root, has been settled, archived or deleted for 24 hours, the branch is checked out in no worktree, and its work is on origin: its tip on an origin base, every commit there by `git cherry`, merging it into origin's base changes nothing, or its commits split into consecutive runs whose combined diffs each match a commit origin's base gained since the merge base by `git patch-id`, giving up after 20 diffs. A thread never settled holds its branch however long it sits.

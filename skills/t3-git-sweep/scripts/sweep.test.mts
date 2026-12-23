@@ -1,5 +1,5 @@
 // Tests sweep.mts in-process with a fixed clock and git replaced, and once as a real run against
-// a scratch repository. Run `node --test skills/git-sweep/scripts/sweep.test.mts`.
+// a scratch repository. Run `node --test skills/t3-git-sweep/scripts/sweep.test.mts`.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";

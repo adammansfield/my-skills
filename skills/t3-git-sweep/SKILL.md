@@ -1,12 +1,12 @@
 ---
-name: git-sweep
+name: t3-git-sweep
 description: Delete the branches, backup refs and checkpoint refs that settled T3 Code threads leave in a repository, after a dry run you review.
 disable-model-invocation: true
 ---
 
-# Git Sweep
+# T3 Git Sweep
 
-`/git-sweep [apply] [approve <item>@<sha>...]` clears what T3 Code threads leave behind in the repository of the working directory once they are settled: their branches whose work is on origin, those branches' `refs/backup/<branch>` refs, and T3's checkpoint refs. The script `scripts/sweep.mts` beside this file makes every decision, from Git and a read-only look at T3's database; you run it, recommend on what it skipped, report, and relay the user's answers.
+`/t3-git-sweep [apply] [approve <item>@<sha>...]` clears what T3 Code threads leave behind in the repository of the working directory once they are settled: their branches whose work is on origin, those branches' `refs/backup/<branch>` refs, and T3's checkpoint refs. The script `scripts/sweep.mts` beside this file makes every decision, from Git and a read-only look at T3's database; you run it, recommend on what it skipped, report, and relay the user's answers.
 
 - No argument: a **dry run**, which deletes nothing.
 - `apply`: delete, and record each skipped item. An item an earlier apply run reported, in the same state, is **kept**: listed after the new ones with the date it was first reported.

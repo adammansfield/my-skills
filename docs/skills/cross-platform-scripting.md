@@ -70,7 +70,7 @@ The repeatable-check and floor rules were added on 2026-12-23, after this reposi
 - Require no tests beyond the project's own requirements.
   - _Why:_ static checks plus a representative run are the gate the comparison measured. Tests belong to a separate request.
 - Leave the check repeatable: use the project's pinned checkers and check command, else pin each checker's version and record the commands where the project runs or documents its checks. Count it in the done condition.
-  - _Why:_ in this repository, `git-sweep`'s `sweep.mts` shipped with no committed `package.json` or check command, so nothing could rerun its `tsc` check. A check nobody can rerun lapses with the next edit.
+  - _Why:_ in this repository, `t3-git-sweep`'s `sweep.mts` shipped with no committed `package.json` or check command, so nothing could rerun its `tsc` check. A check nobody can rerun lapses with the next edit.
   - _Why:_ pinned versions keep a new checker release from failing an unchanged script.
 - List each checker's blind spots and require code that guards those that apply.
   - _Why:_ these are the defect-suite cases that each checker passed and that failed at runtime or went unnoticed. Unchecked parsed JSON was one in every language.

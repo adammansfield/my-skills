@@ -16,8 +16,8 @@ My repository of agent skills for each stage of a development workflow. Many ada
 | Integrate | [`babysit-pr`][babysit-pr] | Watch a pull request through CI and review, fixing what holds it up, until it is ready or blocked. | Theo Browne's [`babysit-pr`][tstack-babysit-pr] (influence) |
 | Integrate | [`file-pr`][file-pr] | Open a concise pull request that leads with the problem and shows how the change was proven. | Theo Browne's [`file-pr`][tstack-file-pr] |
 | Integrate | [`leaving-pr-comments`][leaving-pr-comments] | Keep the GitHub comments an agent posts for you short and grounded, each marked with the model that wrote it. | Theo Browne's [`leaving-pr-comments`][tstack-leaving-pr-comments] |
-| Wrap up | [`git-sweep`][git-sweep] | Delete the branches, backup refs and checkpoint refs that settled T3 Code threads leave in a repository. | |
 | Wrap up | [`settle-thread`][settle-thread] | Tie off or list a thread's loose ends, then settle the T3 Code thread once none are left. | Theo Browne's [`catch-up`][tstack-catch-up] (influence) |
+| Wrap up | [`t3-git-sweep`][t3-git-sweep] | Delete the branches, backup refs and checkpoint refs that settled T3 Code threads leave in a repository. | |
 | End to end | [`build-and-hold`][build-and-hold] | Take a task unattended to a change ready to land, as a pull request or a local branch, then hold it for your review. | `build-and-land` |
 | End to end | [`build-and-land`][build-and-land] | Take a task to the default branch unattended, through a merged pull request or, where the repository asks for it, a direct push. | Theo Browne's [`full-send`][tstack-full-send] (influence) |
 | Support | [`cross-platform-scripting`][cross-platform-scripting] | Pick a language for a cross-platform script that a skill or repository ships, and write it on the standard library with strict checks. | |
@@ -52,12 +52,12 @@ Work with an agent in this checkout. It follows [AGENTS.md](AGENTS.md).
 [diagnosing-bugs]: https://github.com/adammansfield/my-skills/blob/main/skills/diagnosing-bugs/SKILL.md
 [domain-modeling]: https://github.com/adammansfield/my-skills/blob/main/skills/domain-modeling/SKILL.md
 [file-pr]: https://github.com/adammansfield/my-skills/blob/main/skills/file-pr/SKILL.md
-[git-sweep]: https://github.com/adammansfield/my-skills/blob/main/skills/git-sweep/SKILL.md
 [implement]: https://github.com/adammansfield/my-skills/blob/main/skills/implement/SKILL.md
 [improve-architecture]: https://github.com/adammansfield/my-skills/blob/main/skills/improve-architecture/SKILL.md
 [leaving-pr-comments]: https://github.com/adammansfield/my-skills/blob/main/skills/leaving-pr-comments/SKILL.md
 [review-code]: https://github.com/adammansfield/my-skills/blob/main/skills/review-code/SKILL.md
 [settle-thread]: https://github.com/adammansfield/my-skills/blob/main/skills/settle-thread/SKILL.md
+[t3-git-sweep]: https://github.com/adammansfield/my-skills/blob/main/skills/t3-git-sweep/SKILL.md
 [tutor-me]: https://github.com/adammansfield/my-skills/blob/main/skills/tutor-me/SKILL.md
 [unslop]: https://github.com/adammansfield/my-skills/blob/main/skills/unslop/SKILL.md
 [writing-for-agents]: https://github.com/adammansfield/my-skills/blob/main/skills/writing-for-agents/SKILL.md
