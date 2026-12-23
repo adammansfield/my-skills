@@ -568,7 +568,9 @@ def run_python_checks(root: str | os.PathLike[str], env: Mapping[str, str]) -> i
         return 0
     # Python 3.9 has no tomllib; the pin is one line.
     pin = re.search(
-        r'^required-version\s*=\s*"==([^"]+)"', ruff_toml.read_text(), re.MULTILINE
+        r'^required-version\s*=\s*"==([^"]+)"',
+        ruff_toml.read_text(encoding="utf-8"),
+        re.MULTILINE,
     )
     pyright = root / "node_modules" / "pyright" / "index.js"
     uvx, node = shutil.which("uvx"), shutil.which("node")
