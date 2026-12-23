@@ -20,7 +20,10 @@ import sys
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Iterable, Mapping, NamedTuple, cast
+from typing import TYPE_CHECKING, Callable, NamedTuple, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
 
 REPO = Path(__file__).resolve().parents[4]
 MARKER = "Base directory for this skill:"

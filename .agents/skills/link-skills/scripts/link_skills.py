@@ -1,111 +1,139 @@
 #!/usr/bin/env python3
-"""Link this checkout's skills into local agent skill folders, using Python 3.9+ and only the standard library.
+"""Link this checkout's skills into local agent skill folders, using Python 3.9+ and
+only the standard library.
 
-Each `skills/NAME` is linked from the hub (`~/.agents/skills/NAME`), and each hub entry from every agent
-folder, so edits in the checkout are live. Links left by renamed or removed skills are removed. Real
-folders and links to elsewhere are reported and left in place. On Windows, a directory junction is used
-when creating a symlink is not permitted.
+Each `skills/NAME` is linked from the hub (`~/.agents/skills/NAME`), and each hub entry
+from every agent folder, so edits in the checkout are live. Links left by renamed or
+removed skills are removed. Real folders and links to elsewhere are reported and left in
+place. On Windows, a directory junction is used when creating a symlink is not
+permitted.
 """
+
+from __future__ import annotations
 
 import argparse
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+if sys.platform == "win32":
+    import _winapi
 
 REPO = Path(__file__).resolve().parents[4]
 
 
-def link_target(path):
-    """Return the absolute target of a symlink or junction at `path`, or None for anything else."""
+def link_target(path: Path) -> Path | None:
+    """Return the absolute target of a symlink or junction at `path`, or None for
+    anything else."""
     try:
-        target = os.readlink(str(path))
+        # Path.readlink would wrap the raw target, which may carry a \\?\ prefix.
+        target = os.readlink(str(path))  # noqa: PTH115 - keep the raw target text
     except (OSError, ValueError):
         return None
-    if target.startswith("\\\\?\\"):
-        target = target[4:]
-    return Path(os.path.normpath(os.path.join(str(path.parent), target)))
+    target = target.removeprefix("\\\\?\\")
+    return Path(os.path.normpath(path.parent / target))
 
 
-def make_link(path, target):
+def make_link(path: Path, target: Path) -> None:
     try:
-        os.symlink(str(target), str(path), target_is_directory=True)
+        path.symlink_to(target, target_is_directory=True)
     except OSError:
-        if os.name != "nt":
+        if sys.platform != "win32":
             raise
-        import _winapi
-
         _winapi.CreateJunction(str(target), str(path))
 
 
-def remove_link(path):
+def remove_link(path: Path) -> None:
     try:
-        os.unlink(str(path))
+        path.unlink()
     except OSError:
-        os.rmdir(
-            str(path)
-        )  # Windows removes directory symlinks and junctions with rmdir.
+        path.rmdir()  # Windows removes directory symlinks and junctions with rmdir.
 
 
-def inside(path, folder):
+def inside(path: Path, folder: Path) -> bool:
     return os.path.normcase(str(path)).startswith(
         os.path.normcase(str(folder)) + os.sep
     )
 
 
-def sync(repo, hub, agent_dirs, dry_run=False):
-    """Link repo skills through `hub` into each of `agent_dirs`; return (actions, warnings) as strings."""
-    repo, hub = Path(os.path.abspath(str(repo))), Path(os.path.abspath(str(hub)))
-    skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
-    actions, warnings = [], []
+def _absolute(path: str | os.PathLike[str]) -> Path:
+    """Return `path` made absolute and normalized, without following links."""
+    # Path.resolve would follow links, and Path.absolute would keep ".." parts.
+    return Path(os.path.abspath(str(path)))  # noqa: PTH100 - see above
 
-    def ensure(path, target):
+
+class _Run:
+    """One sync's skills and mode, collecting its actions and warnings."""
+
+    def __init__(self, skills: list[str], *, dry_run: bool) -> None:
+        self.skills, self.dry_run = skills, dry_run
+        self.actions: list[str] = []
+        self.warnings: list[str] = []
+
+    def ensure(self, path: Path, target: Path) -> None:
         current = link_target(path)
         if current is not None and os.path.normcase(str(current)) == os.path.normcase(
             str(target)
         ):
             return
         if current is not None or path.exists():
-            warnings.append(
+            self.warnings.append(
                 "skipped {}: already exists as {}".format(
                     path, current or "a real folder"
                 )
             )
             return
-        actions.append("link {} -> {}".format(path, target))
-        if not dry_run:
+        self.actions.append(f"link {path} -> {target}")
+        if not self.dry_run:
             path.parent.mkdir(parents=True, exist_ok=True)
             make_link(path, target)
 
-    def prune(folder, owned):
+    def prune(self, folder: Path, owned: Path) -> None:
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
             target = link_target(path)
             if (
                 target is not None
                 and inside(target, owned)
-                and target.name not in skills
+                and target.name not in self.skills
                 and not target.exists()
             ):
-                actions.append("remove {} (missing {})".format(path, target))
-                if not dry_run:
+                self.actions.append(f"remove {path} (missing {target})")
+                if not self.dry_run:
                     remove_link(path)
 
-    prune(hub, repo / "skills")
+
+def sync(
+    repo: str | os.PathLike[str],
+    hub: str | os.PathLike[str],
+    agent_dirs: Iterable[str | os.PathLike[str]],
+    dry_run: bool = False,  # noqa: FBT001, FBT002 - callers, tests included, pass it by position
+) -> tuple[list[str], list[str]]:
+    """Link repo skills through `hub` into each of `agent_dirs`; return (actions,
+    warnings) as strings."""
+    repo, hub = _absolute(repo), _absolute(hub)
+    skills = sorted(p.parent.name for p in (repo / "skills").glob("*/SKILL.md"))
+    run = _Run(skills, dry_run=dry_run)
+    run.prune(hub, repo / "skills")
     for name in skills:
-        ensure(hub / name, repo / "skills" / name)
-    for folder in agent_dirs:
-        folder = Path(os.path.abspath(str(folder)))
-        prune(folder, hub)
+        run.ensure(hub / name, repo / "skills" / name)
+    for agent_dir in agent_dirs:
+        folder = _absolute(agent_dir)
+        run.prune(folder, hub)
         for name in skills:
-            ensure(folder / name, hub / name)
-    return actions, warnings
+            run.ensure(folder / name, hub / name)
+    return run.actions, run.warnings
 
 
-def default_agent_dirs():
+def default_agent_dirs() -> list[Path]:
     config = os.environ.get("CLAUDE_CONFIG_DIR")
     return [Path(config) / "skills" if config else Path.home() / ".claude" / "skills"]
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--hub",

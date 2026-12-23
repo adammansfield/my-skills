@@ -11,7 +11,10 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Iterable, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 class File(NamedTuple):

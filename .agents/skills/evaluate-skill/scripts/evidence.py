@@ -13,7 +13,10 @@ from collections import deque
 from contextlib import closing
 from datetime import date
 from pathlib import Path
-from typing import Iterable, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[2] / "report-skill-usage/scripts")
