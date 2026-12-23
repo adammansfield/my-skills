@@ -11,35 +11,37 @@ import unittest
 from unittest import mock
 
 
-SPEC = importlib.util.spec_from_file_location("check_skills", Path(__file__).with_name("check_skills.py"))
+SPEC = importlib.util.spec_from_file_location(
+    "check_skills", Path(__file__).with_name("check_skills.py")
+)
 checker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(checker)
 snapshots = checker.upstream_snapshots
 
-SKILL = '''---
+SKILL = """---
 name: example
 description: Use when the user requests "example".
 ---
 
 Example instructions.
-'''
-UI = '''interface:
+"""
+UI = """interface:
   display_name: "Example"
   short_description: "An example skill for metadata validation"
 policy:
   allow_implicit_invocation: true
-'''
-DOC = '''# Example
+"""
+DOC = """# Example
 
 An example skill.
 
 ## Invocation
 
 Use the example trigger.
-'''
-README = '| Build | `example` | An example skill. | |\n'
-README_ADAPTED = '| Build | `example` | An example skill. | [`example`][e] |\n\n[e]: https://github.com/mattpocock/skills/blob/main/example/SKILL.md\n'
-UPSTREAM = '''
+"""
+README = "| Build | `example` | An example skill. | |\n"
+README_ADAPTED = "| Build | `example` | An example skill. | [`example`][e] |\n\n[e]: https://github.com/mattpocock/skills/blob/main/example/SKILL.md\n"
+UPSTREAM = """
 ## Upstream
 
 ### Sources
@@ -49,10 +51,10 @@ UPSTREAM = '''
 ### Diff
 
 [baseline](https://github.com/mattpocock/skills/commit/{})
-'''.format("a" * 40)
+""".format("a" * 40)
 
 
-IN_REPO = '''
+IN_REPO = """
 ## Upstream
 
 ### Sources
@@ -62,7 +64,7 @@ IN_REPO = '''
 ### Diff
 
 Compared with the working tree.
-'''
+"""
 
 
 class Unreadable(snapshots.repo.MemoryTree):
@@ -83,8 +85,12 @@ CLAUDE_LINK = ".claude/skills: must be a symlink to ../.agents/skills"
 
 class MetadataChecks(unittest.TestCase):
     def setUp(self):
-        self.files = {"skills/example/SKILL.md": SKILL, "skills/example/agents/openai.yaml": UI,
-                      "docs/skills/example.md": DOC, "README.md": README}
+        self.files = {
+            "skills/example/SKILL.md": SKILL,
+            "skills/example/agents/openai.yaml": UI,
+            "docs/skills/example.md": DOC,
+            "README.md": README,
+        }
         self.links = {}
 
     def check(self):
@@ -94,8 +100,12 @@ class MetadataChecks(unittest.TestCase):
         self.files[path] = self.files[path].replace(old, new)
 
     def internal_skill(self):
-        self.files.update({".agents/skills/example/SKILL.md": SKILL,
-                           ".agents/skills/example/agents/openai.yaml": UI})
+        self.files.update(
+            {
+                ".agents/skills/example/SKILL.md": SKILL,
+                ".agents/skills/example/agents/openai.yaml": UI,
+            }
+        )
         self.links[".claude/skills"] = "../.agents/skills"
 
     def test_valid_model_callable_skill(self):
@@ -109,33 +119,55 @@ class MetadataChecks(unittest.TestCase):
                 self.assertEqual(self.check(), [])
 
     def add_in_repo_adaptation(self, name, source):
-        self.files.update({"skills/{}/SKILL.md".format(name): SKILL.replace("example", name),
-                           "skills/{}/agents/openai.yaml".format(name): UI,
-                           "docs/skills/{}.md".format(name): DOC + IN_REPO.format(source)})
-        self.files["README.md"] += "| Build | `{0}` | Adapted. | `{1}` |\n".format(name, source)
+        self.files.update(
+            {
+                "skills/{}/SKILL.md".format(name): SKILL.replace("example", name),
+                "skills/{}/agents/openai.yaml".format(name): UI,
+                "docs/skills/{}.md".format(name): DOC + IN_REPO.format(source),
+            }
+        )
+        self.files["README.md"] += "| Build | `{0}` | Adapted. | `{1}` |\n".format(
+            name, source
+        )
 
     def refresh_in_repo_snapshots(self):
         tree = snapshots.repo.MemoryTree(self.files)
-        names = [d.name for d in snapshots.catalog.read(tree).adaptations() if d.upstream.in_repo]
-        pending, _ = snapshots.refresh(tree, None, names)  # In-repo sources need no upstream.
+        names = [
+            d.name
+            for d in snapshots.catalog.read(tree).adaptations()
+            if d.upstream.in_repo
+        ]
+        pending, _ = snapshots.refresh(
+            tree, None, names
+        )  # In-repo sources need no upstream.
         self.files.update(pending)
 
     def test_in_repo_snapshots_must_match_their_sources(self):
         self.add_in_repo_adaptation("variant", "example")
-        self.assertIn("docs/skills/variant.md: stale in-repo Diff snapshot", self.check()[0])
+        self.assertIn(
+            "docs/skills/variant.md: stale in-repo Diff snapshot", self.check()[0]
+        )
         self.refresh_in_repo_snapshots()
         self.assertEqual(self.check(), [])
-        self.edit("skills/example/SKILL.md", "Example instructions.", "Changed instructions.")
-        self.assertIn("docs/skills/variant.md: stale in-repo Diff snapshot", self.check()[0])
+        self.edit(
+            "skills/example/SKILL.md", "Example instructions.", "Changed instructions."
+        )
+        self.assertIn(
+            "docs/skills/variant.md: stale in-repo Diff snapshot", self.check()[0]
+        )
 
     def test_in_repo_cycles_are_reported(self):
         self.add_in_repo_adaptation("variant", "variant")
         self.assertEqual(len(self.check()), 1)
-        self.assertIn("docs/skills/variant.md: in-repo adaptation cycle", self.check()[0])
+        self.assertIn(
+            "docs/skills/variant.md: in-repo adaptation cycle", self.check()[0]
+        )
 
     def test_broken_doc_does_not_hide_other_stale_in_repo_snapshots(self):
         self.add_in_repo_adaptation("variant", "example")
-        self.files["docs/skills/example.md"] = DOC + "\n## Upstream\n\n### Notes\n\nUntracked.\n"
+        self.files["docs/skills/example.md"] = (
+            DOC + "\n## Upstream\n\n### Notes\n\nUntracked.\n"
+        )
         errors = self.check()
         self.assertEqual(len(errors), 2, errors)
         self.assertIn("docs/skills/example.md:", errors[0])
@@ -148,64 +180,99 @@ class MetadataChecks(unittest.TestCase):
         errors = self.check()
         self.assertTrue(errors)
         self.assertFalse([e for e in errors if e.startswith("docs/skills:")], errors)
-        self.assertIn("docs/skills/variant.md: missing local file skills/variant/agents/openai.yaml", errors)
+        self.assertIn(
+            "docs/skills/variant.md: missing local file skills/variant/agents/openai.yaml",
+            errors,
+        )
 
     def test_unreadable_files_are_reported_not_raised(self):
         self.internal_skill()
-        for path in ("README.md", ".agents/skills/example/SKILL.md", "skills/example/SKILL.md", "docs/skills/example.md"):
+        for path in (
+            "README.md",
+            ".agents/skills/example/SKILL.md",
+            "skills/example/SKILL.md",
+            "docs/skills/example.md",
+        ):
             with self.subTest(path=path):
                 tree = Unreadable(self.files, path)
                 tree.links = self.links
                 errors = checker.check(tree)
-                self.assertTrue([e for e in errors if e.startswith(path + ": ") and "utf-8" in e], errors)
+                self.assertTrue(
+                    [e for e in errors if e.startswith(path + ": ") and "utf-8" in e],
+                    errors,
+                )
 
     def test_internal_skill_without_frontmatter_is_reported_once(self):
         self.internal_skill()
         self.files[".agents/skills/example/SKILL.md"] = "No frontmatter.\n"
-        self.assertEqual(self.check(), [".agents/skills/example/SKILL.md: missing YAML frontmatter delimiters"])
+        self.assertEqual(
+            self.check(),
+            [".agents/skills/example/SKILL.md: missing YAML frontmatter delimiters"],
+        )
 
     def test_doc_contract_errors_name_the_doc(self):
         # The full contract is covered by test_intent_docs; this checks the checker reports it.
-        self.files["docs/skills/example.md"] = DOC + "\n## Upstream\n\n### Notes\n\nUntracked.\n"
+        self.files["docs/skills/example.md"] = (
+            DOC + "\n## Upstream\n\n### Notes\n\nUntracked.\n"
+        )
         errors = self.check()
         self.assertIn("docs/skills/example.md:", errors[0])
         self.assertIn("### Sources", errors[0])
 
     def test_each_skill_has_one_intent_doc(self):
         del self.files["docs/skills/example.md"]
-        self.assertIn("skills/example/SKILL.md: missing intent doc docs/skills/example.md", self.check()[0])
+        self.assertIn(
+            "skills/example/SKILL.md: missing intent doc docs/skills/example.md",
+            self.check()[0],
+        )
         self.files["docs/skills/example.md"] = DOC
         self.files["docs/skills/stray.md"] = DOC
-        self.assertIn("docs/skills/stray.md: no skill at skills/stray/SKILL.md", self.check()[0])
+        self.assertIn(
+            "docs/skills/stray.md: no skill at skills/stray/SKILL.md", self.check()[0]
+        )
 
     def test_each_skill_has_a_readme_row(self):
-        for readme in ["| Build | `other` | Another skill. | |\n", "- `example`: a bullet, not a row.\n",
-                       "| `example` | No stage column. | |\n",
-                       "| Build | `other` | Calls `example`. | `example` |\n"]:
+        for readme in [
+            "| Build | `other` | Another skill. | |\n",
+            "- `example`: a bullet, not a row.\n",
+            "| `example` | No stage column. | |\n",
+            "| Build | `other` | Calls `example`. | `example` |\n",
+        ]:
             with self.subTest(readme=readme):
                 self.files["README.md"] = readme
-                self.assertIn("skills/example/SKILL.md: README.md must list `example` in the Skill column of a table row",
-                              self.check()[0])
+                self.assertIn(
+                    "skills/example/SKILL.md: README.md must list `example` in the Skill column of a table row",
+                    self.check()[0],
+                )
 
     def test_readme_rows_follow_stage_order_then_name(self):
         for name in ("other", "third"):
-            self.files.update({"skills/{}/SKILL.md".format(name): SKILL.replace("example", name),
-                               "skills/{}/agents/openai.yaml".format(name): UI, "docs/skills/{}.md".format(name): DOC})
-        header = "| Stage | Skill | Description | Builds on |\n| --- | --- | --- | --- |\n"
-        self.files["README.md"] = header + "| Design | `third` | Three. | |\n| Build | `example` | One. | |\n| Build | `other` | Two. | |\n"
+            self.files.update(
+                {
+                    "skills/{}/SKILL.md".format(name): SKILL.replace("example", name),
+                    "skills/{}/agents/openai.yaml".format(name): UI,
+                    "docs/skills/{}.md".format(name): DOC,
+                }
+            )
+        header = (
+            "| Stage | Skill | Description | Builds on |\n| --- | --- | --- | --- |\n"
+        )
+        self.files["README.md"] = (
+            header
+            + "| Design | `third` | Three. | |\n| Build | `example` | One. | |\n| Build | `other` | Two. | |\n"
+        )
         self.assertEqual(self.check(), [])
-        self.files["README.md"] = header + "| Integrate | `third` | Three. | |\n| Wrap up | `example` | One. | |\n| End to end | `other` | Two. | |\n"
+        self.files["README.md"] = (
+            header
+            + "| Integrate | `third` | Three. | |\n| Wrap up | `example` | One. | |\n| End to end | `other` | Two. | |\n"
+        )
         self.assertEqual(self.check(), [])
         cases = {
-            "| Design | `third` | Three. | |\n| Build | `other` | Two. | |\n| Build | `example` | One. | |\n":
-                "README.md: `example` must come before `other` in stage Build",
-            "| Build | `example` | One. | |\n| Design | `third` | Three. | |\n| Build | `other` | Two. | |\n":
-                "README.md: stage Design row `third` must come before stage Build",
-            "| Integrate | `example` | One. | |\n| End to end | `third` | Three. | |\n| Integrate | `other` | Two. | |\n":
-                "README.md: stage Integrate row `other` must come before stage End to end",
-            "| Design | `third` | Three. | |\n| Build | `example` | One. | |\n| Planning | `other` | Two. | |\n":
-                "README.md: `other` has stage 'Planning'; use one of: Understand, Design, Build, Review, Integrate, Wrap up,"
-                " End to end, Support",
+            "| Design | `third` | Three. | |\n| Build | `other` | Two. | |\n| Build | `example` | One. | |\n": "README.md: `example` must come before `other` in stage Build",
+            "| Build | `example` | One. | |\n| Design | `third` | Three. | |\n| Build | `other` | Two. | |\n": "README.md: stage Design row `third` must come before stage Build",
+            "| Integrate | `example` | One. | |\n| End to end | `third` | Three. | |\n| Integrate | `other` | Two. | |\n": "README.md: stage Integrate row `other` must come before stage End to end",
+            "| Design | `third` | Three. | |\n| Build | `example` | One. | |\n| Planning | `other` | Two. | |\n": "README.md: `other` has stage 'Planning'; use one of: Understand, Design, Build, Review, Integrate, Wrap up,"
+            " End to end, Support",
         }
         for rows, error in cases.items():
             with self.subTest(rows=rows):
@@ -217,8 +284,18 @@ class MetadataChecks(unittest.TestCase):
         wrong = "README.md: `example` must link https://github.com/OWNER/REPO/blob/BRANCH/skills/example/SKILL.md in the Skill column"
         cases = [
             ("| Build | [`example`]({}) | One. | |\n".format(url), []),
-            ("| Build | [`example`][example] | One. | |\n\n[example]: {}\n".format(url), []),
-            ("| Build | [`example`]({}) | One. | |\n".format(url.replace("example", "other")), [wrong]),
+            (
+                "| Build | [`example`][example] | One. | |\n\n[example]: {}\n".format(
+                    url
+                ),
+                [],
+            ),
+            (
+                "| Build | [`example`]({}) | One. | |\n".format(
+                    url.replace("example", "other")
+                ),
+                [wrong],
+            ),
             ("| Build | [`example`](../skills/example/SKILL.md) | One. | |\n", [wrong]),
             ("| Build | [`example`][example] | One. | |\n", [wrong]),
         ]
@@ -229,23 +306,60 @@ class MetadataChecks(unittest.TestCase):
 
     def test_readme_rows_must_name_skills(self):
         self.files["README.md"] = README + "| Build | `gone` | Removed. | |\n"
-        self.assertEqual(self.check(), ["README.md: `gone` has a table row but no skill at skills/gone/SKILL.md"])
+        self.assertEqual(
+            self.check(),
+            ["README.md: `gone` has a table row but no skill at skills/gone/SKILL.md"],
+        )
 
     def test_builds_on_must_match_the_intent_doc(self):
         upstream = "https://github.com/mattpocock/skills/blob/main/example/SKILL.md"
         other = "https://github.com/mattpocock/skills/blob/main/other/SKILL.md"
-        missing = "README.md: `example` must link only its upstream {}, unmarked, in Builds on".format(upstream)
+        missing = "README.md: `example` must link only its upstream {}, unmarked, in Builds on".format(
+            upstream
+        )
         cases = [
             (DOC, "| Build | `example` | One. | |\n", []),
-            (DOC, "| Build | `example` | One. | `other` |\n",
-             ["README.md: `example` has no upstream or influences, so leave Builds on empty"]),
-            (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`example`]({}) |\n".format(upstream), []),
-            (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`example`][e] |\n\n[e]: {}\n".format(upstream), []),
+            (
+                DOC,
+                "| Build | `example` | One. | `other` |\n",
+                [
+                    "README.md: `example` has no upstream or influences, so leave Builds on empty"
+                ],
+            ),
+            (
+                DOC + UPSTREAM,
+                "| Build | `example` | One. | Matt's [`example`]({}) |\n".format(
+                    upstream
+                ),
+                [],
+            ),
+            (
+                DOC + UPSTREAM,
+                "| Build | `example` | One. | Matt's [`example`][e] |\n\n[e]: {}\n".format(
+                    upstream
+                ),
+                [],
+            ),
             (DOC + UPSTREAM, "| Build | `example` | One. | |\n", [missing]),
-            (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`other`]({}) |\n".format(other), [missing]),
-            (DOC + UPSTREAM, "| Build | `example` | One. | [a]({}), [b]({}) |\n".format(upstream, other), [missing]),
-            (DOC + UPSTREAM, "| Build | `example` | One. | Matt's [`example`]({}) (influence) |\n".format(upstream),
-             [missing]),
+            (
+                DOC + UPSTREAM,
+                "| Build | `example` | One. | Matt's [`other`]({}) |\n".format(other),
+                [missing],
+            ),
+            (
+                DOC + UPSTREAM,
+                "| Build | `example` | One. | [a]({}), [b]({}) |\n".format(
+                    upstream, other
+                ),
+                [missing],
+            ),
+            (
+                DOC + UPSTREAM,
+                "| Build | `example` | One. | Matt's [`example`]({}) (influence) |\n".format(
+                    upstream
+                ),
+                [missing],
+            ),
         ]
         for doc, readme, errors in cases:
             with self.subTest(readme=readme):
@@ -261,15 +375,40 @@ class MetadataChecks(unittest.TestCase):
             "- [loop](https://github.com/t3dotgg/tstack/blob/{0}/skills/loop/SKILL.md): the round limit.\n"
             "- [grill](https://github.com/mattpocock/skills/blob/{0}/skills/grill/SKILL.md): the questions.\n"
         ).format("b" * 40)
-        missing = ("README.md: `example` must link only its first influence "
-                   "https://github.com/t3dotgg/tstack/blob/main/skills/loop/SKILL.md, marked (influence), in Builds on")
+        missing = (
+            "README.md: `example` must link only its first influence "
+            "https://github.com/t3dotgg/tstack/blob/main/skills/loop/SKILL.md, marked (influence), in Builds on"
+        )
         cases = [
-            ("| Build | `example` | One. | Theo's [`loop`]({}) (influence) |\n".format(first), []),
-            ("| Build | `example` | One. | Theo's [`loop`][l] (influence) |\n\n[l]: {}\n".format(first), []),
-            ("| Build | `example` | One. | Theo's [`loop`]({}) |\n".format(first), [missing]),
+            (
+                "| Build | `example` | One. | Theo's [`loop`]({}) (influence) |\n".format(
+                    first
+                ),
+                [],
+            ),
+            (
+                "| Build | `example` | One. | Theo's [`loop`][l] (influence) |\n\n[l]: {}\n".format(
+                    first
+                ),
+                [],
+            ),
+            (
+                "| Build | `example` | One. | Theo's [`loop`]({}) |\n".format(first),
+                [missing],
+            ),
             ("| Build | `example` | One. | |\n", [missing]),
-            ("| Build | `example` | One. | Matt's [`grill`]({}) (influence) |\n".format(second), [missing]),
-            ("| Build | `example` | One. | [a]({}), [b]({}) (influence) |\n".format(first, second), [missing]),
+            (
+                "| Build | `example` | One. | Matt's [`grill`]({}) (influence) |\n".format(
+                    second
+                ),
+                [missing],
+            ),
+            (
+                "| Build | `example` | One. | [a]({}), [b]({}) (influence) |\n".format(
+                    first, second
+                ),
+                [missing],
+            ),
         ]
         self.files["docs/skills/example.md"] = DOC + influences
         for readme, errors in cases:
@@ -281,29 +420,51 @@ class MetadataChecks(unittest.TestCase):
         self.add_in_repo_adaptation("variant", "example")
         self.refresh_in_repo_snapshots()
         self.edit("README.md", "| `example` |\n", "| |\n")
-        self.assertEqual(self.check(), ["README.md: `variant` must give `example` as Builds on"])
+        self.assertEqual(
+            self.check(), ["README.md: `variant` must give `example` as Builds on"]
+        )
 
     def test_quoted_description_must_match_skill(self):
-        quoted = DOC.replace("Use the example trigger.", 'Use the description `Use when the user requests "example".`')
+        quoted = DOC.replace(
+            "Use the example trigger.",
+            'Use the description `Use when the user requests "example".`',
+        )
         self.files["docs/skills/example.md"] = quoted
         self.assertEqual(self.check(), [])
         self.files["docs/skills/example.md"] = quoted.replace("requests", "asks for")
-        self.assertIn("docs/skills/example.md: ## Invocation quotes a description that differs from skills/example/SKILL.md",
-                      self.check()[0])
-        self.files["docs/skills/example.md"] = DOC.replace("Use the example trigger.", "Keep the short description `brief`.")
+        self.assertIn(
+            "docs/skills/example.md: ## Invocation quotes a description that differs from skills/example/SKILL.md",
+            self.check()[0],
+        )
+        self.files["docs/skills/example.md"] = DOC.replace(
+            "Use the example trigger.", "Keep the short description `brief`."
+        )
         self.assertEqual(self.check(), [])
 
     def test_nested_skill_files_are_reported_not_dropped(self):
         self.files["skills/extra/example/SKILL.md"] = "broken"
-        self.assertIn("skills/extra/example/SKILL.md: skills must be at skills/NAME/SKILL.md", self.check()[0])
+        self.assertIn(
+            "skills/extra/example/SKILL.md: skills must be at skills/NAME/SKILL.md",
+            self.check()[0],
+        )
 
     def test_only_misplaced_skills_are_reported_as_misplaced(self):
         self.files = {"skills/extra/example/SKILL.md": SKILL}
-        self.assertEqual(self.check(), ["skills/extra/example/SKILL.md: skills must be at skills/NAME/SKILL.md"])
-        self.assertEqual(checker.check(snapshots.repo.MemoryTree({"README.md": README})), ["no skills found"])
+        self.assertEqual(
+            self.check(),
+            ["skills/extra/example/SKILL.md: skills must be at skills/NAME/SKILL.md"],
+        )
+        self.assertEqual(
+            checker.check(snapshots.repo.MemoryTree({"README.md": README})),
+            ["no skills found"],
+        )
 
     def test_explicit_only_requires_matching_host_policies(self):
-        self.edit("skills/example/SKILL.md", "name: example", "name: example\ndisable-model-invocation: true")
+        self.edit(
+            "skills/example/SKILL.md",
+            "name: example",
+            "name: example\ndisable-model-invocation: true",
+        )
         self.assertIn("opposite", self.check()[0])
         self.edit("skills/example/agents/openai.yaml", "true", "false")
         self.assertEqual(self.check(), [])
@@ -321,11 +482,17 @@ class MetadataChecks(unittest.TestCase):
         self.assertTrue(self.check())
 
     def test_short_description_length_is_checked(self):
-        self.edit("skills/example/agents/openai.yaml", "An example skill for metadata validation", "Too short")
+        self.edit(
+            "skills/example/agents/openai.yaml",
+            "An example skill for metadata validation",
+            "Too short",
+        )
         self.assertIn("25–64", self.check()[0])
 
     def test_duplicate_metadata_is_rejected(self):
-        self.files["skills/example/agents/openai.yaml"] += "policy:\n  allow_implicit_invocation: false\n"
+        self.files["skills/example/agents/openai.yaml"] += (
+            "policy:\n  allow_implicit_invocation: false\n"
+        )
         self.assertIn("duplicate key", self.check()[0])
 
     def test_repository_maintenance_skills_are_checked(self):
@@ -377,7 +544,9 @@ class Hook(unittest.TestCase):
         self.git("init", "-q")
 
     def git(self, *args):
-        return subprocess.check_output(["git", "-C", str(self.root), *args], stderr=subprocess.STDOUT)
+        return subprocess.check_output(
+            ["git", "-C", str(self.root), *args], stderr=subprocess.STDOUT
+        )
 
     def test_hook_blocks_invalid_commit(self):
         # A real commit exercises interpreter selection and nonzero propagation.
@@ -387,11 +556,15 @@ class Hook(unittest.TestCase):
             if not module.name.startswith("test_"):
                 (tools / module.name).write_bytes(module.read_bytes())
         test = tools / "test_gate.py"
-        test.write_text("import unittest\n\nclass Gate(unittest.TestCase):\n"
-                        "    def test_gate(self):\n        self.fail('test gate failed')\n")
+        test.write_text(
+            "import unittest\n\nclass Gate(unittest.TestCase):\n"
+            "    def test_gate(self):\n        self.fail('test gate failed')\n"
+        )
         hook = self.root / ".githooks/pre-commit"
         hook.parent.mkdir()
-        hook.write_bytes((Path(__file__).resolve().parents[1] / ".githooks/pre-commit").read_bytes())
+        hook.write_bytes(
+            (Path(__file__).resolve().parents[1] / ".githooks/pre-commit").read_bytes()
+        )
         hook.chmod(0o755)
         self.git("config", "core.hooksPath", ".githooks")
         self.git("config", "user.name", "Metadata Test")
@@ -406,13 +579,23 @@ class Hook(unittest.TestCase):
         with self.assertRaises(subprocess.CalledProcessError) as failed:
             self.git("commit", "-qm", "Should fail tests")
         self.assertIn(b"test gate failed", failed.exception.output)
-        test.write_text(test.read_text().replace("self.fail('test gate failed')", "self.assertTrue(True)"))
+        test.write_text(
+            test.read_text().replace(
+                "self.fail('test gate failed')", "self.assertTrue(True)"
+            )
+        )
         self.git("add", ".")
         self.git("commit", "-qm", "Valid metadata")
 
         # Unstaged tooling edits do not trigger tests for a skill-only commit.
-        test.write_text(test.read_text().replace("self.assertTrue(True)", "self.fail('test gate failed')"))
-        self.skill.write_text(SKILL.replace("Example instructions.", "Updated example instructions."))
+        test.write_text(
+            test.read_text().replace(
+                "self.assertTrue(True)", "self.fail('test gate failed')"
+            )
+        )
+        self.skill.write_text(
+            SKILL.replace("Example instructions.", "Updated example instructions.")
+        )
         self.git("add", "skills/example/SKILL.md")
         output = self.git("commit", "-qm", "Skill-only change")
         self.assertIn(b"Python tests skipped", output)
@@ -431,10 +614,13 @@ class Hook(unittest.TestCase):
         (tools / "test_env.py").write_text(
             "import os\nimport unittest\n\nclass Env(unittest.TestCase):\n"
             "    def test_no_git_environment(self):\n"
-            "        self.assertEqual([k for k in os.environ if k.startswith('GIT_')], [])\n")
+            "        self.assertEqual([k for k in os.environ if k.startswith('GIT_')], [])\n"
+        )
         hook = self.root / ".githooks/pre-commit"
         hook.parent.mkdir()
-        hook.write_bytes((Path(__file__).resolve().parents[1] / ".githooks/pre-commit").read_bytes())
+        hook.write_bytes(
+            (Path(__file__).resolve().parents[1] / ".githooks/pre-commit").read_bytes()
+        )
         hook.chmod(0o755)
         self.git("config", "core.hooksPath", ".githooks")
         self.git("config", "user.name", "Metadata Test")
@@ -446,8 +632,13 @@ class Hook(unittest.TestCase):
 
     def test_staged_mode_checks_the_index_not_working_files(self):
         script = Path(checker.__file__)
-        run = lambda *args: subprocess.run([sys.executable, str(script), *args], cwd=self.root,
-                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        run = lambda *args: subprocess.run(
+            [sys.executable, str(script), *args],
+            cwd=self.root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
         self.skill.write_text(SKILL.replace("name: example", "name: wrong-name"))
         self.git("add", ".")
         self.skill.write_text(SKILL)
@@ -464,8 +655,17 @@ class Hook(unittest.TestCase):
             path.write_text("example\n")
         self.git("add", ".")
         self.assertTrue(checker.staged_tooling_changed(self.root))
-        self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-                 "-c", "core.hooksPath=/dev/null", "commit", "-qm", "Fixture")
+        self.git(
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "commit",
+            "-qm",
+            "Fixture",
+        )
         self.assertFalse(checker.staged_tooling_changed(self.root))
         self.git("mv", "tools/example.py", "example.py")
         self.assertTrue(checker.staged_tooling_changed(self.root))
@@ -484,22 +684,43 @@ class Hook(unittest.TestCase):
 
     def test_staged_script_tests_are_those_of_the_skills_whose_typescript_changed(self):
         for skill in ("example", "other"):
-            (self.root / "skills" / skill / "scripts").mkdir(parents=True, exist_ok=True)
-            (self.root / "skills" / skill / "scripts/run.mts").write_text("export {};\n")
-            (self.root / "skills" / skill / "scripts/run.test.mts").write_text("export {};\n")
+            (self.root / "skills" / skill / "scripts").mkdir(
+                parents=True, exist_ok=True
+            )
+            (self.root / "skills" / skill / "scripts/run.mts").write_text(
+                "export {};\n"
+            )
+            (self.root / "skills" / skill / "scripts/run.test.mts").write_text(
+                "export {};\n"
+            )
         self.git("add", ".")
-        self.git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-                 "-c", "core.hooksPath=/dev/null", "commit", "-qm", "Fixture")
+        self.git(
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "commit",
+            "-qm",
+            "Fixture",
+        )
         self.assertEqual(checker.staged_script_tests(self.root), [])
 
         # A deletion counts, and only the skill it is in runs its tests.
         (self.root / "skills/example/scripts/run.mts").unlink()
         self.git("add", "-u")
-        self.assertEqual(checker.staged_script_tests(self.root), ["skills/example/scripts/run.test.mts"])
+        self.assertEqual(
+            checker.staged_script_tests(self.root),
+            ["skills/example/scripts/run.test.mts"],
+        )
 
         # TypeScript outside a skill may be shared, so every skill runs its tests; so does one
         # directly under skills/, which is in no skill.
-        everything = ["skills/example/scripts/run.test.mts", "skills/other/scripts/run.test.mts"]
+        everything = [
+            "skills/example/scripts/run.test.mts",
+            "skills/other/scripts/run.test.mts",
+        ]
         (self.root / "skills/top.mts").write_text("export {};\n")
         self.git("add", ".")
         self.assertEqual(checker.staged_script_tests(self.root), everything)
@@ -516,13 +737,21 @@ class Hook(unittest.TestCase):
 
         self.assertFalse(changed())
         self.assertFalse(changed("skills/example/SKILL.md", "tools/check_skills.py"))
-        for path in ("skills/example/scripts/run.mts", ".agents/skills/x/scripts/y.mts", "tools/shared.mts",
-                     "package.json", "package-lock.json", "tsconfig.check.json"):
+        for path in (
+            "skills/example/scripts/run.mts",
+            ".agents/skills/x/scripts/y.mts",
+            "tools/shared.mts",
+            "package.json",
+            "package-lock.json",
+            "tsconfig.check.json",
+        ):
             self.assertTrue(changed("README.md", path), path)
         self.assertFalse(changed("skills/example/package.json"))
 
     def write_package(self, *installed):
-        (self.root / "package.json").write_text('{"scripts": {"check": "tsc -p tsconfig.check.json"}}\n')
+        (self.root / "package.json").write_text(
+            '{"scripts": {"check": "tsc -p tsconfig.check.json"}}\n'
+        )
         for name in installed:
             (self.root / "node_modules" / name).mkdir(parents=True)
             (self.root / "node_modules" / name / "package.json").write_text("{}\n")
@@ -535,15 +764,21 @@ class Hook(unittest.TestCase):
             return subprocess.CompletedProcess(args, status)
 
         stderr = io.StringIO()
-        with mock.patch.object(checker.shutil, "which", return_value=which), \
-                mock.patch.object(checker.subprocess, "run", side_effect=run), \
-                mock.patch("sys.stderr", stderr), mock.patch("sys.stdout", io.StringIO()):
+        with (
+            mock.patch.object(checker.shutil, "which", return_value=which),
+            mock.patch.object(checker.subprocess, "run", side_effect=run),
+            mock.patch("sys.stderr", stderr),
+            mock.patch("sys.stdout", io.StringIO()),
+        ):
             result = checker.run_typescript_check(self.root, {})
         return result, calls, stderr.getvalue()
 
     def test_typescript_check_runs_the_check_script_and_returns_its_status(self):
         self.write_package("typescript", "@types/node")
-        self.assertEqual(self.run_typescript_check(status=2)[:2], (2, [(["npm", "run", "check"], self.root)]))
+        self.assertEqual(
+            self.run_typescript_check(status=2)[:2],
+            (2, [(["npm", "run", "check"], self.root)]),
+        )
         self.assertEqual(self.run_typescript_check(status=0)[0], 0)
 
     def test_typescript_check_without_its_pinned_checkers_fails_and_names_npm_ci(self):
@@ -562,7 +797,9 @@ class Hook(unittest.TestCase):
         self.assertEqual((status, calls), (1, []))
         self.assertIn("npm", stderr)
 
-    def test_hook_runs_the_typescript_check_only_for_staged_changes_and_tests_always(self):
+    def test_hook_runs_the_typescript_check_only_for_staged_changes_and_tests_always(
+        self,
+    ):
         def main(argv, changed, status=0):
             runs = []
 
@@ -570,16 +807,26 @@ class Hook(unittest.TestCase):
                 runs.append(root)
                 return status
 
-            with mock.patch.object(sys, "argv", ["check_skills.py", *argv]), \
-                    mock.patch.object(checker, "toplevel", return_value=self.root), \
-                    mock.patch.object(checker, "check", return_value=[]), \
-                    mock.patch.object(checker, "staged_tooling_changed", return_value=False), \
-                    mock.patch.object(checker, "staged_script_tests", return_value=[]), \
-                    mock.patch.object(checker, "script_tests", return_value=[]), \
-                    mock.patch.object(checker.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)), \
-                    mock.patch.object(checker, "staged_typescript_check_changed", return_value=changed), \
-                    mock.patch.object(checker, "run_typescript_check", side_effect=run), \
-                    mock.patch("sys.stdout", io.StringIO()) as stdout:
+            with (
+                mock.patch.object(sys, "argv", ["check_skills.py", *argv]),
+                mock.patch.object(checker, "toplevel", return_value=self.root),
+                mock.patch.object(checker, "check", return_value=[]),
+                mock.patch.object(
+                    checker, "staged_tooling_changed", return_value=False
+                ),
+                mock.patch.object(checker, "staged_script_tests", return_value=[]),
+                mock.patch.object(checker, "script_tests", return_value=[]),
+                mock.patch.object(
+                    checker.subprocess,
+                    "run",
+                    return_value=subprocess.CompletedProcess([], 0),
+                ),
+                mock.patch.object(
+                    checker, "staged_typescript_check_changed", return_value=changed
+                ),
+                mock.patch.object(checker, "run_typescript_check", side_effect=run),
+                mock.patch("sys.stdout", io.StringIO()) as stdout,
+            ):
                 return checker.main(), len(runs), stdout.getvalue()
 
         hook = ["--staged", "--tests-if-tools-changed"]
@@ -594,10 +841,20 @@ class Hook(unittest.TestCase):
 
     def test_script_tests_without_node_fail_and_name_node(self):
         (self.root / "skills/example/scripts").mkdir()
-        (self.root / "skills/example/scripts/example.test.mts").write_text("export {};\n")
+        (self.root / "skills/example/scripts/example.test.mts").write_text(
+            "export {};\n"
+        )
         stderr = io.StringIO()
-        with mock.patch.object(checker.shutil, "which", return_value=None), mock.patch("sys.stderr", stderr):
-            self.assertEqual(checker.run_script_tests(self.root, {}, checker.script_tests(self.root)), 1)
+        with (
+            mock.patch.object(checker.shutil, "which", return_value=None),
+            mock.patch("sys.stderr", stderr),
+        ):
+            self.assertEqual(
+                checker.run_script_tests(
+                    self.root, {}, checker.script_tests(self.root)
+                ),
+                1,
+            )
         self.assertIn("Node 22.18 or newer", stderr.getvalue())
         self.assertIn("skills/example/scripts/example.test.mts", stderr.getvalue())
 
@@ -610,19 +867,26 @@ class Hook(unittest.TestCase):
             def run(args, **kwargs):
                 calls.append(args[1])
                 if args[1] == "--version":
-                    return subprocess.CompletedProcess(args, 0, stdout=version + "\n", stderr="")
+                    return subprocess.CompletedProcess(
+                        args, 0, stdout=version + "\n", stderr=""
+                    )
                 return subprocess.CompletedProcess(args, test_status)
 
             stderr = io.StringIO()
-            with mock.patch.object(checker.shutil, "which", return_value="node"), \
-                    mock.patch.object(checker.subprocess, "run", side_effect=run), \
-                    mock.patch("sys.stderr", stderr):
+            with (
+                mock.patch.object(checker.shutil, "which", return_value="node"),
+                mock.patch.object(checker.subprocess, "run", side_effect=run),
+                mock.patch("sys.stderr", stderr),
+            ):
                 status = checker.run_script_tests(self.root, {}, tests)
             return status, calls, stderr.getvalue()
 
         status, calls, stderr = run_on("v22.17.0", 1)
         self.assertEqual(status, 1)
-        self.assertIn("Node 22.18 or newer must be on PATH to run skills/example/scripts/example.test.mts", stderr)
+        self.assertIn(
+            "Node 22.18 or newer must be on PATH to run skills/example/scripts/example.test.mts",
+            stderr,
+        )
         self.assertIn("v22.17.0", stderr)
         status, calls, stderr = run_on("v22.18.0", 1)
         self.assertEqual((status, stderr), (1, ""))
@@ -636,11 +900,15 @@ class Hook(unittest.TestCase):
         for module in Path(checker.__file__).parent.glob("*.py"):
             if not module.name.startswith("test_"):
                 (tools / module.name).write_bytes(module.read_bytes())
-        (tools / "test_pass.py").write_text("import unittest\n\nclass Pass(unittest.TestCase):\n"
-                                            "    def test_pass(self):\n        pass\n")
+        (tools / "test_pass.py").write_text(
+            "import unittest\n\nclass Pass(unittest.TestCase):\n"
+            "    def test_pass(self):\n        pass\n"
+        )
         hook = self.root / ".githooks/pre-commit"
         hook.parent.mkdir()
-        hook.write_bytes((Path(__file__).resolve().parents[1] / ".githooks/pre-commit").read_bytes())
+        hook.write_bytes(
+            (Path(__file__).resolve().parents[1] / ".githooks/pre-commit").read_bytes()
+        )
         hook.chmod(0o755)
         self.git("config", "core.hooksPath", ".githooks")
         self.git("config", "user.name", "Metadata Test")
@@ -659,7 +927,9 @@ class Hook(unittest.TestCase):
 
         # Unstaged script edits do not trigger script tests for a skill-only commit.
         test.write_text(failing)
-        self.skill.write_text(SKILL.replace("Example instructions.", "Updated example instructions."))
+        self.skill.write_text(
+            SKILL.replace("Example instructions.", "Updated example instructions.")
+        )
         self.git("add", "skills/example/SKILL.md")
         output = self.git("commit", "-qm", "Skill-only change")
         self.assertIn(b"Script tests skipped", output)

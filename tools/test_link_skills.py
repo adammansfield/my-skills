@@ -7,7 +7,10 @@ import shutil
 import tempfile
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / ".agents/skills/link-skills/scripts/link_skills.py"
+SCRIPT = (
+    Path(__file__).resolve().parents[1]
+    / ".agents/skills/link-skills/scripts/link_skills.py"
+)
 SPEC = importlib.util.spec_from_file_location("link_skills", SCRIPT)
 linker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(linker)
@@ -17,13 +20,19 @@ class Sync(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, str(self.root))
-        self.repo, self.hub, self.agent = self.root / "repo", self.root / "hub", self.root / "agent"
+        self.repo, self.hub, self.agent = (
+            self.root / "repo",
+            self.root / "hub",
+            self.root / "agent",
+        )
         for name in ("alpha", "beta"):
             self.add_skill(name)
 
     def add_skill(self, name):
         (self.repo / "skills" / name).mkdir(parents=True)
-        (self.repo / "skills" / name / "SKILL.md").write_text("---\nname: {}\n---\n".format(name))
+        (self.repo / "skills" / name / "SKILL.md").write_text(
+            "---\nname: {}\n---\n".format(name)
+        )
 
     def sync(self, dry_run=False):
         return linker.sync(self.repo, self.hub, [self.agent], dry_run)
@@ -31,7 +40,9 @@ class Sync(unittest.TestCase):
     def test_links_each_skill_through_the_hub_so_edits_are_live(self):
         actions, warnings = self.sync()
         self.assertEqual((len(actions), warnings), (4, []))
-        self.assertEqual(linker.link_target(self.hub / "alpha"), self.repo / "skills/alpha")
+        self.assertEqual(
+            linker.link_target(self.hub / "alpha"), self.repo / "skills/alpha"
+        )
         self.assertEqual(linker.link_target(self.agent / "alpha"), self.hub / "alpha")
         (self.repo / "skills/alpha/SKILL.md").write_text("edited")
         self.assertEqual((self.agent / "alpha/SKILL.md").read_text(), "edited")
@@ -54,7 +65,9 @@ class Sync(unittest.TestCase):
         os.symlink(str(self.root / "gone"), str(self.hub / "foreign"))
         _, warnings = self.sync()
         self.assertEqual(len(warnings), 2)
-        self.assertTrue((self.hub / "alpha").is_dir() and not (self.hub / "alpha").is_symlink())
+        self.assertTrue(
+            (self.hub / "alpha").is_dir() and not (self.hub / "alpha").is_symlink()
+        )
         self.assertEqual(linker.link_target(self.hub / "beta"), elsewhere)
         self.assertTrue(os.path.lexists(str(self.hub / "foreign")))
 

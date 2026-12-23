@@ -25,7 +25,9 @@ def sources(selected, url):
         found = []
         if item.upstream and item.upstream.repo == url:
             found.append(("upstream", item.upstream.source, item.upstream.baseline))
-        found += [("influence", i.source, i.pin) for i in item.influences if i.repo == url]
+        found += [
+            ("influence", i.source, i.pin) for i in item.influences if i.repo == url
+        ]
         found += [("cited", c.path, c.pin) for c in item.cited if c.repo == url]
         for key in found:
             grouped.setdefault(key, []).append(item.name)
@@ -47,21 +49,40 @@ def compare(selected, url, target, at, history):
         try:
             before = at(base)
         except ValueError as error:
-            raise ValueError("{} {} of {} is not in the upstream: {}".format(
-                "baseline" if kind == "upstream" else "pin", base, path, error)) from error
+            raise ValueError(
+                "{} {} of {} is not in the upstream: {}".format(
+                    "baseline" if kind == "upstream" else "pin", base, path, error
+                )
+            ) from error
         files = changed_files(before, current, path, folder=kind != "cited")
-        entry = dict(kind=kind, path=path, base=base, skills=skills, changed=bool(files), files=files, commits=[])
+        entry = dict(
+            kind=kind,
+            path=path,
+            base=base,
+            skills=skills,
+            changed=bool(files),
+            files=files,
+            commits=[],
+        )
         if files:
             for sha, message in history.commits(base, target, path):
                 messages[sha] = message
-                entry["commits"].append(dict(sha=sha, subject=message.split("\n", 1)[0],
-                                             new=None if new is None else sha in new))
+                entry["commits"].append(
+                    dict(
+                        sha=sha,
+                        subject=message.split("\n", 1)[0],
+                        new=None if new is None else sha in new,
+                    )
+                )
         report.append(entry)
-    return dict(changed=any(s["changed"] for s in report), sources=report, messages=messages)
+    return dict(
+        changed=any(s["changed"] for s in report), sources=report, messages=messages
+    )
 
 
 class Binary(NamedTuple):
     """A file that is not UTF-8 text, compared by its bytes."""
+
     content: bytes
 
 
@@ -78,6 +99,7 @@ def changed_files(before, after, path, folder=True):
     `status` is added, deleted, modified or renamed (with `from` naming the old path). A binary
     file has no patch. A folder covers every file below it; otherwise `path` is one file.
     """
+
     def listed(tree):
         if folder:
             return {p for p in tree.paths() if p.startswith(path + "/")}
@@ -91,7 +113,15 @@ def changed_files(before, after, path, folder=True):
     for p in deleted:
         moved = next((q for q, text in added.items() if text == texts[p]), None)
         if moved:
-            changes.append(dict(path=moved, status="renamed", **{"from": p}, patch="", truncated=False))
+            changes.append(
+                dict(
+                    path=moved,
+                    status="renamed",
+                    **{"from": p},
+                    patch="",
+                    truncated=False,
+                )
+            )
             del added[moved]
         else:
             changes.append(_change(p, "deleted", texts[p], None))
@@ -107,11 +137,22 @@ def changed_files(before, after, path, folder=True):
 def _change(path, status, before, after):
     if isinstance(before, Binary) or isinstance(after, Binary):
         return dict(path=path, status=status, binary=True, patch=None, truncated=False)
-    lines = list(difflib.unified_diff((before or "").replace("\r\n", "\n").splitlines(keepends=True),
-                                      (after or "").replace("\r\n", "\n").splitlines(keepends=True),
-                                      fromfile="a/" + path, tofile="b/" + path))
-    lines = [line if line.endswith("\n") else line + "\n\\ No newline at end of file\n" for line in lines]
+    lines = list(
+        difflib.unified_diff(
+            (before or "").replace("\r\n", "\n").splitlines(keepends=True),
+            (after or "").replace("\r\n", "\n").splitlines(keepends=True),
+            fromfile="a/" + path,
+            tofile="b/" + path,
+        )
+    )
+    lines = [
+        line if line.endswith("\n") else line + "\n\\ No newline at end of file\n"
+        for line in lines
+    ]
     patch, truncated = "".join(lines[:MAX_PATCH_LINES]), len(lines) > MAX_PATCH_LINES
     if len(patch.encode("utf-8")) > MAX_PATCH_BYTES:
-        patch, truncated = patch.encode("utf-8")[:MAX_PATCH_BYTES].decode("utf-8", errors="ignore"), True
+        patch, truncated = (
+            patch.encode("utf-8")[:MAX_PATCH_BYTES].decode("utf-8", errors="ignore"),
+            True,
+        )
     return dict(path=path, status=status, patch=patch, truncated=truncated)

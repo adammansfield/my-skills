@@ -39,6 +39,7 @@ class Section:
 @dataclass(frozen=True)
 class Upstream:
     """An adapted skill's source. `repo` and `baseline` are None for an in-repo upstream."""
+
     repo: Optional[str]
     source: str
     baseline: Optional[str]
@@ -58,6 +59,7 @@ class Upstream:
 @dataclass(frozen=True)
 class Influence:
     """An external skill the skill borrowed ideas from, pinned to the last reviewed commit."""
+
     repo: str
     source: str
     pin: str
@@ -66,6 +68,7 @@ class Influence:
 @dataclass(frozen=True)
 class Cited:
     """An upstream file other than a SKILL.md that the doc links at the commit last reviewed."""
+
     repo: str
     path: str
     pin: str
@@ -81,17 +84,17 @@ class IntentDoc:
 
     def body(self, title, level=2):
         section = _one(self.sections, level, title)
-        return self.text[section.body_start:section.end]
+        return self.text[section.body_start : section.end]
 
 
 def parse(text):
     """Return an IntentDoc, or raise ValueError naming the first contract violation."""
     sections = _sections(text)
     titles = [s for s in sections if s.level == 1]
-    if len(titles) != 1 or text[:titles[0].start].strip():
+    if len(titles) != 1 or text[: titles[0].start].strip():
         raise ValueError("start with exactly one # Skill Name heading")
     following = sections[1].start if len(sections) > 1 else len(text)
-    if not text[titles[0].body_start:following].strip():
+    if not text[titles[0].body_start : following].strip():
         raise ValueError("include a description between the title and first section")
     _one(sections, 2, "Invocation")
     upstream = None
@@ -105,15 +108,20 @@ def parse(text):
         declared.add((upstream.repo, upstream.source))
     for repo, path in EXTERNAL.findall(_prose(text)):
         if (repo, str(PurePosixPath(path).parent)) not in declared:
-            raise ValueError("declare each linked external skill as the upstream or an influence: {} in {}".format(
-                path, repo))
+            raise ValueError(
+                "declare each linked external skill as the upstream or an influence: {} in {}".format(
+                    path, repo
+                )
+            )
     return IntentDoc(text, sections, upstream, influences, _cited(text))
 
 
 def declares_sources(text):
     """Return whether the text has a `## Upstream` or `## Influences` heading outside fenced blocks, without
     validating it."""
-    return any(s.level == 2 and s.title in ("Upstream", "Influences") for s in _sections(text))
+    return any(
+        s.level == 2 and s.title in ("Upstream", "Influences") for s in _sections(text)
+    )
 
 
 def with_diff(doc, target, patches):
@@ -124,21 +132,31 @@ def with_diff(doc, target, patches):
     """
     upstream = doc.upstream
     if not upstream.in_repo:
-        compared = "Compared with [upstream commit `{}`]({}/commit/{}).".format(target[:12], upstream.repo, target)
+        compared = "Compared with [upstream commit `{}`]({}/commit/{}).".format(
+            target[:12], upstream.repo, target
+        )
         refreshed = "is refreshed during syncing"
     else:
-        compared = "Compared with the working-tree [`{0}`](../../skills/{0}/SKILL.md) files.".format(upstream.skill)
+        compared = "Compared with the working-tree [`{0}`](../../skills/{0}/SKILL.md) files.".format(
+            upstream.skill
+        )
         refreshed = "is kept current by the pre-commit check"
-    content = ("### Diff\n\n{} Minus lines are upstream; plus lines are local. The sections above define "
-               "intended behavior; this snapshot records the implementation and {}.\n").format(compared, refreshed)
+    content = (
+        "### Diff\n\n{} Minus lines are upstream; plus lines are local. The sections above define "
+        "intended behavior; this snapshot records the implementation and {}.\n"
+    ).format(compared, refreshed)
     for filename, delta in patches:
-        fence = "`" * max(4, max((len(run) + 1 for run in re.findall(r"`+", delta)), default=4))
+        fence = "`" * max(
+            4, max((len(run) + 1 for run in re.findall(r"`+", delta)), default=4)
+        )
         content += "\n#### {}\n\n{}diff\n{}{}\n".format(filename, fence, delta, fence)
     diff = doc.upstream.diff
     if diff.end < len(doc.text):
         content += "\n"
     newline = "\r\n" if "\r\n" in doc.text else "\n"
-    return doc.text[:diff.start] + content.replace("\n", newline) + doc.text[diff.end:]
+    return (
+        doc.text[: diff.start] + content.replace("\n", newline) + doc.text[diff.end :]
+    )
 
 
 def with_pins(doc, repo, target):
@@ -150,9 +168,11 @@ def with_pins(doc, repo, target):
     text = doc.text
     for line, offset in _prose_lines(doc.text):
         for match in pattern.finditer(line):
-            if match.group(2) in pinned:  # Same-length SHAs keep every later offset valid.
+            if (
+                match.group(2) in pinned
+            ):  # Same-length SHAs keep every later offset valid.
                 start = offset + match.end(1)
-                text = text[:start] + target + text[start + len(target):]
+                text = text[:start] + target + text[start + len(target) :]
     return text
 
 
@@ -164,18 +184,24 @@ def _cited(text):
         if path.startswith("/") or ".." in PurePosixPath(path).parts:
             raise ValueError("invalid cited file path: " + path)
         if cited.setdefault((repo, path), pin) != pin:
-            raise ValueError("cite each upstream file at one pin: {} in {}".format(path, repo))
+            raise ValueError(
+                "cite each upstream file at one pin: {} in {}".format(path, repo)
+            )
     return tuple(Cited(repo, path, pin) for (repo, path), pin in sorted(cited.items()))
 
 
 def _influences(text, section, upstream):
-    body = _prose(text[section.body_start:section.end])
+    body = _prose(text[section.body_start : section.end])
     if IN_REPO.search(body):
-        raise ValueError("list only external skills as influences; link in-repo skills in prose")
+        raise ValueError(
+            "list only external skills as influences; link in-repo skills in prose"
+        )
     influences = []
     for repo, ref, path in PINNED.findall(body):
         if not re.fullmatch(r"[0-9a-f]{40}", ref):
-            raise ValueError("pin each influence to a full commit SHA: {}/{}".format(repo, path))
+            raise ValueError(
+                "pin each influence to a full commit SHA: {}/{}".format(repo, path)
+            )
         source = PurePosixPath(path).parent
         if source.is_absolute() or ".." in source.parts:
             raise ValueError("invalid influence source path: " + path)
@@ -183,7 +209,9 @@ def _influences(text, section, upstream):
         if any((i.repo, i.source) == (repo, influence.source) for i in influences):
             raise ValueError("duplicate influence: {}/{}".format(repo, path))
         if upstream and (upstream.repo, upstream.source) == (repo, influence.source):
-            raise ValueError("an influence is already the upstream: {}/{}".format(repo, path))
+            raise ValueError(
+                "an influence is already the upstream: {}/{}".format(repo, path)
+            )
         influences.append(influence)
     if not influences:
         raise ValueError("list at least one influence under ## Influences")
@@ -196,7 +224,7 @@ def _upstream(text, sections, upstream):
         raise ValueError("organize ## Upstream with ### subsections")
     sources = _one(children, 3, "Sources")
     diff = _one(children, 3, "Diff")
-    body = text[sources.body_start:sources.end]
+    body = text[sources.body_start : sources.end]
     external, local = EXTERNAL.findall(body), IN_REPO.findall(body)
     if len(external) + len(local) != 1:
         raise ValueError("Sources must contain one unambiguous upstream SKILL.md link")
@@ -206,8 +234,10 @@ def _upstream(text, sections, upstream):
     source = PurePosixPath(path).parent
     if source.is_absolute() or ".." in source.parts:
         raise ValueError("invalid upstream source path")
-    attribution = _prose(text[diff.body_start:diff.end])
-    baselines = set(re.findall(re.escape(repo) + r"/commit/([0-9a-f]{40})(?![0-9a-f])", attribution))
+    attribution = _prose(text[diff.body_start : diff.end])
+    baselines = set(
+        re.findall(re.escape(repo) + r"/commit/([0-9a-f]{40})(?![0-9a-f])", attribution)
+    )
     if len(baselines) != 1:
         raise ValueError("Diff must identify one full upstream baseline SHA")
     return Upstream(repo, str(source), baselines.pop(), diff)
@@ -216,7 +246,9 @@ def _upstream(text, sections, upstream):
 def _one(sections, level, title):
     matches = [s for s in sections if (s.level, s.title) == (level, title)]
     if len(matches) != 1:
-        raise ValueError("expected exactly one {} {} section".format("#" * level, title))
+        raise ValueError(
+            "expected exactly one {} {} section".format("#" * level, title)
+        )
     return matches[0]
 
 
@@ -227,9 +259,15 @@ def _sections(text):
         if match:
             headings.append((len(match[1]), match[2], offset, offset + len(line)))
     return tuple(
-        Section(level, title, start, body_start,
-                next((h[2] for h in headings if h[2] > start and h[0] <= level), len(text)))
-        for level, title, start, body_start in headings)
+        Section(
+            level,
+            title,
+            start,
+            body_start,
+            next((h[2] for h in headings if h[2] > start and h[0] <= level), len(text)),
+        )
+        for level, title, start, body_start in headings
+    )
 
 
 def _prose(text):
@@ -242,7 +280,12 @@ def _prose_lines(text):
     for line in text.splitlines(keepends=True):
         marker = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line.rstrip("\r\n"))
         if fence:
-            if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence) and not marker[2].strip():
+            if (
+                marker
+                and marker[1][0] == fence[0]
+                and len(marker[1]) >= len(fence)
+                and not marker[2].strip()
+            ):
                 fence = None
         elif marker:
             fence = marker[1]

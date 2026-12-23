@@ -10,7 +10,13 @@ import unittest
 import unittest.mock
 
 
-SCRIPT = Path(__file__).resolve().parent.parent / "skills" / "babysit-pr" / "scripts" / "pr_wait.py"
+SCRIPT = (
+    Path(__file__).resolve().parent.parent
+    / "skills"
+    / "babysit-pr"
+    / "scripts"
+    / "pr_wait.py"
+)
 SPEC = importlib.util.spec_from_file_location("pr_wait", SCRIPT)
 pr_wait = importlib.util.module_from_spec(SPEC)
 sys.modules["pr_wait"] = pr_wait  # dataclasses resolve annotations through sys.modules
@@ -18,15 +24,28 @@ SPEC.loader.exec_module(pr_wait)
 
 
 def pull_request(**changes):
-    fields = dict(url="https://github.com/o/r/pull/7", state="OPEN", head="abcdef1234", base="main",
-                  base_oid="base123", merge_state="CLEAN", review_decision="", is_draft=False,
-                  mine=frozenset({"me"}), comments=[], reviews=[], threads=[])
+    fields = dict(
+        url="https://github.com/o/r/pull/7",
+        state="OPEN",
+        head="abcdef1234",
+        base="main",
+        base_oid="base123",
+        merge_state="CLEAN",
+        review_decision="",
+        is_draft=False,
+        mine=frozenset({"me"}),
+        comments=[],
+        reviews=[],
+        threads=[],
+    )
     fields.update(changes)
     return pr_wait.PullRequest(**fields)
 
 
 def gate(**changes):
-    fields = dict(green=True, fail_lines=[], bots_pending=[], unresolved=[], summary="2 pass")
+    fields = dict(
+        green=True, fail_lines=[], bots_pending=[], unresolved=[], summary="2 pass"
+    )
     fields.update(changes)
     return pr_wait.Gate(**fields)
 
@@ -35,11 +54,22 @@ class SplitTargetTest(unittest.TestCase):
     def test_reads_numbers_and_urls(self):
         self.assertEqual(pr_wait.split_target("#12", None), (None, 12))
         self.assertEqual(pr_wait.split_target("12", "o/r"), ("o/r", 12))
-        self.assertEqual(pr_wait.split_target("https://github.com/o/r.js/pull/5/files", None), ("o/r.js", 5))
-        self.assertEqual(pr_wait.split_target("https://github.com/o/r/pull/5", "x/y"), ("x/y", 5))
+        self.assertEqual(
+            pr_wait.split_target("https://github.com/o/r.js/pull/5/files", None),
+            ("o/r.js", 5),
+        )
+        self.assertEqual(
+            pr_wait.split_target("https://github.com/o/r/pull/5", "x/y"), ("x/y", 5)
+        )
 
     def test_rejects_bad_input(self):
-        for raw, repo in [(None, None), ("  ", None), ("abc", None), ("0", None), ("3", "not-a-repo")]:
+        for raw, repo in [
+            (None, None),
+            ("  ", None),
+            ("abc", None),
+            ("0", None),
+            ("3", "not-a-repo"),
+        ]:
             with self.subTest(raw=raw, repo=repo), self.assertRaises(ValueError):
                 pr_wait.split_target(raw, repo)
 
@@ -47,25 +77,55 @@ class SplitTargetTest(unittest.TestCase):
 class DecideTest(unittest.TestCase):
     def test_ready_when_every_condition_holds(self):
         outcome = pr_wait.decide("ready", pull_request(), gate())
-        self.assertEqual((outcome.code, outcome.lines), (0, ["ready on abcdef1: 2 pass"]))
+        self.assertEqual(
+            (outcome.code, outcome.lines), (0, ["ready on abcdef1: 2 pass"])
+        )
 
     def test_keeps_watching_until_green_and_bots_done(self):
         self.assertIsNone(pr_wait.decide("ready", pull_request(), gate(green=False)))
-        self.assertIsNone(pr_wait.decide("ready", pull_request(), gate(bots_pending=["greptile"])))
-        self.assertIsNone(pr_wait.decide("any-change", pull_request(merge_state="DIRTY"), gate()))
+        self.assertIsNone(
+            pr_wait.decide("ready", pull_request(), gate(bots_pending=["greptile"]))
+        )
+        self.assertIsNone(
+            pr_wait.decide("any-change", pull_request(merge_state="DIRTY"), gate())
+        )
 
     def test_green_ignores_review_state(self):
-        outcome = pr_wait.decide("green", pull_request(review_decision="CHANGES_REQUESTED"), gate())
-        self.assertEqual((outcome.code, outcome.lines), (0, ["green on abcdef1: 2 pass"]))
+        outcome = pr_wait.decide(
+            "green", pull_request(review_decision="CHANGES_REQUESTED"), gate()
+        )
+        self.assertEqual(
+            (outcome.code, outcome.lines), (0, ["green on abcdef1: 2 pass"])
+        )
 
     def test_failures_and_conflicts_stop_with_code_1(self):
         cases = {
-            "conflict": (pull_request(merge_state="DIRTY"), gate(), "merge state is DIRTY"),
-            "failed check": (pull_request(), gate(green=False, fail_lines=["check failed: ci x"]), "check failed"),
-            "thread": (pull_request(), gate(unresolved=["u1"]), "blocked by 1 unresolved threads"),
-            "changes": (pull_request(review_decision="CHANGES_REQUESTED"), gate(), "changes requested"),
+            "conflict": (
+                pull_request(merge_state="DIRTY"),
+                gate(),
+                "merge state is DIRTY",
+            ),
+            "failed check": (
+                pull_request(),
+                gate(green=False, fail_lines=["check failed: ci x"]),
+                "check failed",
+            ),
+            "thread": (
+                pull_request(),
+                gate(unresolved=["u1"]),
+                "blocked by 1 unresolved threads",
+            ),
+            "changes": (
+                pull_request(review_decision="CHANGES_REQUESTED"),
+                gate(),
+                "changes requested",
+            ),
             "draft": (pull_request(is_draft=True), gate(), "draft"),
-            "behind": (pull_request(merge_state="BEHIND"), gate(), "merge state is BEHIND"),
+            "behind": (
+                pull_request(merge_state="BEHIND"),
+                gate(),
+                "merge state is BEHIND",
+            ),
         }
         for name, (pr, state, expected) in cases.items():
             with self.subTest(name):
@@ -83,50 +143,99 @@ class DecideTest(unittest.TestCase):
 
     def test_a_branch_rule_blocking_the_merge_is_blocked_once_it_persists(self):
         blocked = pull_request(merge_state="BLOCKED")
-        grace = pr_wait.decide("ready", blocked, gate(blocked_polls=pr_wait.BLOCKED_POLLS - 1))
+        grace = pr_wait.decide(
+            "ready", blocked, gate(blocked_polls=pr_wait.BLOCKED_POLLS - 1)
+        )
         self.assertEqual(grace, pr_wait.BLOCKED_GRACE)
-        outcome = pr_wait.decide("ready", blocked, gate(blocked_polls=pr_wait.BLOCKED_POLLS))
+        outcome = pr_wait.decide(
+            "ready", blocked, gate(blocked_polls=pr_wait.BLOCKED_POLLS)
+        )
         self.assertEqual(outcome.code, 1)
         self.assertIn("a branch rule blocks merging", outcome.lines[0])
-        outcome = pr_wait.decide("ready", blocked, gate(blocked_polls=3, required_known=False))
+        outcome = pr_wait.decide(
+            "ready", blocked, gate(blocked_polls=3, required_known=False)
+        )
         self.assertIn("no required checks were readable", outcome.lines[0])
 
     def test_an_unknown_merge_state_keeps_watching(self):
-        self.assertIsNone(pr_wait.decide("ready", pull_request(merge_state="UNKNOWN"), gate()))
+        self.assertIsNone(
+            pr_wait.decide("ready", pull_request(merge_state="UNKNOWN"), gate())
+        )
 
     def test_requested_changes_name_the_reviewers_and_mark_bots(self):
-        reviews = [pr_wait.Note("r1", "u1", "", "ana", False, state="CHANGES_REQUESTED"),
-                   pr_wait.Note("r2", "u2", "", "ana", False, state="APPROVED"),
-                   pr_wait.Note("r3", "u3", "", "bob", False, state="CHANGES_REQUESTED"),
-                   pr_wait.Note("r4", "u4", "", "lint-bot", True, state="CHANGES_REQUESTED")]
+        reviews = [
+            pr_wait.Note("r1", "u1", "", "ana", False, state="CHANGES_REQUESTED"),
+            pr_wait.Note("r2", "u2", "", "ana", False, state="APPROVED"),
+            pr_wait.Note("r3", "u3", "", "bob", False, state="CHANGES_REQUESTED"),
+            pr_wait.Note("r4", "u4", "", "lint-bot", True, state="CHANGES_REQUESTED"),
+        ]
         pr = pull_request(review_decision="CHANGES_REQUESTED", reviews=reviews)
         outcome = pr_wait.decide("ready", pr, gate())
-        self.assertEqual(outcome.lines, ["blocked on abcdef1: changes requested by bob, lint-bot (bot)"])
+        self.assertEqual(
+            outcome.lines,
+            ["blocked on abcdef1: changes requested by bob, lint-bot (bot)"],
+        )
 
 
 class ParseTest(unittest.TestCase):
     def test_missing_and_mistyped_fields_read_as_empty(self):
-        payload = {"data": {"viewer": {"login": "me"}, "repository": {"pullRequest": {
-            "url": "u", "state": "OPEN", "headRefOid": "h" * 40, "isDraft": "yes", "author": None,
-            "comments": {"nodes": [{"id": "c1", "author": {"login": "bot", "__typename": "Bot"}}]},
-            "reviewThreads": {"nodes": [{"isResolved": False, "path": "a.py", "line": 3,
-                                         "comments": {"nodes": [{"id": "t1", "url": "tu"}]}}]},
-        }}}}
+        payload = {
+            "data": {
+                "viewer": {"login": "me"},
+                "repository": {
+                    "pullRequest": {
+                        "url": "u",
+                        "state": "OPEN",
+                        "headRefOid": "h" * 40,
+                        "isDraft": "yes",
+                        "author": None,
+                        "comments": {
+                            "nodes": [
+                                {
+                                    "id": "c1",
+                                    "author": {"login": "bot", "__typename": "Bot"},
+                                }
+                            ]
+                        },
+                        "reviewThreads": {
+                            "nodes": [
+                                {
+                                    "isResolved": False,
+                                    "path": "a.py",
+                                    "line": 3,
+                                    "comments": {"nodes": [{"id": "t1", "url": "tu"}]},
+                                }
+                            ]
+                        },
+                    }
+                },
+            }
+        }
         pr = pr_wait.parse_pull_request(payload)
         self.assertFalse(pr.is_draft)
         self.assertEqual(pr.mine, frozenset({"me", "ghost"}))
-        self.assertEqual((pr.comments[0].login, pr.comments[0].is_bot, pr.comments[0].body), ("bot", True, ""))
+        self.assertEqual(
+            (pr.comments[0].login, pr.comments[0].is_bot, pr.comments[0].body),
+            ("bot", True, ""),
+        )
         self.assertEqual(pr.reviews, [])
-        self.assertEqual((pr.threads[0].where, pr.threads[0].comments[0].login), ("a.py:3", "ghost"))
+        self.assertEqual(
+            (pr.threads[0].where, pr.threads[0].comments[0].login), ("a.py:3", "ghost")
+        )
 
     def test_missing_pull_request_is_an_error(self):
         with self.assertRaises(pr_wait.GhError):
             pr_wait.parse_pull_request({"data": {"repository": {"pullRequest": None}}})
 
     def test_duplicate_checks_keep_the_worst_bucket(self):
-        checks = pr_wait.parse_checks('[{"name": "ci", "bucket": "pass"}, {"name": "ci", "bucket": "fail"},'
-                                      ' {"name": "lint", "bucket": "pending"}]')
-        self.assertEqual({name: c.bucket for name, c in checks.items()}, {"ci": "fail", "lint": "pending"})
+        checks = pr_wait.parse_checks(
+            '[{"name": "ci", "bucket": "pass"}, {"name": "ci", "bucket": "fail"},'
+            ' {"name": "lint", "bucket": "pending"}]'
+        )
+        self.assertEqual(
+            {name: c.bucket for name, c in checks.items()},
+            {"ci": "fail", "lint": "pending"},
+        )
 
 
 class CheckStateTest(unittest.TestCase):
@@ -134,23 +243,32 @@ class CheckStateTest(unittest.TestCase):
         return pr_wait.Check(name, bucket, "https://ci/" + name, "")
 
     def test_a_required_check_not_yet_started_is_pending(self):
-        state = pr_wait.CheckState({"lint": self.check("lint", "pass")}, {"lint", "test"})
+        state = pr_wait.CheckState(
+            {"lint": self.check("lint", "pass")}, {"lint", "test"}
+        )
         self.assertFalse(state.gate_done())
         self.assertEqual(state.bucket("test"), "pending")
 
     def test_without_required_checks_every_ci_check_gates_except_review_bots(self):
-        checks = {"ci": self.check("ci", "fail"), "Greptile Review": self.check("Greptile Review", "pending"),
-                  "CodeRabbit": self.check("CodeRabbit", "pending")}
+        checks = {
+            "ci": self.check("ci", "fail"),
+            "Greptile Review": self.check("Greptile Review", "pending"),
+            "CodeRabbit": self.check("CodeRabbit", "pending"),
+        }
         state = pr_wait.CheckState(checks, set())
         self.assertEqual(state.fail_lines(), ["check failed: ci https://ci/ci"])
         self.assertTrue(state.gate_done())
         self.assertFalse(state.all_done())  # Greptile's own check is still pending
-        self.assertNotIn("CodeRabbit", state.watched)  # advisory bots are never waited on
+        self.assertNotIn(
+            "CodeRabbit", state.watched
+        )  # advisory bots are never waited on
 
     def test_no_ci_checks_are_done_only_once_settled(self):
         self.assertFalse(pr_wait.CheckState({}, set()).gate_done())
         self.assertTrue(pr_wait.CheckState({}, set(), settled=True).gate_done())
-        self.assertFalse(pr_wait.CheckState({}, {"test"}, settled=True).gate_done())  # required, not started
+        self.assertFalse(
+            pr_wait.CheckState({}, {"test"}, settled=True).gate_done()
+        )  # required, not started
 
 
 class FakeGh:
@@ -164,17 +282,34 @@ class FakeGh:
 
     def run(self, args, allow=(0,)):
         if args[:2] == ["api", "graphql"]:
-            pr = {"url": "https://github.com/o/r/pull/7", "state": "OPEN", "headRefOid": "h" * 40,
-                  "baseRefName": "main", "mergeStateStatus": self.merge_state,
-                  "reviewDecision": self.review_decision, "isDraft": False,
-                  "author": {"login": "me"}, "baseRef": {"target": {"oid": "b" * 40}},
-                  "comments": {"nodes": []}, "reviews": {"nodes": self.reviews}, "reviewThreads": {"nodes": []}}
-            payload = {"data": {"viewer": {"login": "me"}, "repository": {"pullRequest": pr}}}
-            return pr_wait.subprocess.CompletedProcess(args, 0, pr_wait.json.dumps(payload), "")
+            pr = {
+                "url": "https://github.com/o/r/pull/7",
+                "state": "OPEN",
+                "headRefOid": "h" * 40,
+                "baseRefName": "main",
+                "mergeStateStatus": self.merge_state,
+                "reviewDecision": self.review_decision,
+                "isDraft": False,
+                "author": {"login": "me"},
+                "baseRef": {"target": {"oid": "b" * 40}},
+                "comments": {"nodes": []},
+                "reviews": {"nodes": self.reviews},
+                "reviewThreads": {"nodes": []},
+            }
+            payload = {
+                "data": {"viewer": {"login": "me"}, "repository": {"pullRequest": pr}}
+            }
+            return pr_wait.subprocess.CompletedProcess(
+                args, 0, pr_wait.json.dumps(payload), ""
+            )
         if args[:2] == ["pr", "checks"]:
             if not self.checks:
-                return pr_wait.subprocess.CompletedProcess(args, 1, "", "no checks reported on the 'x' branch")
-            return pr_wait.subprocess.CompletedProcess(args, 0, pr_wait.json.dumps(self.checks), "")
+                return pr_wait.subprocess.CompletedProcess(
+                    args, 1, "", "no checks reported on the 'x' branch"
+                )
+            return pr_wait.subprocess.CompletedProcess(
+                args, 0, pr_wait.json.dumps(self.checks), ""
+            )
         if args[0] == "api" and "/compare/" in args[1]:
             return pr_wait.subprocess.CompletedProcess(args, 0, "0", "")
         raise pr_wait.GhError("HTTP 404", transient=False)  # no branch protection
@@ -212,15 +347,28 @@ class WatcherTest(unittest.TestCase):
         return None, polls, out.getvalue().splitlines()
 
     def test_ready_needs_two_identical_polls(self):
-        code, count, lines = self.watch(FakeGh([{"name": "ci", "bucket": "pass"}]), polls=3)
+        code, count, lines = self.watch(
+            FakeGh([{"name": "ci", "bucket": "pass"}]), polls=3
+        )
         self.assertEqual((code, count), (0, 2))
         self.assertTrue(lines[-1].startswith("#7 ready on hhhhhhh"))
 
     def test_a_named_bot_is_waited_for_before_it_posts(self):
         gh = FakeGh([{"name": "ci", "bucket": "pass"}])
         self.assertEqual(self.watch(gh, polls=3, bots=["copilot"])[0], None)
-        gh.reviews.append({"id": "r1", "url": "u", "state": "COMMENTED", "body": "ok", "commit": {"oid": "h" * 40},
-                           "author": {"login": "copilot-pull-request-reviewer", "__typename": "Bot"}})
+        gh.reviews.append(
+            {
+                "id": "r1",
+                "url": "u",
+                "state": "COMMENTED",
+                "body": "ok",
+                "commit": {"oid": "h" * 40},
+                "author": {
+                    "login": "copilot-pull-request-reviewer",
+                    "__typename": "Bot",
+                },
+            }
+        )
         code, _, lines = self.watch(gh, polls=3, bots=["copilot"])
         self.assertEqual(code, 0)
         self.assertIn("copilot done", lines[-1])
@@ -234,8 +382,16 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual(pr_wait.known_bot("rabbit"), "coderabbit")
         self.assertEqual(pr_wait.known_bot("copilot"), "copilot")
         gh = FakeGh([{"name": "ci", "bucket": "pass"}])
-        gh.reviews.append({"id": "r1", "url": "u", "state": "COMMENTED", "body": "ok", "commit": {"oid": "h" * 40},
-                           "author": {"login": "coderabbitai", "__typename": "Bot"}})
+        gh.reviews.append(
+            {
+                "id": "r1",
+                "url": "u",
+                "state": "COMMENTED",
+                "body": "ok",
+                "commit": {"oid": "h" * 40},
+                "author": {"login": "coderabbitai", "__typename": "Bot"},
+            }
+        )
         code, _, lines = self.watch(gh, polls=3, bots=["coderabbitai"])
         self.assertEqual(code, 0)
         self.assertIn("coderabbit done", lines[-1])
@@ -251,43 +407,74 @@ class WatcherTest(unittest.TestCase):
                 gh.review_decision = "APPROVED" if count > polls else "REVIEW_REQUIRED"
                 if count == clear_at:
                     gh.merge_state = "CLEAN"
+
             return before_poll
 
         code, count, _ = self.watch(gh, polls=12, before_poll=approve_after(5))
         self.assertEqual((code, count), (1, 5 + pr_wait.BLOCKED_POLLS))
-        code, count, _ = self.watch(gh, polls=12, before_poll=approve_after(5, clear_at=7))
+        code, count, _ = self.watch(
+            gh, polls=12, before_poll=approve_after(5, clear_at=7)
+        )
         self.assertEqual((code, count), (0, 7))
 
     def test_a_named_bot_never_takes_over_a_ci_check_or_a_human(self):
-        gh = FakeGh([{"name": "ci", "bucket": "pass"}, {"name": "copilot-setup-steps", "bucket": "fail"}])
+        gh = FakeGh(
+            [
+                {"name": "ci", "bucket": "pass"},
+                {"name": "copilot-setup-steps", "bucket": "fail"},
+            ]
+        )
         code, _, lines = self.watch(gh, polls=3, bots=["copilot"])
         self.assertEqual(code, 1)
         self.assertTrue(lines[-1].startswith("#7 check failed: copilot-setup-steps"))
         gh.checks[1]["bucket"] = "pass"  # a finished CI job is not the bot's review
         self.assertEqual(self.watch(gh, polls=3, bots=["copilot"])[0], None)
-        watcher =pr_wait.Watcher(gh, "o/r", 7, "ready", 5, bots=["copilot"])
+        watcher = pr_wait.Watcher(gh, "o/r", 7, "ready", 5, bots=["copilot"])
         human = pr_wait.Note("c1", "u", "", "copilot-fan", False)
         self.assertIsNone(watcher.bot_of(human))
-        self.assertEqual(watcher.bot_of(pr_wait.Note("c2", "u", "", "copilot-reviewer", True)), "copilot")
+        self.assertEqual(
+            watcher.bot_of(pr_wait.Note("c2", "u", "", "copilot-reviewer", True)),
+            "copilot",
+        )
 
     def test_a_person_is_never_taken_for_a_known_bot(self):
         watcher = pr_wait.Watcher(FakeGh([]), "o/r", 7, "ready", 5)
-        self.assertIsNone(watcher.bot_of(pr_wait.Note("c1", "u", "", "greptile-fan", False)))
-        self.assertEqual(watcher.bot_of(pr_wait.Note("c2", "u", "", "greptile-apps", True)), "greptile")
+        self.assertIsNone(
+            watcher.bot_of(pr_wait.Note("c1", "u", "", "greptile-fan", False))
+        )
+        self.assertEqual(
+            watcher.bot_of(pr_wait.Note("c2", "u", "", "greptile-apps", True)),
+            "greptile",
+        )
         gh = FakeGh([{"name": "ci", "bucket": "pass"}])
         self.assertEqual(self.watch(gh, polls=3)[0], 0)
-        gh.reviews.append({"id": "r1", "url": "u", "state": "COMMENTED", "body": "I am not a bot",
-                           "commit": {"oid": "h" * 40}, "author": {"login": "greptile-fan", "__typename": "User"}})
+        gh.reviews.append(
+            {
+                "id": "r1",
+                "url": "u",
+                "state": "COMMENTED",
+                "body": "I am not a bot",
+                "commit": {"oid": "h" * 40},
+                "author": {"login": "greptile-fan", "__typename": "User"},
+            }
+        )
         code, _, lines = self.watch(gh, polls=3)
         self.assertEqual(code, 0)
         self.assertFalse(any("greptile done" in line for line in lines), lines)
 
     def test_no_checks_for_a_minute_asks_whether_the_repository_runs_ci(self):
         code, count, lines = self.watch(FakeGh([]), polls=12, seconds_per_poll=25)
-        self.assertEqual((code, count), (1, 4))  # first seen at 0s, a minute passed at 75s
-        self.assertEqual(lines[-1], "#7 no CI checks registered on hhhhhhh after 60s;"
-                         " if the repository runs no CI on this change, rerun with --no-ci")
-        self.assertEqual(self.watch(FakeGh([]), polls=4, seconds_per_poll=5)[0], None)  # fast polls wait longer
+        self.assertEqual(
+            (code, count), (1, 4)
+        )  # first seen at 0s, a minute passed at 75s
+        self.assertEqual(
+            lines[-1],
+            "#7 no CI checks registered on hhhhhhh after 60s;"
+            " if the repository runs no CI on this change, rerun with --no-ci",
+        )
+        self.assertEqual(
+            self.watch(FakeGh([]), polls=4, seconds_per_poll=5)[0], None
+        )  # fast polls wait longer
 
     def test_checks_that_register_late_reset_the_minute(self):
         gh = FakeGh([])
@@ -296,22 +483,29 @@ class WatcherTest(unittest.TestCase):
             if count == 3:
                 gh.checks = [{"name": "ci", "bucket": "pending"}]
 
-        code, _, _ = self.watch(gh, polls=8, seconds_per_poll=25, before_poll=register_at_poll_3)
+        code, _, _ = self.watch(
+            gh, polls=8, seconds_per_poll=25, before_poll=register_at_poll_3
+        )
         self.assertIsNone(code)
 
     def test_no_ci_makes_a_head_without_checks_green_at_once(self):
         code, count, lines = self.watch(FakeGh([]), polls=3, no_ci=True)
         self.assertEqual((code, count), (0, 2))
         self.assertTrue(lines[-1].startswith("#7 ready on hhhhhhh"))
-        failing = FakeGh([{"name": "ci", "bucket": "fail"}])  # checks that do run still gate
+        failing = FakeGh(
+            [{"name": "ci", "bucket": "fail"}]
+        )  # checks that do run still gate
         self.assertEqual(self.watch(failing, polls=3, no_ci=True)[0], 1)
 
     def once(self, gh, until="ready", **options):
         """Run --once; return (exit code, printed lines)."""
         watcher = pr_wait.Watcher(gh, "o/r", 7, until, 5, once=True, **options)
         out = io.StringIO()
-        with unittest.mock.patch.object(pr_wait.time, "sleep"), contextlib.redirect_stdout(out), \
-                contextlib.redirect_stderr(io.StringIO()):
+        with (
+            unittest.mock.patch.object(pr_wait.time, "sleep"),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
             try:
                 watcher.run_once()
             except SystemExit as stop:
@@ -327,7 +521,9 @@ class WatcherTest(unittest.TestCase):
         approval.review_decision, approval.merge_state = "REVIEW_REQUIRED", "BLOCKED"
         code, lines = self.once(approval)
         self.assertEqual((code, len(lines)), (3, 1))
-        self.assertTrue(lines[0].startswith("#7 waiting for approval on hhhhhhh:"), lines)
+        self.assertTrue(
+            lines[0].startswith("#7 waiting for approval on hhhhhhh:"), lines
+        )
         self.assertEqual(self.once(FakeGh([{"name": "ci", "bucket": "fail"}]))[0], 1)
 
     def test_once_without_checks_suggests_no_ci_and_honors_it(self):
@@ -352,7 +548,9 @@ class WatcherTest(unittest.TestCase):
 
         code, lines = self.once(FailingGh(pr_wait.GhError("HTTP 502", transient=True)))
         self.assertEqual(code, 3)
-        self.assertEqual(lines[-1], "#7 could not reach GitHub: HTTP 502; run --once again shortly")
+        self.assertEqual(
+            lines[-1], "#7 could not reach GitHub: HTTP 502; run --once again shortly"
+        )
         code, lines = self.once(FailingGh(pr_wait.GhError("HTTP 404", transient=False)))
         self.assertEqual((code, lines[-1]), (1, "#7 pr_wait stopped: HTTP 404"))
 
@@ -367,14 +565,25 @@ class WatcherTest(unittest.TestCase):
     def test_once_reports_what_arrived_since_the_last_run_however_long_ago(self):
         gh = FakeGh([{"name": "ci", "bucket": "pending"}])
         self.assertEqual(self.once(gh)[0], 3)  # the first run records a baseline
-        gh.reviews.append({"id": "r1", "url": "u", "state": "COMMENTED", "body": "Please rename foo",
-                           "commit": {"oid": "h" * 40}, "author": {"login": "alice", "__typename": "User"}})
+        gh.reviews.append(
+            {
+                "id": "r1",
+                "url": "u",
+                "state": "COMMENTED",
+                "body": "Please rename foo",
+                "commit": {"oid": "h" * 40},
+                "author": {"login": "alice", "__typename": "User"},
+            }
+        )
         path = pr_wait.state_file("o/r", 7, "json")
         stale = path.stat().st_mtime - pr_wait.STALE_STATE_SECONDS - 3600
         pr_wait.os.utime(path, (stale, stale))
         code, lines = self.once(gh)
         self.assertEqual(code, 3)
-        self.assertTrue(any("alice" in line and "Please rename foo" in line for line in lines), lines)
+        self.assertTrue(
+            any("alice" in line and "Please rename foo" in line for line in lines),
+            lines,
+        )
 
     def test_a_malformed_state_file_starts_fresh_without_crashing(self):
         path = pr_wait.state_file("o/r", 7, "json")

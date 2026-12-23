@@ -9,7 +9,9 @@ import unittest
 import unittest.mock
 
 
-SPEC = importlib.util.spec_from_file_location("repo", Path(__file__).with_name("repo.py"))
+SPEC = importlib.util.spec_from_file_location(
+    "repo", Path(__file__).with_name("repo.py")
+)
 repo = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(repo)
 
@@ -22,8 +24,13 @@ class Trees(unittest.TestCase):
         self.git("init", "-q")
         self.write("skills/example/SKILL.md", "staged\n")
         self.git("add", ".")
-        self.index, self.working = repo.IndexTree(self.root), repo.WorkingTree(self.root)
-        self.addCleanup(self.index.close)  # Runs before the directory cleanup: Windows locks open files.
+        self.index, self.working = (
+            repo.IndexTree(self.root),
+            repo.WorkingTree(self.root),
+        )
+        self.addCleanup(
+            self.index.close
+        )  # Runs before the directory cleanup: Windows locks open files.
 
     def git(self, *args):
         return subprocess.check_output(["git", "-C", str(self.root), *args])
@@ -64,30 +71,54 @@ class Trees(unittest.TestCase):
                     tree.read("missing.md")
 
     def test_git_returns_text(self):
-        self.assertEqual(repo.git(self.root, "show", ":skills/example/SKILL.md"), "staged\n")
+        self.assertEqual(
+            repo.git(self.root, "show", ":skills/example/SKILL.md"), "staged\n"
+        )
 
     def test_git_list_splits_nul_separated_output(self):
         self.write("with space.md", "x\n")
         self.git("add", ".")
-        self.assertEqual(repo.git_list(self.root, "ls-files"), ["skills/example/SKILL.md", "with space.md"])
+        self.assertEqual(
+            repo.git_list(self.root, "ls-files"),
+            ["skills/example/SKILL.md", "with space.md"],
+        )
         self.assertEqual(repo.git_list(self.root, "diff", "--name-only"), [])
 
     def test_toplevel_finds_the_root_from_a_subdirectory(self):
         self.assertEqual(repo.toplevel(self.root / "skills"), self.root.resolve())
 
     def test_commit_tree_reads_committed_files_at_its_commit(self):
-        self.git("-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "First")
+        self.git(
+            "-c",
+            "user.name=T",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-qm",
+            "First",
+        )
         first = self.git("rev-parse", "HEAD").decode().strip()
         self.write("skills/example/SKILL.md", "second\n")
         self.write("docs/skills/example.md", "doc\n")
         self.git("add", ".")
-        self.git("-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "Second")
+        self.git(
+            "-c",
+            "user.name=T",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-qm",
+            "Second",
+        )
         self.write("skills/example/SKILL.md", "uncommitted\n")
         tree = repo.CommitTree(self.root, "HEAD~1")
         self.assertEqual(tree.commit, first)
         self.assertEqual(tree.paths(), ["skills/example/SKILL.md"])
         self.assertEqual(tree.read("skills/example/SKILL.md"), "staged\n")
-        self.assertEqual(repo.CommitTree(self.root, "HEAD").read("skills/example/SKILL.md"), "second\n")
+        self.assertEqual(
+            repo.CommitTree(self.root, "HEAD").read("skills/example/SKILL.md"),
+            "second\n",
+        )
         with self.assertRaises(ValueError):
             tree.read("docs/skills/example.md")
 
@@ -98,10 +129,26 @@ class Trees(unittest.TestCase):
 
     def test_index_and_commit_trees_read_symlink_targets(self):
         # Stage the link directly so the test needs no permission to create symlinks.
-        blob = subprocess.run(["git", "-C", str(self.root), "hash-object", "-w", "--stdin"], input=b"skills/example",
-                              stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+        blob = (
+            subprocess.run(
+                ["git", "-C", str(self.root), "hash-object", "-w", "--stdin"],
+                input=b"skills/example",
+                stdout=subprocess.PIPE,
+                check=True,
+            )
+            .stdout.decode()
+            .strip()
+        )
         self.git("update-index", "--add", "--cacheinfo", "120000,{},link".format(blob))
-        self.git("-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "Link")
+        self.git(
+            "-c",
+            "user.name=T",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-qm",
+            "Link",
+        )
         for tree in (self.index, repo.CommitTree(self.root, "HEAD")):
             with self.subTest(tree=type(tree).__name__):
                 self.assertEqual(tree.link("link"), "skills/example")
@@ -110,7 +157,11 @@ class Trees(unittest.TestCase):
 
     def test_working_tree_reads_symlink_targets_with_slashes(self):
         try:
-            os.symlink(os.path.join("skills", "example"), str(self.root / "link"), target_is_directory=True)
+            os.symlink(
+                os.path.join("skills", "example"),
+                str(self.root / "link"),
+                target_is_directory=True,
+            )
         except OSError:
             self.skipTest("this account cannot create symlinks")
         self.assertEqual(self.working.link("link"), "skills/example")
@@ -131,26 +182,48 @@ class Trees(unittest.TestCase):
         for name in names:
             self.write(name, name + "\n")
         self.git("add", ".")
-        self.git("-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "Many")
+        self.git(
+            "-c",
+            "user.name=T",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-qm",
+            "Many",
+        )
         real = subprocess.Popen
-        for make in (lambda: repo.IndexTree(self.root), lambda: repo.CommitTree(self.root, "HEAD")):
+        for make in (
+            lambda: repo.IndexTree(self.root),
+            lambda: repo.CommitTree(self.root, "HEAD"),
+        ):
             started = []
-            with unittest.mock.patch.object(repo.subprocess, "Popen",
-                                            side_effect=lambda *a, **k: started.append(a) or real(*a, **k)):
+            with unittest.mock.patch.object(
+                repo.subprocess,
+                "Popen",
+                side_effect=lambda *a, **k: started.append(a) or real(*a, **k),
+            ):
                 with make() as tree:
                     started.clear()  # Resolving a commit is not a read.
                     self.assertIn(names[0], tree.paths())
-                    self.assertEqual([tree.read(name) for name in names], [name + "\n" for name in names])
+                    self.assertEqual(
+                        [tree.read(name) for name in names],
+                        [name + "\n" for name in names],
+                    )
                     self.assertIsNone(tree.link(names[0]))
             with self.subTest(tree=type(tree).__name__):
                 self.assertEqual(len(started), 2, started)
 
     def test_unmerged_and_submodule_entries_are_not_readable_files(self):
         blob = self.git("hash-object", "-w", "skills/example/SKILL.md").decode().strip()
-        entries = "".join("100644 {} {}\tconflict.md\n".format(blob, stage) for stage in (1, 2, 3))
+        entries = "".join(
+            "100644 {} {}\tconflict.md\n".format(blob, stage) for stage in (1, 2, 3)
+        )
         entries += "160000 {} 0\tvendor\n".format("a" * 40)
-        subprocess.run(["git", "-C", str(self.root), "update-index", "--index-info"], input=entries.encode(),
-                       check=True)
+        subprocess.run(
+            ["git", "-C", str(self.root), "update-index", "--index-info"],
+            input=entries.encode(),
+            check=True,
+        )
         with repo.IndexTree(self.root) as tree:
             self.assertIn("conflict.md", tree.paths())
             for path in ("conflict.md", "vendor"):

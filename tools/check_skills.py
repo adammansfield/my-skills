@@ -17,7 +17,16 @@ import upstream_snapshots
 from repo import IndexTree, WorkingTree, git_list, toplevel
 
 # The README's workflow stages, in table order. AGENTS.md lists the same stages.
-README_STAGES = ("Understand", "Design", "Build", "Review", "Integrate", "Wrap up", "End to end", "Support")
+README_STAGES = (
+    "Understand",
+    "Design",
+    "Build",
+    "Review",
+    "Integrate",
+    "Wrap up",
+    "End to end",
+    "Support",
+)
 # Claude Code reads project skills only from .claude/skills, so it links to the internal skills.
 CLAUDE_SKILLS, CLAUDE_TARGET = ".claude/skills", "../.agents/skills"
 
@@ -25,18 +34,27 @@ CLAUDE_SKILLS, CLAUDE_TARGET = ".claude/skills", "../.agents/skills"
 def check(tree):
     """Return error strings for the skills and intent docs in `tree` (see repo)."""
     skill_catalog = catalog.read(tree)
-    misplaced = [path for path, _ in skill_catalog.problems if path.endswith("/SKILL.md")]
+    misplaced = [
+        path for path, _ in skill_catalog.problems if path.endswith("/SKILL.md")
+    ]
     if not (skill_catalog.skills or skill_catalog.internal or misplaced):
         return ["no skills found"]
-    problems = (skill_catalog.problems + _metadata_errors(skill_catalog) + _claude_link_errors(tree, skill_catalog)
-                + _coverage_errors(tree, skill_catalog) + _doc_errors(skill_catalog)
-                + _in_repo_errors(tree, skill_catalog))
+    problems = (
+        skill_catalog.problems
+        + _metadata_errors(skill_catalog)
+        + _claude_link_errors(tree, skill_catalog)
+        + _coverage_errors(tree, skill_catalog)
+        + _doc_errors(skill_catalog)
+        + _in_repo_errors(tree, skill_catalog)
+    )
     return ["{}: {}".format(path, message) for path, message in problems]
 
 
 def _metadata_errors(skill_catalog):
     errors = []
-    for skill in list(skill_catalog.skills.values()) + list(skill_catalog.internal.values()):
+    for skill in list(skill_catalog.skills.values()) + list(
+        skill_catalog.internal.values()
+    ):
         try:
             _check_metadata(skill)
         except ValueError as error:
@@ -57,7 +75,9 @@ def _check_metadata(skill):
     if meta is not None:
         name = require_text(meta, ("name",))
         if name != skill.name or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
-            raise ValueError("name must match its directory and use lowercase words separated by hyphens")
+            raise ValueError(
+                "name must match its directory and use lowercase words separated by hyphens"
+            )
         require_text(meta, ("description",))
         disabled = meta.get(("disable-model-invocation",), False)
         if type(disabled) is not bool:
@@ -68,17 +88,26 @@ def _check_metadata(skill):
         if not 25 <= len(description) <= 64:
             raise ValueError("short_description must contain 25–64 characters")
         implicit = ui.get(("policy", "allow_implicit_invocation"), True)
-        if type(implicit) is not bool or (disabled is not None and implicit == disabled):
-            raise ValueError("allow_implicit_invocation must be the opposite of disable-model-invocation")
+        if type(implicit) is not bool or (
+            disabled is not None and implicit == disabled
+        ):
+            raise ValueError(
+                "allow_implicit_invocation must be the opposite of disable-model-invocation"
+            )
 
 
 def _claude_link_errors(tree, skill_catalog):
     """Require CLAUDE_SKILLS to be a symlink to CLAUDE_TARGET while internal skills exist, and never a folder."""
     folder = any(path.startswith(CLAUDE_SKILLS + "/") for path in skill_catalog.paths)
     if folder or (skill_catalog.internal and tree.link(CLAUDE_SKILLS) != CLAUDE_TARGET):
-        return [(CLAUDE_SKILLS, "must be a symlink to {} so Claude Code loads the internal skills; on Windows, "
-                                "enable Developer Mode, run git config core.symlinks true, delete {} and check it "
-                                "out again".format(CLAUDE_TARGET, CLAUDE_SKILLS))]
+        return [
+            (
+                CLAUDE_SKILLS,
+                "must be a symlink to {} so Claude Code loads the internal skills; on Windows, "
+                "enable Developer Mode, run git config core.symlinks true, delete {} and check it "
+                "out again".format(CLAUDE_TARGET, CLAUDE_SKILLS),
+            )
+        ]
     return []
 
 
@@ -95,15 +124,31 @@ def _coverage_errors(tree, skill_catalog):
         if name not in skill_catalog.docs:
             errors.append((skill.path, "missing intent doc " + catalog.doc_path(name)))
         if name not in listed:
-            errors.append((skill.path, "README.md must list `{}` in the Skill column of a table row".format(name)))
+            errors.append(
+                (
+                    skill.path,
+                    "README.md must list `{}` in the Skill column of a table row".format(
+                        name
+                    ),
+                )
+            )
     readme_errors = _readme_order_errors(rows)
     for row in rows:
         if row.skill not in skill_catalog.skills:
-            readme_errors.append("`{}` has a table row but no skill at {}".format(row.skill, skill_path(SKILLS, row.skill)))
+            readme_errors.append(
+                "`{}` has a table row but no skill at {}".format(
+                    row.skill, skill_path(SKILLS, row.skill)
+                )
+            )
             continue
         readme_errors.extend(_skill_link_errors(row))
-        if row.skill in skill_catalog.docs and skill_catalog.docs[row.skill].parsed is not None:
-            readme_errors.extend(_builds_on_errors(row, skill_catalog.docs[row.skill], readme))
+        if (
+            row.skill in skill_catalog.docs
+            and skill_catalog.docs[row.skill].parsed is not None
+        ):
+            readme_errors.extend(
+                _builds_on_errors(row, skill_catalog.docs[row.skill], readme)
+            )
     return errors + [("README.md", error) for error in readme_errors]
 
 
@@ -111,7 +156,9 @@ class _ReadmeRow(NamedTuple):
     stage: str
     skill: str
     builds_on: str
-    link: Optional[str]  # The Skill cell's URL, or None when it names the skill without a link.
+    link: Optional[
+        str
+    ]  # The Skill cell's URL, or None when it names the skill without a link.
 
 
 def _readme_rows(readme):
@@ -121,12 +168,17 @@ def _readme_rows(readme):
     for line in readme.splitlines():
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
         if line.lstrip().startswith("|") and len(cells) > 1:
-            skill = re.fullmatch(r"`([a-z0-9-]+)`|\[`([a-z0-9-]+)`\](?:\(([^)\s]+)\)|\[([^\]]+)\])", cells[1])
+            skill = re.fullmatch(
+                r"`([a-z0-9-]+)`|\[`([a-z0-9-]+)`\](?:\(([^)\s]+)\)|\[([^\]]+)\])",
+                cells[1],
+            )
             if skill:
                 name, link = skill.group(1) or skill.group(2), skill.group(3)
                 if skill.group(4) is not None:
                     link = references.get(skill.group(4), "")
-                rows.append(_ReadmeRow(cells[0], name, cells[3] if len(cells) > 3 else "", link))
+                rows.append(
+                    _ReadmeRow(cells[0], name, cells[3] if len(cells) > 3 else "", link)
+                )
     return rows
 
 
@@ -138,9 +190,15 @@ def _references(readme):
 def _skill_link_errors(row):
     """Require a linked Skill cell to point at the skill's SKILL.md on GitHub."""
     path = skill_path(SKILLS, row.skill)
-    if row.link is None or re.fullmatch(r"https://github\.com/[^/\s]+/[^/\s]+/blob/[^/\s]+/" + re.escape(path), row.link):
+    if row.link is None or re.fullmatch(
+        r"https://github\.com/[^/\s]+/[^/\s]+/blob/[^/\s]+/" + re.escape(path), row.link
+    ):
         return []
-    return ["`{}` must link https://github.com/OWNER/REPO/blob/BRANCH/{} in the Skill column".format(row.skill, path)]
+    return [
+        "`{}` must link https://github.com/OWNER/REPO/blob/BRANCH/{} in the Skill column".format(
+            row.skill, path
+        )
+    ]
 
 
 def _readme_order_errors(rows):
@@ -148,13 +206,25 @@ def _readme_order_errors(rows):
     errors = []
     for row in rows:
         if row.stage not in README_STAGES:
-            errors.append("`{}` has stage {!r}; use one of: {}".format(row.skill, row.stage, ", ".join(README_STAGES)))
+            errors.append(
+                "`{}` has stage {!r}; use one of: {}".format(
+                    row.skill, row.stage, ", ".join(README_STAGES)
+                )
+            )
     known = [row for row in rows if row.stage in README_STAGES]
     for row, after in zip(known, known[1:]):
         if README_STAGES.index(after.stage) < README_STAGES.index(row.stage):
-            errors.append("stage {} row `{}` must come before stage {}".format(after.stage, after.skill, row.stage))
+            errors.append(
+                "stage {} row `{}` must come before stage {}".format(
+                    after.stage, after.skill, row.stage
+                )
+            )
         elif after.stage == row.stage and after.skill < row.skill:
-            errors.append("`{}` must come before `{}` in stage {}".format(after.skill, row.skill, row.stage))
+            errors.append(
+                "`{}` must come before `{}` in stage {}".format(
+                    after.skill, row.skill, row.stage
+                )
+            )
     return errors
 
 
@@ -167,22 +237,43 @@ def _builds_on_errors(row, doc, readme):
     upstream, influences = doc.upstream, doc.influences
     marked = INFLUENCE_MARK in row.builds_on
     if upstream is None and not influences:
-        return [] if not row.builds_on else [
-            "`{}` has no upstream or influences, so leave Builds on empty".format(row.skill)]
+        return (
+            []
+            if not row.builds_on
+            else [
+                "`{}` has no upstream or influences, so leave Builds on empty".format(
+                    row.skill
+                )
+            ]
+        )
     if upstream is not None and upstream.in_repo:
         if row.builds_on == "`{}`".format(upstream.skill):
             return []
         return ["`{}` must give `{}` as Builds on".format(row.skill, upstream.skill)]
-    source, kind = (upstream, "its upstream") if upstream is not None else (influences[0], "its first influence")
+    source, kind = (
+        (upstream, "its upstream")
+        if upstream is not None
+        else (influences[0], "its first influence")
+    )
     references = _references(readme)
     urls = re.findall(r"\]\(([^)\s]+)\)", row.builds_on)
-    urls += [references.get(label, "") for label in re.findall(r"\]\[([^\]]+)\]", row.builds_on)]
-    linked = {(repo, str(PurePosixPath(path).parent)) for url in urls for repo, path in EXTERNAL.findall(url)}
+    urls += [
+        references.get(label, "")
+        for label in re.findall(r"\]\[([^\]]+)\]", row.builds_on)
+    ]
+    linked = {
+        (repo, str(PurePosixPath(path).parent))
+        for url in urls
+        for repo, path in EXTERNAL.findall(url)
+    }
     if linked == {(source.repo, source.source)} and marked == (upstream is None):
         return []
     mark = ", marked {},".format(INFLUENCE_MARK) if upstream is None else ", unmarked,"
-    return ["`{}` must link only {} {}/blob/main/{}/SKILL.md{} in Builds on".format(
-        row.skill, kind, source.repo, source.source, mark)]
+    return [
+        "`{}` must link only {} {}/blob/main/{}/SKILL.md{} in Builds on".format(
+            row.skill, kind, source.repo, source.source, mark
+        )
+    ]
 
 
 def _doc_errors(skill_catalog):
@@ -195,9 +286,17 @@ def _doc_errors(skill_catalog):
             continue
         if doc.parsed is None or skill.fields is None:
             continue  # The catalog reported why.
-        quoted = re.findall(r"\bthe description `([^`]+)`", doc.parsed.body("Invocation"))
+        quoted = re.findall(
+            r"\bthe description `([^`]+)`", doc.parsed.body("Invocation")
+        )
         if quoted and set(quoted) != {skill.fields.get(("description",))}:
-            errors.append((doc.path, "## Invocation quotes a description that differs from " + skill.path))
+            errors.append(
+                (
+                    doc.path,
+                    "## Invocation quotes a description that differs from "
+                    + skill.path,
+                )
+            )
     return errors
 
 
@@ -208,9 +307,17 @@ def _in_repo_errors(tree, skill_catalog):
         if not item.upstream.in_repo:
             continue
         try:
-            if upstream_snapshots.snapshot_in_repo(tree, item, skill_catalog) != item.parsed.text:
-                errors.append((item.path, "stale in-repo Diff snapshot; run python3 tools/upstream_snapshots.py "
-                                          "--refresh --skill " + item.name))
+            if (
+                upstream_snapshots.snapshot_in_repo(tree, item, skill_catalog)
+                != item.parsed.text
+            ):
+                errors.append(
+                    (
+                        item.path,
+                        "stale in-repo Diff snapshot; run python3 tools/upstream_snapshots.py "
+                        "--refresh --skill " + item.name,
+                    )
+                )
         except ValueError as error:
             errors.append((item.path, str(error)))
     return errors
@@ -220,19 +327,28 @@ def staged_tooling_changed(root):
     # Disable rename detection so moves out of these directories still trigger tests. Python files
     # elsewhere, such as internal skill scripts, are tested from tools/.
     paths = git_list(root, "diff", "--cached", "--name-only", "--no-renames")
-    return any(path.startswith(("tools/", ".githooks/")) or path.endswith(".py") for path in paths)
+    return any(
+        path.startswith(("tools/", ".githooks/")) or path.endswith(".py")
+        for path in paths
+    )
 
 
 def script_tests(root):
     """Every skill script's Node tests in the working tree."""
-    return sorted(path.relative_to(root).as_posix() for path in Path(root).glob("skills/*/scripts/*.test.mts"))
+    return sorted(
+        path.relative_to(root).as_posix()
+        for path in Path(root).glob("skills/*/scripts/*.test.mts")
+    )
 
 
 def staged_script_tests(root):
     """The script tests of each skill with staged TypeScript changes, or every skill's when a
     staged TypeScript file lies outside a skill and may be shared."""
-    paths = [path for path in git_list(root, "diff", "--cached", "--name-only", "--no-renames")
-             if path.endswith(".mts")]
+    paths = [
+        path
+        for path in git_list(root, "diff", "--cached", "--name-only", "--no-renames")
+        if path.endswith(".mts")
+    ]
     if any(not path.startswith("skills/") or path.count("/") < 2 for path in paths):
         return script_tests(root)
     skills = {path.split("/")[1] for path in paths}
@@ -251,7 +367,9 @@ def run_script_tests(root, env, tests):
         return 1
     status = subprocess.run([node, "--test", *tests], cwd=root, env=env).returncode
     if status != 0:
-        version = subprocess.run([node, "--version"], capture_output=True, text=True, env=env).stdout.strip()
+        version = subprocess.run(
+            [node, "--version"], capture_output=True, text=True, env=env
+        ).stdout.strip()
         found = re.match(r"v(\d+)\.(\d+)\.", version)
         if found and (int(found.group(1)), int(found.group(2))) < (22, 18):
             print("{}; found {}".format(needed, version), file=sys.stderr)
@@ -266,7 +384,9 @@ def staged_typescript_check_changed(root):
     """Whether staged changes, deletions and both sides of moves included, touch TypeScript or the
     root files that pin and configure its check."""
     paths = git_list(root, "diff", "--cached", "--name-only", "--no-renames")
-    return any(path.endswith(".mts") or path in TYPESCRIPT_CHECK_FILES for path in paths)
+    return any(
+        path.endswith(".mts") or path in TYPESCRIPT_CHECK_FILES for path in paths
+    )
 
 
 def run_typescript_check(root, env):
@@ -276,9 +396,18 @@ def run_typescript_check(root, env):
     if not (root / "package.json").is_file():
         print("TypeScript check skipped (no package.json).")
         return 0
-    missing = [name for name in TYPESCRIPT_CHECKERS if not (root / "node_modules" / name / "package.json").is_file()]
+    missing = [
+        name
+        for name in TYPESCRIPT_CHECKERS
+        if not (root / "node_modules" / name / "package.json").is_file()
+    ]
     if missing:
-        print("The TypeScript check needs {}; run `npm ci` in {}".format(", ".join(missing), root), file=sys.stderr)
+        print(
+            "The TypeScript check needs {}; run `npm ci` in {}".format(
+                ", ".join(missing), root
+            ),
+            file=sys.stderr,
+        )
         return 1
     npm = shutil.which("npm")
     if npm is None:
@@ -289,15 +418,25 @@ def run_typescript_check(root, env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--staged", action="store_true", help="check Git's index instead of working files")
+    parser.add_argument(
+        "--staged",
+        action="store_true",
+        help="check Git's index instead of working files",
+    )
     tests = parser.add_mutually_exclusive_group()
-    tests.add_argument("--tests", action="store_true",
-                       help="also run the working-tree Python test suite, skill script tests and the "
-                            "TypeScript check")
-    tests.add_argument("--tests-if-tools-changed", action="store_true",
-                       help="with --staged, run Python tests for staged tooling changes, script "
-                            "tests of skills with staged TypeScript changes, and the TypeScript check "
-                            "for staged TypeScript or checker changes")
+    tests.add_argument(
+        "--tests",
+        action="store_true",
+        help="also run the working-tree Python test suite, skill script tests and the "
+        "TypeScript check",
+    )
+    tests.add_argument(
+        "--tests-if-tools-changed",
+        action="store_true",
+        help="with --staged, run Python tests for staged tooling changes, script "
+        "tests of skills with staged TypeScript changes, and the TypeScript check "
+        "for staged TypeScript or checker changes",
+    )
     args = parser.parse_args()
     if args.tests_if_tools_changed and not args.staged:
         parser.error("--tests-if-tools-changed requires --staged")
@@ -307,22 +446,52 @@ def main():
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print("Skill metadata and doc checks passed ({}).".format("staged" if args.staged else "working tree"), flush=True)
+    print(
+        "Skill metadata and doc checks passed ({}).".format(
+            "staged" if args.staged else "working tree"
+        ),
+        flush=True,
+    )
     # A hook inherits the commit's Git environment, such as `git commit -a`'s temporary index;
     # tests run Git in their own repositories and must not write into it.
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     failed = False
     if args.tests or (args.tests_if_tools_changed and staged_tooling_changed(root)):
-        failed |= subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tools",
-                                  "-p", "test_*.py"], cwd=root, env=env).returncode != 0
+        failed |= (
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "unittest",
+                    "discover",
+                    "-s",
+                    "tools",
+                    "-p",
+                    "test_*.py",
+                ],
+                cwd=root,
+                env=env,
+            ).returncode
+            != 0
+        )
     elif args.tests_if_tools_changed:
         print("Python tests skipped (no staged tooling or hook changes).")
-    to_run = script_tests(root) if args.tests else staged_script_tests(root) if args.tests_if_tools_changed else []
+    to_run = (
+        script_tests(root)
+        if args.tests
+        else staged_script_tests(root)
+        if args.tests_if_tools_changed
+        else []
+    )
     if to_run:
         failed |= run_script_tests(root, env, to_run) != 0
     elif args.tests_if_tools_changed:
-        print("Script tests skipped (no staged TypeScript changes in a skill with tests).")
-    if args.tests or (args.tests_if_tools_changed and staged_typescript_check_changed(root)):
+        print(
+            "Script tests skipped (no staged TypeScript changes in a skill with tests)."
+        )
+    if args.tests or (
+        args.tests_if_tools_changed and staged_typescript_check_changed(root)
+    ):
         failed |= run_typescript_check(root, env) != 0
     elif args.tests_if_tools_changed:
         print("TypeScript check skipped (no staged TypeScript or checker changes).")

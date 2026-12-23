@@ -18,8 +18,12 @@ import weakref
 def git(root, *args, input=None, errors="strict"):
     """Run Git in `root`, with optional text `input`, and return stdout as UTF-8 text decoded with
     `errors`; raise ValueError with Git's message on failure."""
-    result = subprocess.run(["git", "-C", str(root), *args], input=None if input is None else input.encode("utf-8"),
-                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    result = subprocess.run(
+        ["git", "-C", str(root), *args],
+        input=None if input is None else input.encode("utf-8"),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
     if result.returncode:
         raise ValueError(result.stderr.decode("utf-8", errors="replace").strip())
     return result.stdout.decode("utf-8", errors=errors)
@@ -50,12 +54,17 @@ class Objects:
     def read(self, sha):
         """Return the bytes of blob `sha`; raise ValueError when it is missing or not a blob."""
         if self._process is None:
-            self._process = subprocess.Popen(["git", "-C", str(self.root), "cat-file", "--batch"],
-                                             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            self._process = subprocess.Popen(
+                ["git", "-C", str(self.root), "cat-file", "--batch"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+            )
             self._finalizer = weakref.finalize(self, _stop, self._process)
         self._process.stdin.write(sha.encode("ascii") + b"\n")
         self._process.stdin.flush()
-        header = self._process.stdout.readline().decode("utf-8", errors="replace").split()
+        header = (
+            self._process.stdout.readline().decode("utf-8", errors="replace").split()
+        )
         if len(header) != 3:  # "SHA missing", or the process died.
             raise ValueError("no object {} in {}".format(sha, self.root))
         content = self._process.stdout.read(int(header[2]) + 1)[:-1]
@@ -100,14 +109,21 @@ class _GitTree(_Tree):
 
     def __init__(self, root, objects=None):
         self.root = Path(root)
-        self._objects, self._owns = (objects, False) if objects is not None else (Objects(self.root), True)
+        self._objects, self._owns = (
+            (objects, False) if objects is not None else (Objects(self.root), True)
+        )
         self._listing = None
 
     def _entries(self):
         """Return {path: (mode, SHA, stage)} from the subclass's listing, which runs once."""
         if self._listing is None:
             self._listing = {}
-            for path, mode, sha, stage in self._list():  # A path is either at stage 0 or unmerged.
+            for (
+                path,
+                mode,
+                sha,
+                stage,
+            ) in self._list():  # A path is either at stage 0 or unmerged.
                 self._listing[path] = (mode, sha, stage)
         return self._listing
 
@@ -138,7 +154,9 @@ class IndexTree(_GitTree):
     """Files as staged in Git's index; unmerged paths are listed but cannot be read."""
 
     def _list(self):
-        for entry in git_list(self.root, "ls-files", "--stage"):  # "MODE SHA STAGE\tPATH"
+        for entry in git_list(
+            self.root, "ls-files", "--stage"
+        ):  # "MODE SHA STAGE\tPATH"
             info, _, path = entry.partition("\t")
             mode, sha, stage = info.split()
             yield path, mode, sha, int(stage)
@@ -149,10 +167,14 @@ class CommitTree(_GitTree):
 
     def __init__(self, root, ref, objects=None):
         super().__init__(root, objects)
-        self.commit = git(self.root, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").strip()
+        self.commit = git(
+            self.root, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}"
+        ).strip()
 
     def _list(self):
-        for entry in git_list(self.root, "ls-tree", "-r", self.commit):  # "MODE TYPE SHA\tPATH"
+        for entry in git_list(
+            self.root, "ls-tree", "-r", self.commit
+        ):  # "MODE TYPE SHA\tPATH"
             info, _, path = entry.partition("\t")
             mode, _, sha = info.split()
             yield path, mode, sha, 0
@@ -184,7 +206,9 @@ class WorkingTree(_Tree):
         self.root = Path(root)
 
     def paths(self):
-        listed = git_list(self.root, "ls-files", "--cached", "--others", "--exclude-standard")
+        listed = git_list(
+            self.root, "ls-files", "--cached", "--others", "--exclude-standard"
+        )
         return sorted({p for p in listed if (self.root / p).is_file()})
 
     def read(self, path):

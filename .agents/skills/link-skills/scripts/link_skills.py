@@ -33,6 +33,7 @@ def make_link(path, target):
         if os.name != "nt":
             raise
         import _winapi
+
         _winapi.CreateJunction(str(target), str(path))
 
 
@@ -40,11 +41,15 @@ def remove_link(path):
     try:
         os.unlink(str(path))
     except OSError:
-        os.rmdir(str(path))  # Windows removes directory symlinks and junctions with rmdir.
+        os.rmdir(
+            str(path)
+        )  # Windows removes directory symlinks and junctions with rmdir.
 
 
 def inside(path, folder):
-    return os.path.normcase(str(path)).startswith(os.path.normcase(str(folder)) + os.sep)
+    return os.path.normcase(str(path)).startswith(
+        os.path.normcase(str(folder)) + os.sep
+    )
 
 
 def sync(repo, hub, agent_dirs, dry_run=False):
@@ -55,10 +60,16 @@ def sync(repo, hub, agent_dirs, dry_run=False):
 
     def ensure(path, target):
         current = link_target(path)
-        if current is not None and os.path.normcase(str(current)) == os.path.normcase(str(target)):
+        if current is not None and os.path.normcase(str(current)) == os.path.normcase(
+            str(target)
+        ):
             return
         if current is not None or path.exists():
-            warnings.append("skipped {}: already exists as {}".format(path, current or "a real folder"))
+            warnings.append(
+                "skipped {}: already exists as {}".format(
+                    path, current or "a real folder"
+                )
+            )
             return
         actions.append("link {} -> {}".format(path, target))
         if not dry_run:
@@ -68,7 +79,12 @@ def sync(repo, hub, agent_dirs, dry_run=False):
     def prune(folder, owned):
         for path in sorted(folder.iterdir()) if folder.is_dir() else []:
             target = link_target(path)
-            if target is not None and inside(target, owned) and target.name not in skills and not target.exists():
+            if (
+                target is not None
+                and inside(target, owned)
+                and target.name not in skills
+                and not target.exists()
+            ):
                 actions.append("remove {} (missing {})".format(path, target))
                 if not dry_run:
                     remove_link(path)
@@ -91,14 +107,26 @@ def default_agent_dirs():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--hub", type=Path, default=Path.home() / ".agents" / "skills",
-                        help="folder that links to the checkout (default: ~/.agents/skills)")
-    parser.add_argument("--agent-dir", type=Path, action="append",
-                        help="agent skills folder to link into; repeatable "
-                             "(default: $CLAUDE_CONFIG_DIR/skills, else ~/.claude/skills)")
-    parser.add_argument("--dry-run", action="store_true", help="report changes without making them")
+    parser.add_argument(
+        "--hub",
+        type=Path,
+        default=Path.home() / ".agents" / "skills",
+        help="folder that links to the checkout (default: ~/.agents/skills)",
+    )
+    parser.add_argument(
+        "--agent-dir",
+        type=Path,
+        action="append",
+        help="agent skills folder to link into; repeatable "
+        "(default: $CLAUDE_CONFIG_DIR/skills, else ~/.claude/skills)",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="report changes without making them"
+    )
     args = parser.parse_args()
-    actions, warnings = sync(REPO, args.hub, args.agent_dir or default_agent_dirs(), args.dry_run)
+    actions, warnings = sync(
+        REPO, args.hub, args.agent_dir or default_agent_dirs(), args.dry_run
+    )
     for line in actions:
         print(("would " if args.dry_run else "") + line)
     for line in warnings:
