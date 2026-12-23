@@ -5,6 +5,7 @@ dependencies."""
 from __future__ import annotations
 
 import argparse
+import ast
 import os
 import re
 import shutil
@@ -342,14 +343,110 @@ def _in_repo_errors(
     return errors
 
 
-def staged_tooling_changed(root: str | os.PathLike[str]) -> bool:
-    # Disable rename detection so moves out of these directories still trigger tests.
-    # Python files elsewhere, such as internal skill scripts, are tested from tools/.
-    paths = git_list(root, "diff", "--cached", "--name-only", "--no-renames")
-    return any(
-        path.startswith(("tools/", ".githooks/")) or path.endswith(".py")
-        for path in paths
-    )
+PYTHON_SOURCES = (
+    "tools/*.py",
+    "skills/*/scripts/*.py",
+    ".agents/skills/*/scripts/*.py",
+)
+
+
+def imported_modules(source: str) -> set[str] | None:
+    """The top-level modules a Python file imports anywhere in it; None when it does not
+    parse or imports relatively, so its dependencies are unknown."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return None
+    modules: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level or node.module is None:
+                return None
+            modules.add(node.module.split(".")[0])
+    return modules
+
+
+def python_importers(files: Mapping[str, Path]) -> dict[str, set[str]] | None:
+    """Each imported module name mapped to the files that import it; None when any
+    file's imports are unknown."""
+    importers: dict[str, set[str]] = {}
+    for path, file in files.items():
+        modules = imported_modules(file.read_text(encoding="utf-8"))
+        if modules is None:
+            return None
+        for module in modules:
+            importers.setdefault(module, set()).add(path)
+    return importers
+
+
+def tests_named_for(path: str, files: Mapping[str, Path]) -> set[str]:
+    """The tools/ test modules for a file: a test itself, else test_<stem> and, for a
+    skill script, test_<skill> with dashes as underscores."""
+    file = PurePosixPath(path)
+    if file.parent.as_posix() == "tools" and file.stem.startswith("test_"):
+        return {file.stem}
+    names = {"test_" + file.stem}
+    if path.startswith(("skills/", ".agents/skills/")):
+        names.add("test_" + file.parts[-3].replace("-", "_"))
+    return {name for name in names if f"tools/{name}.py" in files}
+
+
+def staged_python_tests(root: str | os.PathLike[str]) -> list[str] | None:
+    """The tools/ test modules that staged Python changes reach, to run against working
+    files; [] when nothing staged is Python or under tools/ or .githooks/, and None when
+    the whole suite must run.
+
+    A staged file reaches the tests named for it and for every file that imports it,
+    directly or not. Anything this cannot trace runs the whole suite: a hook or other
+    non-Python tooling change, a deleted or moved file (rename detection stays off), a
+    file outside tools/ and the skills' scripts/ folders, a file whose imports are
+    unknown, or a staged file that reaches no test."""
+    root = Path(root)
+    staged = [
+        path
+        for path in git_list(root, "diff", "--cached", "--name-only", "--no-renames")
+        if path.startswith(("tools/", ".githooks/")) or path.endswith(".py")
+    ]
+    if not staged:
+        return []
+    files = {
+        file.relative_to(root).as_posix(): file
+        for pattern in PYTHON_SOURCES
+        for file in root.glob(pattern)
+    }
+    importers = python_importers(files) if all(p in files for p in staged) else None
+    if importers is None:
+        return None
+    tests: set[str] = set()
+    for start in staged:
+        reached, pending = {start}, [start]
+        while pending:
+            for importer in importers.get(PurePosixPath(pending.pop()).stem, ()):
+                if importer not in reached:
+                    reached.add(importer)
+                    pending.append(importer)
+        found = {test for path in reached for test in tests_named_for(path, files)}
+        if not found:
+            return None
+        tests |= found
+    return sorted(tests)
+
+
+def run_python_tests(
+    root: str | os.PathLike[str], env: Mapping[str, str], tests: Sequence[str] | None
+) -> int:
+    """Run the given tools/ test modules, or the whole suite for None."""
+    if tests is None:
+        command = ["-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"]
+        cwd = Path(root)
+    else:
+        print("Python tests: " + ", ".join(tests), flush=True)
+        command, cwd = ["-m", "unittest", *tests], Path(root) / "tools"
+    return subprocess.run(
+        [sys.executable, *command], cwd=cwd, env=env, check=False
+    ).returncode
 
 
 def script_tests(root: str | os.PathLike[str]) -> list[str]:
@@ -520,7 +617,7 @@ def main() -> int:
     tests.add_argument(
         "--tests-if-tools-changed",
         action="store_true",
-        help="with --staged, run Python tests for staged tooling changes, script "
+        help="with --staged, run the Python tests staged tooling changes reach, script "
         "tests of skills with staged TypeScript changes, the TypeScript check "
         "for staged TypeScript or checker changes, and the Python checks for "
         "staged Python or checker changes",
@@ -544,25 +641,15 @@ def main() -> int:
     # index; tests run Git in their own repositories and must not write into it.
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     failed = False
-    if args.tests or (args.tests_if_tools_changed and staged_tooling_changed(root)):
-        failed |= (
-            subprocess.run(
-                [
-                    sys.executable,
-                    "-m",
-                    "unittest",
-                    "discover",
-                    "-s",
-                    "tools",
-                    "-p",
-                    "test_*.py",
-                ],
-                cwd=root,
-                env=env,
-                check=False,
-            ).returncode
-            != 0
-        )
+    python_tests = (
+        None
+        if args.tests
+        else staged_python_tests(root)
+        if args.tests_if_tools_changed
+        else []
+    )
+    if python_tests != []:
+        failed |= run_python_tests(root, env, python_tests) != 0
     elif args.tests_if_tools_changed:
         print("Python tests skipped (no staged tooling or hook changes).")
     to_run = (

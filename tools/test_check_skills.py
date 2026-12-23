@@ -697,14 +697,15 @@ class Hook(unittest.TestCase):
         self.assertEqual(staged.returncode, 1)
         self.assertIn("name must match", staged.stderr)
 
-    def test_staged_tooling_filter_includes_hook_deletions_and_moves(self):
+    def test_staged_hook_changes_deletions_and_moves_run_the_whole_python_suite(self):
         tool = self.root / "tools/example.py"
         hook = self.root / ".githooks/pre-commit"
         for path in (tool, hook):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("example\n")
+        (self.root / "tools/test_example.py").write_text("import example\n")
         self.git("add", ".")
-        self.assertTrue(checker.staged_tooling_changed(self.root))
+        self.assertIsNone(checker.staged_python_tests(self.root))
         self.git(
             "-c",
             "user.name=Test",
@@ -716,21 +717,111 @@ class Hook(unittest.TestCase):
             "-qm",
             "Fixture",
         )
-        self.assertFalse(checker.staged_tooling_changed(self.root))
+        self.assertEqual(checker.staged_python_tests(self.root), [])
+        tool.write_text("changed = 1\n")
+        self.git("add", "tools/example.py")
+        self.assertEqual(checker.staged_python_tests(self.root), ["test_example"])
         self.git("mv", "tools/example.py", "example.py")
-        self.assertTrue(checker.staged_tooling_changed(self.root))
+        self.assertIsNone(checker.staged_python_tests(self.root))
         self.git("mv", "example.py", "tools/example.py")
-        self.assertFalse(checker.staged_tooling_changed(self.root))
+        self.git("reset", "-q")
+        self.assertEqual(checker.staged_python_tests(self.root), [])
         hook.unlink()
         self.git("add", "-u")
-        self.assertTrue(checker.staged_tooling_changed(self.root))
+        self.assertIsNone(checker.staged_python_tests(self.root))
 
-    def test_staged_tooling_filter_includes_python_outside_tools(self):
-        script = self.root / ".agents/skills/example/scripts/example.py"
-        script.parent.mkdir(parents=True)
-        script.write_text("example\n")
-        self.git("add", ".")
-        self.assertTrue(checker.staged_tooling_changed(self.root))
+    def write_python(self, files):
+        for path, source in files.items():
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / path).write_text(source)
+
+    def python_tests_for(self, *staged):
+        with mock.patch.object(checker, "git_list", return_value=list(staged)):
+            return checker.staged_python_tests(self.root)
+
+    def test_a_staged_module_runs_the_tests_of_everything_that_imports_it(self):
+        self.write_python(
+            {
+                "tools/base.py": "X = 1\n",
+                "tools/middle.py": "import base\n",
+                "tools/top.py": "from middle import thing\n",
+                "tools/other.py": "import json\n",
+                "tools/test_base.py": "import base\n",
+                "tools/test_top.py": "import top\n",
+                "tools/test_other.py": "import other\n",
+                # Imports anywhere count, such as under TYPE_CHECKING.
+                "tools/test_typed.py": "if False:\n    import middle\n",
+            }
+        )
+        self.assertEqual(self.python_tests_for(), [])
+        self.assertEqual(self.python_tests_for("README.md", "package.json"), [])
+        self.assertEqual(
+            self.python_tests_for("tools/base.py"),
+            ["test_base", "test_top", "test_typed"],
+        )
+        self.assertEqual(self.python_tests_for("tools/other.py"), ["test_other"])
+
+    def test_tests_named_for_a_module_or_its_skill_run_for_it(self):
+        self.write_python(
+            {
+                "tools/catalog.py": "X = 1\n",
+                "tools/test_catalog.py": "SCRIPT = 'catalog.py'\n",
+                "skills/babysit-pr/scripts/pr_wait.py": "import catalog\n",
+                "tools/test_pr_wait.py": "SCRIPT = 'pr_wait.py'\n",
+                ".agents/skills/report-skill-usage/scripts/skill_usage.py": "X = 1\n",
+                ".agents/skills/evaluate-skill/scripts/evidence.py": (
+                    "import skill_usage\n"
+                ),
+                ".agents/skills/evaluate-skill/scripts/freeze.py": "X = 1\n",
+                "tools/test_skill_usage.py": "X = 1\n",
+                "tools/test_evaluate_skill.py": "from test_skill_usage import X\n",
+            }
+        )
+        self.assertEqual(
+            self.python_tests_for("skills/babysit-pr/scripts/pr_wait.py"),
+            ["test_pr_wait"],
+        )
+        self.assertEqual(
+            self.python_tests_for("tools/catalog.py"), ["test_catalog", "test_pr_wait"]
+        )
+        self.assertEqual(
+            self.python_tests_for(".agents/skills/evaluate-skill/scripts/freeze.py"),
+            ["test_evaluate_skill"],
+        )
+        self.assertEqual(
+            self.python_tests_for(
+                ".agents/skills/report-skill-usage/scripts/skill_usage.py"
+            ),
+            ["test_evaluate_skill", "test_skill_usage"],
+        )
+        self.assertEqual(
+            self.python_tests_for("tools/test_skill_usage.py"),
+            ["test_evaluate_skill", "test_skill_usage"],
+        )
+
+    def test_staged_changes_the_graph_cannot_trace_run_the_whole_python_suite(self):
+        self.write_python(
+            {
+                "tools/tested.py": "X = 1\n",
+                "tools/test_tested.py": "import tested\n",
+                "tools/untested.py": "X = 1\n",
+                "tools/notes.json": "{}\n",
+                "docs/example.py": "X = 1\n",
+            }
+        )
+        for staged in (
+            "tools/untested.py",
+            "tools/notes.json",
+            "tools/deleted.py",
+            "docs/example.py",
+            ".githooks/pre-commit",
+        ):
+            with self.subTest(staged=staged):
+                self.assertIsNone(self.python_tests_for("tools/tested.py", staged))
+        for broken in ("def broken(:\n", "from . import tested\n"):
+            with self.subTest(broken=broken):
+                (self.root / "tools/untested.py").write_text(broken)
+                self.assertIsNone(self.python_tests_for("tools/tested.py"))
 
     def test_staged_script_tests_are_those_of_the_skills_whose_typescript_changed(self):
         for skill in ("example", "other"):
@@ -861,9 +952,7 @@ class Hook(unittest.TestCase):
                 mock.patch.object(sys, "argv", ["check_skills.py", *argv]),
                 mock.patch.object(checker, "toplevel", return_value=self.root),
                 mock.patch.object(checker, "check", return_value=[]),
-                mock.patch.object(
-                    checker, "staged_tooling_changed", return_value=False
-                ),
+                mock.patch.object(checker, "staged_python_tests", return_value=[]),
                 mock.patch.object(checker, "staged_script_tests", return_value=[]),
                 mock.patch.object(checker, "script_tests", return_value=[]),
                 mock.patch.object(
@@ -995,9 +1084,7 @@ class Hook(unittest.TestCase):
                 mock.patch.object(sys, "argv", ["check_skills.py", *argv]),
                 mock.patch.object(checker, "toplevel", return_value=self.root),
                 mock.patch.object(checker, "check", return_value=[]),
-                mock.patch.object(
-                    checker, "staged_tooling_changed", return_value=False
-                ),
+                mock.patch.object(checker, "staged_python_tests", return_value=[]),
                 mock.patch.object(checker, "staged_script_tests", return_value=[]),
                 mock.patch.object(checker, "script_tests", return_value=[]),
                 mock.patch.object(
@@ -1023,6 +1110,49 @@ class Hook(unittest.TestCase):
         self.assertEqual(main(hook, changed=True, status=1)[:2], (1, 1))
         self.assertEqual(main(["--tests"], changed=False, status=1)[:2], (1, 1))
         self.assertEqual(main([], changed=True)[:2], (0, 0))
+
+    def test_hook_runs_only_the_selected_python_tests_and_tests_runs_them_all(self):
+        def main(argv, selected, status=0):
+            calls = []
+
+            def run(args, **kwargs):
+                calls.append((args[1:], Path(kwargs["cwd"])))
+                return subprocess.CompletedProcess(args, status)
+
+            with (
+                mock.patch.object(sys, "argv", ["check_skills.py", *argv]),
+                mock.patch.object(checker, "toplevel", return_value=self.root),
+                mock.patch.object(checker, "check", return_value=[]),
+                mock.patch.object(
+                    checker, "staged_python_tests", return_value=selected
+                ),
+                mock.patch.object(checker, "staged_script_tests", return_value=[]),
+                mock.patch.object(checker, "script_tests", return_value=[]),
+                mock.patch.object(checker.subprocess, "run", side_effect=run),
+                mock.patch.object(checker, "run_typescript_check", return_value=0),
+                mock.patch.object(checker, "run_python_checks", return_value=0),
+                mock.patch.object(
+                    checker, "staged_typescript_check_changed", return_value=False
+                ),
+                mock.patch.object(
+                    checker, "staged_python_check_changed", return_value=False
+                ),
+                mock.patch("sys.stdout", io.StringIO()) as stdout,
+            ):
+                return checker.main(), calls, stdout.getvalue()
+
+        hook = ["--staged", "--tests-if-tools-changed"]
+        whole = (
+            ["-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"],
+            self.root,
+        )
+        some = (["-m", "unittest", "test_a", "test_b"], self.root / "tools")
+        self.assertEqual(main(hook, ["test_a", "test_b"], status=1)[:2], (1, [some]))
+        self.assertIn("test_a, test_b", main(hook, ["test_a", "test_b"])[2])
+        self.assertEqual(main(hook, None)[:2], (0, [whole]))
+        self.assertEqual(main(hook, [])[:2], (0, []))
+        self.assertIn("Python tests skipped", main(hook, [])[2])
+        self.assertEqual(main(["--tests"], [])[:2], (0, [whole]))
 
     def test_script_tests_without_node_fail_and_name_node(self):
         (self.root / "skills/example/scripts").mkdir()
