@@ -21,4 +21,6 @@ jobs:
         with:
           node-version: "22.18.0"
       - run: npm ci
+      # uvx runs the Ruff that ruff.toml pins.
+      - uses: astral-sh/setup-uv@v10
       - run: python tools/check_skills.py --tests

@@ -443,6 +443,66 @@ def run_typescript_check(root: str | os.PathLike[str], env: Mapping[str, str]) -
     ).returncode
 
 
+PYRIGHT_CONFIGS = ("pyrightconfig.json", "tools/pyrightconfig.internal-skills.json")
+PYTHON_CHECK_FILES = (
+    "ruff.toml",
+    *PYRIGHT_CONFIGS,
+    "package.json",
+    "package-lock.json",
+)
+PYRIGHT_PLATFORMS = ("Linux", "Windows", "Darwin")
+
+
+def staged_python_check_changed(root: str | os.PathLike[str]) -> bool:
+    """Whether staged changes, deletions and both sides of moves included, touch
+    Python or the root files that pin and configure its checks."""
+    paths = git_list(root, "diff", "--cached", "--name-only", "--no-renames")
+    return any(path.endswith(".py") or path in PYTHON_CHECK_FILES for path in paths)
+
+
+def run_python_checks(root: str | os.PathLike[str], env: Mapping[str, str]) -> int:
+    """Check every Python file's format and lint with the Ruff that `ruff.toml` pins,
+    and its types with the pinned Pyright for each platform; 0 in a tree without a
+    `ruff.toml`. Runs every check before failing, so one run reports all findings."""
+    root = Path(root)
+    ruff_toml = root / "ruff.toml"
+    if not ruff_toml.is_file():
+        print("Python checks skipped (no ruff.toml).")
+        return 0
+    # Python 3.9 has no tomllib; the pin is one line.
+    pin = re.search(
+        r'^required-version\s*=\s*"==([^"]+)"', ruff_toml.read_text(), re.MULTILINE
+    )
+    pyright = root / "node_modules" / "pyright" / "index.js"
+    uvx, node = shutil.which("uvx"), shutil.which("node")
+    problems: list[str] = []
+    if pin is None:
+        problems.append('ruff.toml must pin Ruff with required-version = "==X.Y.Z"')
+    if uvx is None:
+        problems.append("the Python checks need uvx; install uv")
+    if not pyright.is_file():
+        problems.append(f"the Python checks need Pyright; run `npm ci` in {root}")
+    if node is None:
+        problems.append("Node must be on PATH to run Pyright")
+    if problems or pin is None or uvx is None or node is None:
+        print("\n".join(problems), file=sys.stderr)
+        return 1
+    ruff = [uvx, f"ruff@{pin.group(1)}"]
+    commands = [[*ruff, "format", "--check", "."], [*ruff, "check", "."]]
+    commands += [
+        [node, str(pyright), "-p", config, "--pythonplatform", platform]
+        for config in PYRIGHT_CONFIGS
+        for platform in PYRIGHT_PLATFORMS
+    ]
+    failed = False
+    for command in commands:
+        print(" ".join(command[1:]), flush=True)
+        failed |= (
+            subprocess.run(command, cwd=root, env=env, check=False).returncode != 0
+        )
+    return 1 if failed else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -454,15 +514,16 @@ def main() -> int:
     tests.add_argument(
         "--tests",
         action="store_true",
-        help="also run the working-tree Python test suite, skill script tests and the "
-        "TypeScript check",
+        help="also run the working-tree Python test suite, skill script tests, the "
+        "TypeScript check and the Python checks",
     )
     tests.add_argument(
         "--tests-if-tools-changed",
         action="store_true",
         help="with --staged, run Python tests for staged tooling changes, script "
-        "tests of skills with staged TypeScript changes, and the TypeScript check "
-        "for staged TypeScript or checker changes",
+        "tests of skills with staged TypeScript changes, the TypeScript check "
+        "for staged TypeScript or checker changes, and the Python checks for "
+        "staged Python or checker changes",
     )
     args = parser.parse_args()
     if args.tests_if_tools_changed and not args.staged:
@@ -517,12 +578,22 @@ def main() -> int:
         print(
             "Script tests skipped (no staged TypeScript changes in a skill with tests)."
         )
-    if args.tests or (
-        args.tests_if_tools_changed and staged_typescript_check_changed(root)
+    for staged_changed, run_check, skipped in (
+        (
+            staged_typescript_check_changed,
+            run_typescript_check,
+            "TypeScript check skipped (no staged TypeScript or checker changes).",
+        ),
+        (
+            staged_python_check_changed,
+            run_python_checks,
+            "Python checks skipped (no staged Python or checker changes).",
+        ),
     ):
-        failed |= run_typescript_check(root, env) != 0
-    elif args.tests_if_tools_changed:
-        print("TypeScript check skipped (no staged TypeScript or checker changes).")
+        if args.tests or (args.tests_if_tools_changed and staged_changed(root)):
+            failed |= run_check(root, env) != 0
+        elif args.tests_if_tools_changed:
+            print(skipped)
     return 1 if failed else 0
 
 

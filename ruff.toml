@@ -1,0 +1,19 @@
+# Cross-Platform Scripting's rule set. AGENTS.md records the floor and why.
+target-version = "py39"
+# tools/check_skills.py runs `uvx ruff@` this version.
+required-version = "==0.17.8"
+
+[format]
+# Markdown code blocks are examples in prose, and the hook checks only Python changes.
+exclude = ["*.md"]
+
+[lint]
+select = ["ALL"]
+# Docstrings, print, trailing commas the formatter owns, package layout, copyright headers, magic
+# numbers, exception-message style, and S603, which flags every subprocess call.
+ignore = ["D", "T201", "COM812", "INP001", "CPY001", "PLR2004", "EM101", "EM102", "TRY003", "S603"]
+
+[lint.per-file-ignores]
+# Tests: no annotations, private access, long test methods, temp paths, and unittest-style asserts.
+# ARG: test doubles take the arguments of what they stand in for, used or not.
+"tools/test_*.py" = ["ANN", "SLF001", "PLR0912", "PLR0915", "C901", "S108", "PT", "ARG"]

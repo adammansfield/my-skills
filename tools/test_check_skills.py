@@ -875,6 +875,10 @@ class Hook(unittest.TestCase):
                     checker, "staged_typescript_check_changed", return_value=changed
                 ),
                 mock.patch.object(checker, "run_typescript_check", side_effect=run),
+                mock.patch.object(
+                    checker, "staged_python_check_changed", return_value=False
+                ),
+                mock.patch.object(checker, "run_python_checks", return_value=0),
                 mock.patch("sys.stdout", io.StringIO()) as stdout,
             ):
                 return checker.main(), len(runs), stdout.getvalue()
@@ -888,6 +892,137 @@ class Hook(unittest.TestCase):
 
     def test_typescript_check_is_skipped_in_a_tree_without_package_json(self):
         self.assertEqual(self.run_typescript_check()[:2], (0, []))
+
+    def test_staged_python_checks_follow_python_and_their_checker_files(self):
+        def changed(*paths):
+            with mock.patch.object(checker, "git_list", return_value=list(paths)):
+                return checker.staged_python_check_changed(self.root)
+
+        self.assertFalse(changed())
+        self.assertFalse(changed("skills/example/SKILL.md", "skills/x/scripts/a.mts"))
+        for path in (
+            "tools/repo.py",
+            ".agents/skills/x/scripts/y.py",
+            "skills/x/scripts/z.py",
+            "ruff.toml",
+            "pyrightconfig.json",
+            "tools/pyrightconfig.internal-skills.json",
+            "package.json",
+            "package-lock.json",
+        ):
+            self.assertTrue(changed("README.md", path), path)
+
+    def write_python_checkers(self, *, ruff_version="0.17.8", pyright=True):
+        pin = f'required-version = "=={ruff_version}"\n' if ruff_version else ""
+        (self.root / "ruff.toml").write_text(pin + 'target-version = "py39"\n')
+        (self.root / "pyrightconfig.json").write_text("{}\n")
+        (self.root / "tools").mkdir(exist_ok=True)
+        (self.root / "tools/pyrightconfig.internal-skills.json").write_text("{}\n")
+        if pyright:
+            (self.root / "node_modules/pyright").mkdir(parents=True)
+            (self.root / "node_modules/pyright/index.js").write_text("\n")
+
+    def run_python_checks(self, missing=(), failing=()):
+        calls = []
+
+        def run(args, **kwargs):
+            calls.append(args)
+            return subprocess.CompletedProcess(args, 1 if len(calls) in failing else 0)
+
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(
+                checker.shutil,
+                "which",
+                side_effect=lambda name: None if name in missing else name,
+            ),
+            mock.patch.object(checker.subprocess, "run", side_effect=run),
+            mock.patch("sys.stderr", stderr),
+            mock.patch("sys.stdout", io.StringIO()),
+        ):
+            status = checker.run_python_checks(self.root, {})
+        return status, calls, stderr.getvalue()
+
+    def test_python_checks_run_pinned_ruff_and_pyright_for_every_platform(self):
+        self.write_python_checkers()
+        status, calls, _ = self.run_python_checks()
+        pyright = ["node", str(self.root / "node_modules/pyright/index.js"), "-p"]
+        internal = "tools/pyrightconfig.internal-skills.json"
+        expected = [
+            ["uvx", "ruff@0.17.8", "format", "--check", "."],
+            ["uvx", "ruff@0.17.8", "check", "."],
+            [*pyright, "pyrightconfig.json", "--pythonplatform", "Linux"],
+            [*pyright, "pyrightconfig.json", "--pythonplatform", "Windows"],
+            [*pyright, "pyrightconfig.json", "--pythonplatform", "Darwin"],
+            [*pyright, internal, "--pythonplatform", "Linux"],
+            [*pyright, internal, "--pythonplatform", "Windows"],
+            [*pyright, internal, "--pythonplatform", "Darwin"],
+        ]
+        self.assertEqual((status, calls), (0, expected))
+
+    def test_python_checks_fail_when_any_check_fails_but_run_every_check(self):
+        self.write_python_checkers()
+        status, calls, _ = self.run_python_checks(failing={2})
+        self.assertEqual((status, len(calls)), (1, 8))
+
+    def test_python_checks_without_their_tools_fail_and_say_what_to_install(self):
+        cases = [
+            ({}, ("uvx",), "uv"),
+            ({}, ("node",), "Node"),
+            ({"pyright": False}, (), "npm ci"),
+            ({"ruff_version": ""}, (), "required-version"),
+        ]
+        for setup, missing, named in cases:
+            with self.subTest(named=named):
+                shutil.rmtree(self.root / "node_modules", ignore_errors=True)
+                self.write_python_checkers(**setup)
+                status, calls, stderr = self.run_python_checks(missing=missing)
+                self.assertEqual((status, calls), (1, []))
+                self.assertIn(named, stderr)
+
+    def test_python_checks_are_skipped_in_a_tree_without_ruff_toml(self):
+        self.assertEqual(self.run_python_checks()[:2], (0, []))
+
+    def test_hook_runs_python_checks_only_for_staged_changes_and_tests_always(self):
+        def main(argv, changed, status=0):
+            runs = []
+
+            def run(root, env):
+                runs.append(root)
+                return status
+
+            with (
+                mock.patch.object(sys, "argv", ["check_skills.py", *argv]),
+                mock.patch.object(checker, "toplevel", return_value=self.root),
+                mock.patch.object(checker, "check", return_value=[]),
+                mock.patch.object(
+                    checker, "staged_tooling_changed", return_value=False
+                ),
+                mock.patch.object(checker, "staged_script_tests", return_value=[]),
+                mock.patch.object(checker, "script_tests", return_value=[]),
+                mock.patch.object(
+                    checker.subprocess,
+                    "run",
+                    return_value=subprocess.CompletedProcess([], 0),
+                ),
+                mock.patch.object(
+                    checker, "staged_typescript_check_changed", return_value=False
+                ),
+                mock.patch.object(checker, "run_typescript_check", return_value=0),
+                mock.patch.object(
+                    checker, "staged_python_check_changed", return_value=changed
+                ),
+                mock.patch.object(checker, "run_python_checks", side_effect=run),
+                mock.patch("sys.stdout", io.StringIO()) as stdout,
+            ):
+                return checker.main(), len(runs), stdout.getvalue()
+
+        hook = ["--staged", "--tests-if-tools-changed"]
+        self.assertEqual(main(hook, changed=False)[:2], (0, 0))
+        self.assertIn("Python checks skipped", main(hook, changed=False)[2])
+        self.assertEqual(main(hook, changed=True, status=1)[:2], (1, 1))
+        self.assertEqual(main(["--tests"], changed=False, status=1)[:2], (1, 1))
+        self.assertEqual(main([], changed=True)[:2], (0, 0))
 
     def test_script_tests_without_node_fail_and_name_node(self):
         (self.root / "skills/example/scripts").mkdir()

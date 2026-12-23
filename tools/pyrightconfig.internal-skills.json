@@ -1,0 +1,7 @@
+{
+  "include": ["../.agents/skills"],
+  "exclude": ["**/__pycache__"],
+  "extraPaths": [".", "../.agents/skills/report-skill-usage/scripts"],
+  "pythonVersion": "3.9",
+  "typeCheckingMode": "strict"
+}
