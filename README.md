@@ -5,7 +5,7 @@ My repository of agent skills for each stage of a development workflow. Many ada
 | Workflow stage | Skill | Description | Builds on |
 | --- | --- | --- | --- |
 | Understand | `tutor-me` | Explain a subsystem or a change plainly and at your pace, with diagrams built up one part at a time. | Lauren Tan's [`teach`][pstack-teach] |
-| Design | `carry-me` | An agent-led design interview that makes nearly every decision itself and asks only when a wrong guess would be costly, or, in guide mode, asks you at the consequential choices. | Matt Pocock's [`grilling`][matt-grilling] |
+| Design | `carry-me` | An agent-led design interview that makes nearly every decision itself and asks only when a wrong guess would be costly, or, in guide mode, asks you at the consequential choices. | Matt Pocock's [`grilling`][matt-grilling] (influence) |
 | Design | `carry-with-docs` | `carry-me` with glossary and design decision documentation. | Matt Pocock's [`grill-with-docs`][matt-grill-with-docs] |
 | Design | `domain-modeling` | Challenge a project's domain terms as you design, and record them in its glossary and its hard-to-reverse decisions in decision records. | Matt Pocock's [`domain-modeling`][matt-domain-modeling] |
 | Design | `improve-architecture` | Survey existing code for structural improvements, then design the ones you pick. | Matt Pocock's [`improve-codebase-architecture`][matt-improve-codebase-architecture] (influence) |
