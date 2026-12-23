@@ -20,7 +20,7 @@ GOOS=darwin go vet script.go
 GOOS=linux go vet script.go
 ```
 
-`gofmt -l` lists the file if it needs formatting; fix it with `gofmt -w`. `go vet` type-checks before vetting, so each line is also that OS's compile check. In PowerShell, set `$env:GOOS` instead. If the project runs staticcheck or golangci-lint, run that too.
+`gofmt -l` lists the file if it needs formatting; fix it with `gofmt -w`. It exits 0 either way, so a hook or CI must fail when it prints a file name. `go vet` type-checks before vetting, so each line is also that OS's compile check. In PowerShell, set `$env:GOOS` instead. If the project runs staticcheck or golangci-lint, run that too.
 
 ## Write
 

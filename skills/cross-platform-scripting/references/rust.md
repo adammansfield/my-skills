@@ -38,7 +38,14 @@ cargo clippy --all-targets --target aarch64-apple-darwin -- -D warnings
 cargo clippy --all-targets --target x86_64-unknown-linux-gnu -- -D warnings
 ```
 
-Fix formatting with `cargo fmt`. The checks need the `clippy` and `rustfmt` components, which rustup's minimal profile leaves out. A cross-target check needs that target's standard library (`rustup target add <target>`), but not its linker.
+Fix formatting with `cargo fmt`. The checks need the `clippy` and `rustfmt` components, which rustup's minimal profile leaves out, and each cross-check target's standard library, but not its linker. Record these setup commands beside the checks:
+
+```sh
+rustup component add clippy rustfmt
+rustup target add x86_64-pc-windows-msvc aarch64-apple-darwin x86_64-unknown-linux-gnu
+```
+
+A project that wants one toolchain for all its Rust work can instead pin the channel, components and targets in a root `rust-toolchain.toml`. Rustup reads it from the working directory upward, so users who run a shipped script from elsewhere are unaffected.
 
 ## Write
 
