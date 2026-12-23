@@ -1,19 +1,24 @@
+# pyright: standard
 """Exercise the skill catalog through in-memory trees."""
 
+import importlib.machinery
 import importlib.util
-from pathlib import Path
 import unittest
-
+from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
     "catalog", Path(__file__).with_name("catalog.py")
 )
+if SPEC is None or not isinstance(SPEC.loader, importlib.machinery.SourceFileLoader):
+    raise ImportError("cannot load catalog.py")
 catalog = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(catalog)
 from repo import MemoryTree  # noqa: E402  (tools/ is on the path, as catalog's own imports need)
 
-
-SKILL = "---\r\nname: example\r\ndescription: 'It''s an example' # comment\r\n---\r\n\r\nBody.\r\n"
+SKILL = (
+    "---\r\nname: example\r\ndescription: 'It''s an example' # comment\r\n---\r\n"
+    "\r\nBody.\r\n"
+)
 UI = 'interface:\n  display_name: "Example"\n'
 
 
@@ -76,10 +81,9 @@ class Catalog(unittest.TestCase):
     def test_in_repo_cycles_are_found_from_each_member(self):
         def doc(source):
             return (
-                "# Skill\n\nA skill.\n\n## Invocation\n\nExplicit.\n\n## Upstream\n\n### Sources\n\n"
-                "[source](../../skills/{}/SKILL.md)\n\n### Diff\n\nCompared.\n".format(
-                    source
-                )
+                "# Skill\n\nA skill.\n\n## Invocation\n\nExplicit.\n\n"
+                "## Upstream\n\n### Sources\n\n"
+                f"[source](../../skills/{source}/SKILL.md)\n\n### Diff\n\nCompared.\n"
             )
 
         skill_catalog = catalog.read(

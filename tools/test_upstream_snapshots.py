@@ -1,22 +1,29 @@
-"""Exercise Diff snapshots through in-memory trees, and the CLI once end to end against real Git."""
+# pyright: standard
+"""Exercise Diff snapshots through in-memory trees, and the CLI once end to end.
+
+The end-to-end run uses real Git.
+"""
+
+from __future__ import annotations
 
 import contextlib
+import importlib.machinery
 import importlib.util
 import io
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 import unittest.mock
+from pathlib import Path
 
-
-SPEC = importlib.util.spec_from_file_location(
-    "upstream_snapshots", Path(__file__).with_name("upstream_snapshots.py")
-)
+SCRIPT = Path(__file__).with_name("upstream_snapshots.py")
+SPEC = importlib.util.spec_from_file_location("upstream_snapshots", SCRIPT)
+if SPEC is None or not isinstance(SPEC.loader, importlib.machinery.SourceFileLoader):
+    raise ImportError("cannot load upstream_snapshots.py")
 snapshots = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(snapshots)
 
@@ -79,9 +86,9 @@ def in_repo_doc(source):
     start, end = text.rindex("### Sources"), text.index("### Desired differences")
     return (
         text[:start]
-        + "### Sources\n\n[{0}](../../skills/{0}/SKILL.md).\n\n".format(source)
+        + f"### Sources\n\n[{source}](../../skills/{source}/SKILL.md).\n\n"
         + text[end:].replace(
-            "[baseline]({}/commit/{})".format(MATT, BASE),
+            f"[baseline]({MATT}/commit/{BASE})",
             "Compared with the working tree.",
         )
     )
@@ -94,9 +101,8 @@ def influence_doc(pin, repo=MATT, base=None):
     text = base or "# Council\n\nA review.\n\n## Invocation\n\nExplicit.\n"
     return (
         text
-        + "\n## Influences\n\n- [loop]({}/blob/{}/{}/SKILL.md): the round limit.\n".format(
-            repo, pin, LOOP
-        )
+        + "\n## Influences\n\n"
+        + f"- [loop]({repo}/blob/{pin}/{LOOP}/SKILL.md): the round limit.\n"
     )
 
 
@@ -114,16 +120,16 @@ class Snapshots(unittest.TestCase):
     def add_skill(self, name, doc):
         self.files.update(
             {
-                "skills/{}/SKILL.md".format(name): "Local workflow.\n",
-                "skills/{}/agents/openai.yaml".format(
-                    name
-                ): 'interface:\n  display_name: "Local"\n',
-                "docs/skills/{}.md".format(name): doc,
+                f"skills/{name}/SKILL.md": "Local workflow.\n",
+                f"skills/{name}/agents/openai.yaml": (
+                    'interface:\n  display_name: "Local"\n'
+                ),
+                f"docs/skills/{name}.md": doc,
             }
         )
 
     @staticmethod
-    def upstream(skill, ui=UPSTREAM_UI):
+    def upstream(skill, ui: str | None = UPSTREAM_UI):
         files = {SOURCE + "/SKILL.md": skill}
         if ui is not None:
             files[SOURCE + "/agents/openai.yaml"] = ui
@@ -152,13 +158,11 @@ class Snapshots(unittest.TestCase):
     def test_stale_snapshot_is_rebuilt_and_then_current(self):
         pending, report = self.prepare()
         self.assertEqual(
-            report, [dict(skill="widget", diff_stale=True, pins_behind=True)]
+            report, [{"skill": "widget", "diff_stale": True, "pins_behind": True}]
         )
         updated = dict(pending)["docs/skills/widget.md"]
         self.assertIn(
-            "Compared with [upstream commit `{}`]({}/commit/{}).".format(
-                TARGET[:12], MATT, TARGET
-            ),
+            f"Compared with [upstream commit `{TARGET[:12]}`]({MATT}/commit/{TARGET}).",
             updated,
         )
         self.assertIn("+Local workflow.\n", updated)
@@ -195,7 +199,7 @@ class Snapshots(unittest.TestCase):
         pending, report = self.prepare()
         self.assertTrue(pending)
         self.assertEqual(
-            report, [dict(skill="widget", diff_stale=False, pins_behind=True)]
+            report, [{"skill": "widget", "diff_stale": False, "pins_behind": True}]
         )
 
     def test_selection_compares_only_requested_skills(self):
@@ -220,9 +224,7 @@ class Snapshots(unittest.TestCase):
         doc = "docs/skills/widget.md"
         self.files[doc] = self.files[doc].replace(
             "### Desired differences",
-            "[duplicate]({}/blob/main/x/SKILL.md)\n\n### Desired differences".format(
-                MATT
-            ),
+            f"[duplicate]({MATT}/blob/main/x/SKILL.md)\n\n### Desired differences",
         )
         with self.assertRaisesRegex(ValueError, "widget.md: .*unambiguous"):
             self.prepare()
@@ -238,13 +240,13 @@ class Snapshots(unittest.TestCase):
         self.commits = {
             commit: self.upstream(UPSTREAM_SKILL, ui=None) for commit in (BASE, TARGET)
         }
-        pending, report = self.prepare()
+        pending, _report = self.prepare()
         updated = dict(pending)["docs/skills/widget.md"]
         self.assertIn(
             "--- /dev/null\n+++ skills/widget/agents/openai.yaml\n@@ -0,0 +1,2 @@\n",
             updated,
         )
-        self.assertIn("--- upstream/{}/SKILL.md\n".format(SOURCE), updated)
+        self.assertIn(f"--- upstream/{SOURCE}/SKILL.md\n", updated)
 
     def test_missing_local_file_names_the_doc_and_file(self):
         del self.files["skills/widget/agents/openai.yaml"]
@@ -263,12 +265,14 @@ class Snapshots(unittest.TestCase):
         self.files["skills/variant/SKILL.md"] = "Variant workflow.\n"
         pending, report = self.refresh(["variant"])
         self.assertEqual(
-            report, [dict(skill="variant", source="skills/widget", diff_stale=True)]
+            report,
+            [{"skill": "variant", "source": "skills/widget", "diff_stale": True}],
         )
         updated = dict(pending)["docs/skills/variant.md"]
         self.assertIn("-Local workflow.\n+Variant workflow.\n", updated)
         self.assertIn(
-            "Compared with the working-tree [`widget`](../../skills/widget/SKILL.md) files.",
+            "Compared with the working-tree "
+            "[`widget`](../../skills/widget/SKILL.md) files.",
             updated,
         )
         self.apply(pending)
@@ -285,9 +289,7 @@ class Snapshots(unittest.TestCase):
         )
         updated = dict(pending)["docs/skills/widget.md"]
         self.assertIn(
-            "Compared with [upstream commit `{}`]({}/commit/{}).".format(
-                BASE[:12], MATT, BASE
-            ),
+            f"Compared with [upstream commit `{BASE[:12]}`]({MATT}/commit/{BASE}).",
             updated,
         )
         self.assertIn("+Local workflow.\n", updated)
@@ -353,9 +355,9 @@ class Snapshots(unittest.TestCase):
         self.add_loop()
         self.add_skill("council", influence_doc(BASE))
         pending, report = self.prepare(["council"])
-        self.assertEqual(report, [dict(skill="council", pins_behind=True)])
+        self.assertEqual(report, [{"skill": "council", "pins_behind": True}])
         updated = dict(pending)["docs/skills/council.md"]
-        self.assertIn("{}/blob/{}/{}/SKILL.md".format(MATT, TARGET, LOOP), updated)
+        self.assertIn(f"{MATT}/blob/{TARGET}/{LOOP}/SKILL.md", updated)
         self.assertNotIn("### Diff", updated)
         self.apply(pending)
         self.assertEqual(self.prepare(["council"])[0], [])
@@ -364,24 +366,28 @@ class Snapshots(unittest.TestCase):
         self.add_loop()
         self.add_skill("council", influence_doc(TARGET))
         self.assertEqual(
-            self.prepare(["council"]), ([], [dict(skill="council", pins_behind=False)])
+            self.prepare(["council"]),
+            ([], [{"skill": "council", "pins_behind": False}]),
         )
 
     def test_a_cited_file_is_repinned_and_must_still_exist(self):
         self.add_loop()
-        cite = "# Planner\n\nPlans after the [loop notes]({}/blob/{}/{}/notes.md).\n\n## Invocation\n\nExplicit.\n"
+        cite = (
+            "# Planner\n\nPlans after the [loop notes]({}/blob/{}/{}/notes.md).\n\n"
+            "## Invocation\n\nExplicit.\n"
+        )
         self.add_skill("planner", cite.format(MATT, BASE, LOOP))
         for commit in (BASE, TARGET):
             self.commits[commit].files[LOOP + "/notes.md"] = "Notes.\n"
         pending, report = self.prepare(["planner"])
-        self.assertEqual(report, [dict(skill="planner", pins_behind=True)])
+        self.assertEqual(report, [{"skill": "planner", "pins_behind": True}])
         self.assertIn(
-            "{}/blob/{}/{}/notes.md".format(MATT, TARGET, LOOP),
+            f"{MATT}/blob/{TARGET}/{LOOP}/notes.md",
             dict(pending)["docs/skills/planner.md"],
         )
         del self.commits[TARGET].files[LOOP + "/notes.md"]
         with self.assertRaisesRegex(
-            ValueError, "planner.md: .*missing upstream file {}/notes.md".format(LOOP)
+            ValueError, f"planner.md: .*missing upstream file {LOOP}/notes.md"
         ):
             self.prepare(["planner"])
 
@@ -392,7 +398,7 @@ class Snapshots(unittest.TestCase):
         )
         pending, report = self.prepare()
         self.assertEqual(
-            report, [dict(skill="widget", diff_stale=True, pins_behind=True)]
+            report, [{"skill": "widget", "diff_stale": True, "pins_behind": True}]
         )
         self.apply(pending)
         doc = snapshots.intent_docs.parse(self.files["docs/skills/widget.md"])
@@ -406,8 +412,8 @@ class Snapshots(unittest.TestCase):
             TARGET, base=adaptation_doc(BASE)
         )
         updated = dict(self.refresh()[0])["docs/skills/widget.md"]
-        self.assertIn("{}/blob/{}/{}/SKILL.md".format(MATT, TARGET, LOOP), updated)
-        self.assertIn("{}/commit/{}".format(MATT, BASE), updated)
+        self.assertIn(f"{MATT}/blob/{TARGET}/{LOOP}/SKILL.md", updated)
+        self.assertIn(f"{MATT}/commit/{BASE}", updated)
 
     def test_a_sync_at_the_baseline_still_moves_other_pins(self):
         self.add_loop()
@@ -417,7 +423,7 @@ class Snapshots(unittest.TestCase):
         pending, report = self.prepare(target=BASE)
         self.assertTrue(report[0]["pins_behind"])
         self.assertIn(
-            "{}/blob/{}/{}/SKILL.md".format(MATT, BASE, LOOP),
+            f"{MATT}/blob/{BASE}/{LOOP}/SKILL.md",
             dict(pending)["docs/skills/widget.md"],
         )
 
@@ -427,12 +433,13 @@ class Snapshots(unittest.TestCase):
             BASE, OTHER, base=adaptation_doc(BASE)
         )
         self.assertEqual(
-            self.prepare()[1], [dict(skill="widget", diff_stale=True, pins_behind=True)]
+            self.prepare()[1],
+            [{"skill": "widget", "diff_stale": True, "pins_behind": True}],
         )
         pending, report = self.prepare(url=OTHER)
-        self.assertEqual(report, [dict(skill="widget", pins_behind=True)])
+        self.assertEqual(report, [{"skill": "widget", "pins_behind": True}])
         self.assertIn(
-            "[baseline]({}/commit/{})".format(MATT, BASE),
+            f"[baseline]({MATT}/commit/{BASE})",
             dict(pending)["docs/skills/widget.md"],
         )
 
@@ -441,7 +448,7 @@ class Snapshots(unittest.TestCase):
         del self.commits[TARGET].files[LOOP + "/SKILL.md"]
         self.add_skill("council", influence_doc(BASE))
         with self.assertRaisesRegex(
-            ValueError, "council.md: .*missing upstream file {}/SKILL.md".format(LOOP)
+            ValueError, f"council.md: .*missing upstream file {LOOP}/SKILL.md"
         ):
             self.prepare(["council"])
 
@@ -566,7 +573,7 @@ class Recording(unittest.TestCase):
         )
 
     def test_a_check_of_an_older_ref_records_nothing(self):
-        status, output = self.run_command(["--check", MATT, "--ref", BASE])
+        _status, output = self.run_command(["--check", MATT, "--ref", BASE])
         self.assertEqual((output["recorded"], self.recorded), (False, []))
 
     def test_a_full_sync_of_the_remote_head_records_and_a_limited_or_older_one_does_not(
@@ -600,7 +607,10 @@ class Recording(unittest.TestCase):
 
 
 class CommandLine(unittest.TestCase):
-    """One end-to-end run through real Git, with a local repository standing in for GitHub."""
+    """One end-to-end run through real Git.
+
+    A local repository stands in for GitHub.
+    """
 
     def test_check_refresh_sync_and_status_through_the_upstream_cache(self):
         temporary = tempfile.TemporaryDirectory()
@@ -610,7 +620,7 @@ class CommandLine(unittest.TestCase):
         config = base / "gitconfig"
         config.write_text(
             "[user]\n\tname = Snapshot Test\n\temail = test@example.invalid\n"
-            '[url "{}"]\n\tinsteadOf = {}\n'.format(upstream.as_uri(), MATT)
+            f'[url "{upstream.as_uri()}"]\n\tinsteadOf = {MATT}\n'
         )
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         # Only file URLs: a broken rewrite fails instead of reaching GitHub.
@@ -622,22 +632,21 @@ class CommandLine(unittest.TestCase):
 
         def git(root, *args):
             return subprocess.run(
-                ["git", "-C", str(root), *args],
+                ["git", "-C", str(root), *args],  # noqa: S607 - Git from PATH, as in repo
                 env=env,
                 check=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                universal_newlines=True,
+                capture_output=True,
+                text=True,
             ).stdout.strip()
 
         def cli(root, *args, expect=0):
             result = subprocess.run(
-                [sys.executable, snapshots.__file__, *args],
+                [sys.executable, str(SCRIPT), *args],
                 cwd=str(root),
                 env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                universal_newlines=True,
+                capture_output=True,
+                text=True,
+                check=False,
             )
             self.assertEqual(result.returncode, expect, result.stderr)
             return json.loads(result.stdout)
@@ -646,10 +655,11 @@ class CommandLine(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
 
-        def remove_cache():  # Git marks pack files read-only, which Windows will not delete.
+        def remove_cache():
+            # Git marks pack files read-only, which Windows will not delete.
             shutil.rmtree(
                 str(local / ".git/upstream-cache"),
-                onerror=lambda f, path, e: os.chmod(path, 0o700) or f(path),
+                onerror=lambda f, path, e: Path(path).chmod(0o700) or f(path),
             )
 
         for root in (upstream, local):
@@ -700,13 +710,13 @@ class CommandLine(unittest.TestCase):
         remove_cache()  # A refresh clones a cache that is not there.
         self.assertEqual(cli(local, "--refresh")["written"], 1)
         self.assertIn("+Edited locally.\n", doc.read_text())
-        self.assertIn("{}/commit/{}".format(MATT, baseline), doc.read_text())
+        self.assertIn(f"{MATT}/commit/{baseline}", doc.read_text())
 
         self.assertEqual(cli(local, "--sync", MATT, "--ref", target)["written"], 1)
-        self.assertIn("{}/commit/{}".format(MATT, target), doc.read_text())
+        self.assertIn(f"{MATT}/commit/{target}", doc.read_text())
         self.assertEqual(
             cli(local, "--check", MATT)["skills"],
-            [dict(skill="widget", diff_stale=False, pins_behind=False)],
+            [{"skill": "widget", "diff_stale": False, "pins_behind": False}],
         )
 
         write(
@@ -724,7 +734,8 @@ class CommandLine(unittest.TestCase):
             ["Refine upstream skill\n\nUsers asked for it."],
         )
 
-        # Upstream force-pushes away the synced baseline and renames a branch; the cache is rebuilt.
+        # Upstream force-pushes away the synced baseline and renames a branch; the cache
+        # is rebuilt.
         git(upstream, "reset", "-q", "--hard", baseline)
         git(upstream, "commit", "-q", "--allow-empty", "-m", "Rewrite history")
         git(upstream, "branch", "-D", "feat")

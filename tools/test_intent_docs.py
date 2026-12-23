@@ -1,13 +1,16 @@
+# pyright: standard
 """Exercise the intent-doc contract through its parse interface."""
 
+import importlib.machinery
 import importlib.util
-from pathlib import Path
 import unittest
-
+from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
     "intent_docs", Path(__file__).with_name("intent_docs.py")
 )
+if SPEC is None or not isinstance(SPEC.loader, importlib.machinery.SourceFileLoader):
+    raise ImportError("cannot load intent_docs.py")
 intent_docs = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(intent_docs)
 
@@ -56,11 +59,11 @@ Compared with the working-tree files.
 
 TSTACK = "https://github.com/t3dotgg/tstack"
 PIN = "d" * 40
-INFLUENCES = """
+INFLUENCES = f"""
 ## Influences
 
-- [loop]({}/blob/{}/skills/loop/SKILL.md): the round limit.
-""".format(TSTACK, PIN)
+- [loop]({TSTACK}/blob/{PIN}/skills/loop/SKILL.md): the round limit.
+"""
 
 
 class Parse(unittest.TestCase):
@@ -101,7 +104,10 @@ class Parse(unittest.TestCase):
         self.assertEqual([i.source for i in doc.influences], ["skills/loop"])
 
     def test_declared_skills_may_be_cited_unpinned_in_prose(self):
-        cite = "\nSee [loop]({0}/blob/main/skills/loop/SKILL.md) and [example]({1}/blob/main/skills/example/SKILL.md).\n"
+        cite = (
+            "\nSee [loop]({0}/blob/main/skills/loop/SKILL.md) and "
+            "[example]({1}/blob/main/skills/example/SKILL.md).\n"
+        )
         doc = intent_docs.parse(
             DOC
             + cite.format(TSTACK, "https://github.com/mattpocock/skills")
@@ -111,10 +117,11 @@ class Parse(unittest.TestCase):
         self.assertEqual(len(doc.influences), 1)
 
     def test_pinned_links_to_other_upstream_files_are_cited_files(self):
-        playbook = "\nSee the [plan]({}/blob/{}/skills/loop/playbooks/plan.md#steps) and [notes]({}/blob/main/NOTES.md).\n"
-        fenced = "\n```\n[x]({}/blob/{}/skills/loop/fenced.md)\n```\n".format(
-            TSTACK, PIN
+        playbook = (
+            "\nSee the [plan]({}/blob/{}/skills/loop/playbooks/plan.md#steps) and "
+            "[notes]({}/blob/main/NOTES.md).\n"
         )
+        fenced = f"\n```\n[x]({TSTACK}/blob/{PIN}/skills/loop/fenced.md)\n```\n"
         doc = intent_docs.parse(DOC + playbook.format(TSTACK, PIN, TSTACK) * 2 + fenced)
         self.assertEqual(
             doc.cited,
@@ -157,7 +164,8 @@ class Parse(unittest.TestCase):
                 DOC
                 + UPSTREAM.replace(
                     "### Desired differences",
-                    "[b](https://github.com/mattpocock/skills/blob/main/b/SKILL.md)\n\n### Desired differences",
+                    "[b](https://github.com/mattpocock/skills/blob/main/b/SKILL.md)\n\n"
+                    "### Desired differences",
                 ),
                 "unambiguous",
             ),
@@ -231,7 +239,7 @@ class Parse(unittest.TestCase):
                 "cite each upstream file at one pin",
             ),
             (
-                DOC + "\n[a]({}/blob/{}/../plan.md)\n".format(TSTACK, PIN),
+                DOC + f"\n[a]({TSTACK}/blob/{PIN}/../plan.md)\n",
                 "invalid cited file path",
             ),
         ]:
@@ -262,9 +270,7 @@ class Parse(unittest.TestCase):
 class WithPins(unittest.TestCase):
     def test_repins_only_the_named_repositorys_influences(self):
         matt = "https://github.com/mattpocock/skills"
-        other = "- [grill]({}/blob/{}/skills/grill/SKILL.md): the interview.\n".format(
-            matt, PIN
-        )
+        other = f"- [grill]({matt}/blob/{PIN}/skills/grill/SKILL.md): the interview.\n"
         text = DOC + UPSTREAM + INFLUENCES + other
         target = "e" * 40
         updated = intent_docs.with_pins(intent_docs.parse(text), matt, target)
@@ -277,7 +283,7 @@ class WithPins(unittest.TestCase):
         self.assertEqual(intent_docs.with_pins(doc, matt, target), updated)
 
     def test_repins_cited_files_anywhere_in_prose_but_not_in_fences(self):
-        cite = "[plan]({}/blob/{}/skills/loop/playbooks/plan.md)".format(TSTACK, PIN)
+        cite = f"[plan]({TSTACK}/blob/{PIN}/skills/loop/playbooks/plan.md)"
         text = (
             DOC.replace("An example skill.", "An example skill after the " + cite + ".")
             + INFLUENCES
@@ -331,7 +337,8 @@ class WithDiff(unittest.TestCase):
             intent_docs.parse(text), None, [("SKILL.md", "+new\n")]
         )
         self.assertIn(
-            "Compared with the working-tree [`widget`](../../skills/widget/SKILL.md) files.",
+            "Compared with the working-tree [`widget`](../../skills/widget/SKILL.md) "
+            "files.",
             updated,
         )
         self.assertIn("kept current by the pre-commit check", updated)

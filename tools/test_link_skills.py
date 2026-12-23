@@ -1,17 +1,21 @@
+# pyright: standard
 """Exercise the link-skills internal skill's script in temporary folders."""
 
+import importlib.machinery
 import importlib.util
 import os
-from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from pathlib import Path
 
 SCRIPT = (
     Path(__file__).resolve().parents[1]
     / ".agents/skills/link-skills/scripts/link_skills.py"
 )
 SPEC = importlib.util.spec_from_file_location("link_skills", SCRIPT)
+if SPEC is None or not isinstance(SPEC.loader, importlib.machinery.SourceFileLoader):
+    raise ImportError("cannot load link_skills.py")
 linker = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(linker)
 
@@ -31,10 +35,10 @@ class Sync(unittest.TestCase):
     def add_skill(self, name):
         (self.repo / "skills" / name).mkdir(parents=True)
         (self.repo / "skills" / name / "SKILL.md").write_text(
-            "---\nname: {}\n---\n".format(name)
+            f"---\nname: {name}\n---\n"
         )
 
-    def sync(self, dry_run=False):
+    def sync(self, *, dry_run=False):
         return linker.sync(self.repo, self.hub, [self.agent], dry_run)
 
     def test_links_each_skill_through_the_hub_so_edits_are_live(self):
@@ -51,7 +55,7 @@ class Sync(unittest.TestCase):
     def test_removes_links_left_by_a_renamed_skill(self):
         self.sync()
         (self.repo / "skills/beta").rename(self.repo / "skills/gamma")
-        actions, warnings = self.sync()
+        _actions, warnings = self.sync()
         self.assertEqual(warnings, [])
         self.assertFalse(os.path.lexists(str(self.hub / "beta")))
         self.assertFalse(os.path.lexists(str(self.agent / "beta")))
@@ -61,8 +65,8 @@ class Sync(unittest.TestCase):
         (self.hub / "alpha").mkdir(parents=True)
         elsewhere = self.root / "elsewhere"
         elsewhere.mkdir()
-        os.symlink(str(elsewhere), str(self.hub / "beta"))
-        os.symlink(str(self.root / "gone"), str(self.hub / "foreign"))
+        (self.hub / "beta").symlink_to(elsewhere)
+        (self.hub / "foreign").symlink_to(self.root / "gone")
         _, warnings = self.sync()
         self.assertEqual(len(warnings), 2)
         self.assertTrue(

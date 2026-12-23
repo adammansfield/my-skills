@@ -1,20 +1,28 @@
+# pyright: standard
 """Exercise the report-skill-usage internal skill's script on synthetic session logs."""
 
-from datetime import datetime, timezone
+import importlib.machinery
 import importlib.util
 import json
 import os
-from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+if sys.platform == "win32":
+    import _winapi
 
 SCRIPT = (
     Path(__file__).resolve().parents[1]
     / ".agents/skills/report-skill-usage/scripts/skill_usage.py"
 )
 SPEC = importlib.util.spec_from_file_location("skill_usage", SCRIPT)
+if SPEC is None or not isinstance(SPEC.loader, importlib.machinery.SourceFileLoader):
+    raise ImportError("cannot load skill_usage.py")
 usage = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(usage)
 
@@ -30,7 +38,7 @@ def write_jsonl(path, entries):
     )
 
 
-def marker(base, session, time, tool_use=None, sidechain=False):
+def marker(base, session, time, tool_use=None, *, sidechain=False):
     """The meta entry Claude Code writes when a skill loads."""
     entry = {
         "type": "user",
@@ -42,9 +50,7 @@ def marker(base, session, time, tool_use=None, sidechain=False):
         "cwd": "/work/sample-project",
         "message": {
             "role": "user",
-            "content": [
-                {"type": "text", "text": "{} {}\n\nbody".format(usage.MARKER, base)}
-            ],
+            "content": [{"type": "text", "text": f"{usage.MARKER} {base}\n\nbody"}],
         },
     }
     if tool_use:
@@ -61,14 +67,13 @@ def user_text(text, time):
 
 
 def link(path, target):
-    """Link a folder, as a symlink or else a Windows junction; skip the test if neither works."""
+    """Link a folder, as a symlink or else a Windows junction; skip the test if neither
+    works."""
     try:
-        os.symlink(str(target), str(path), target_is_directory=True)
-    except OSError:
-        if os.name != "nt":
-            raise unittest.SkipTest("cannot create folder links here")
-        import _winapi
-
+        path.symlink_to(target, target_is_directory=True)
+    except OSError as error:
+        if sys.platform != "win32":
+            raise unittest.SkipTest("cannot create folder links here") from error
         _winapi.CreateJunction(str(target), str(path))
 
 
@@ -85,18 +90,18 @@ class Report(unittest.TestCase):
         self.add_skill("idle")
         self.projects = self.home / ".claude" / "projects" / "sample-project"
 
-    def add_skill(self, name, explicit_only=False):
+    def add_skill(self, name, *, explicit_only=False):
         folder = self.skills / name
         folder.mkdir(parents=True)
         extra = "disable-model-invocation: true\n" if explicit_only else ""
         (folder / "SKILL.md").write_text(
-            "---\nname: {}\n{}---\n".format(name, extra), encoding="utf-8"
+            f"---\nname: {name}\n{extra}---\n", encoding="utf-8"
         )
 
     def report(self, environ=None, **changes):
-        options = usage.Options(None, None, None, None, "", "", False)._replace(
-            **changes
-        )
+        options = usage.Options(
+            None, None, None, None, "", "", with_prompt=False
+        )._replace(**changes)
         return usage.build_report(
             options, self.home, environ or {}, self.root / "no-repo", NOW
         )
@@ -221,9 +226,9 @@ class Report(unittest.TestCase):
             / "2026"
             / "06"
             / "01"
-            / "rollout-{}-{}.jsonl".format(name, session)
+            / f"rollout-{name}-{session}.jsonl"
         )
-        write_jsonl(path, [{"type": "session_meta", "payload": meta}] + entries)
+        write_jsonl(path, [{"type": "session_meta", "payload": meta}, *entries])
 
     def codex_call(self, command, call_id, time="2026-06-01T10:05:00Z"):
         payload = {
@@ -251,25 +256,21 @@ class Report(unittest.TestCase):
             main,
             [
                 self.codex_user(
-                    "<skill>\n<name>alpha</name>\n<path>{}/alpha/SKILL.md</path>\n---".format(
-                        skills
-                    )
+                    f"<skill>\n<name>alpha</name>\n<path>{skills}/alpha/SKILL.md</path>\n---"
                 ),
                 # Quoting the block format in a message is not a load.
                 self.codex_user(
                     "The format is <skill><name>quoted</name><path>x/SKILL.md</path>."
                 ),
                 self.codex_call(
-                    "Get-Content -Raw '{}/gamma/SKILL.md'".format(skills), "call_1"
+                    f"Get-Content -Raw '{skills}/gamma/SKILL.md'", "call_1"
                 ),
                 self.codex_call(
                     "Get-Content '/work/repo/skills/beta/SKILL.md'", "call_2"
                 ),
+                self.codex_call(f"rg --files -g '*/SKILL.md' {skills}", "call_3"),
                 self.codex_call(
-                    "rg --files -g '*/SKILL.md' {}".format(skills), "call_3"
-                ),
-                self.codex_call(
-                    "Get-Content '{}/beta/SKILL.md'; git status".format(skills),
+                    f"Get-Content '{skills}/beta/SKILL.md'; git status",
                     "call_4",
                 ),
             ],
@@ -277,7 +278,7 @@ class Report(unittest.TestCase):
         self.codex_rollout(
             "b",
             child,
-            [self.codex_call("cat {}/gamma/SKILL.md".format(skills), "call_5")],
+            [self.codex_call(f"cat {skills}/gamma/SKILL.md", "call_5")],
             parent=main,
         )
         rows = self.installed(self.report())
@@ -325,22 +326,24 @@ class Report(unittest.TestCase):
             {"nativeThreadRef": {"driver": driver, "nativeId": session}}
         )
         db.execute(
-            "INSERT INTO orchestration_v2_projection_provider_threads VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO orchestration_v2_projection_provider_threads "
+            "VALUES (?, ?, ?, ?, ?)",
             ("p-" + thread, thread, driver, driver + "Instance", payload),
         )
 
-    def t3_item(self, db, item, thread, kind, payload, status="completed"):
+    def t3_item(self, db, item, thread, kind, payload):
         payload = json.dumps(
             dict(payload, startedAt="2026-06-01T09:00:00Z"), separators=(",", ":")
         )
         db.execute(
-            "INSERT INTO orchestration_v2_projection_turn_items VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO orchestration_v2_projection_turn_items "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 item,
                 thread,
                 "p-" + thread,
                 kind,
-                status,
+                "completed",
                 "2026-06-01T09:00:00Z",
                 payload,
             ),
@@ -399,9 +402,7 @@ class Report(unittest.TestCase):
         self.t3_item(
             db, "i5", "t-child", "dynamic_tool", dict(skill, input={"skill": "gamma"})
         )
-        read = "pwsh -Command \"Get-Content '{}/idle/SKILL.md'\"".format(
-            self.skills.as_posix()
-        )
+        read = f"pwsh -Command \"Get-Content '{self.skills.as_posix()}/idle/SKILL.md'\""
         self.t3_item(
             db, "i6", "t-codex", "command_execution", {"input": read, "exitCode": 0}
         )
@@ -481,8 +482,14 @@ class Report(unittest.TestCase):
             ["add", "."],
             [*identity, "commit", "-qm", "Add alpha"],
         ):
-            subprocess.run(["git", "-C", str(repo), *args], check=True, env=env)
-        options = usage.Options(None, None, [repo / "skills"], None, "", "", False)
+            subprocess.run(
+                ["git", "-C", str(repo), *args],  # noqa: S607 - Git from PATH, as in the script
+                check=True,
+                env=env,
+            )
+        options = usage.Options(
+            None, None, [repo / "skills"], None, "", "", with_prompt=False
+        )
         report = usage.build_report(options, self.home, {}, repo, NOW)
         self.assertTrue(
             report["installed"][0]["added"].startswith("2026-01-02T03:04:05")

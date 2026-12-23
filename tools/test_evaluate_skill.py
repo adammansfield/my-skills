@@ -1,13 +1,14 @@
+# pyright: standard
 """Exercise the evaluator against synthetic history only."""
 
 import json
 import os
 import sqlite3
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 from test_skill_usage import link, marker, usage, user_text, write_jsonl
 
@@ -49,6 +50,7 @@ class Evidence(unittest.TestCase):
             capture_output=True,
             encoding="utf-8",
             timeout=20,
+            check=False,
         )
 
     def evidence(self, *args):
@@ -78,7 +80,7 @@ class Evidence(unittest.TestCase):
         write_jsonl(
             self.root / "claude/projects/s1/subagents/agent-a.jsonl",
             [
-                marker(self.skill, "s1", TIME, "tool2", True),
+                marker(self.skill, "s1", TIME, "tool2", sidechain=True),
                 user_text("other branch", TIME),
             ],
         )
@@ -222,7 +224,8 @@ class Evidence(unittest.TestCase):
             db.execute("CREATE TABLE {} ({})".format(table, ", ".join(columns)))
         for session in ("live", "lost"):
             db.execute(
-                "INSERT INTO {} VALUES (?,?,?,?,?)".format(usage.T3_PROVIDER_THREADS),
+                # The table names are the script's constants, not input.
+                f"INSERT INTO {usage.T3_PROVIDER_THREADS} VALUES (?,?,?,?,?)",  # noqa: S608
                 (
                     session,
                     "shared",
@@ -238,7 +241,7 @@ class Evidence(unittest.TestCase):
             ("d", "lost", "user_message", "please retry"),
         ]:
             db.execute(
-                "INSERT INTO {} VALUES (?,?,?,?,?,?,?)".format(usage.T3_ITEMS),
+                f"INSERT INTO {usage.T3_ITEMS} VALUES (?,?,?,?,?,?,?)",  # noqa: S608
                 (
                     item,
                     "shared",
@@ -250,7 +253,7 @@ class Evidence(unittest.TestCase):
                 ),
             )
         db.execute(
-            "INSERT INTO {} VALUES (?,?,?,?,?,?,?)".format(usage.T3_ITEMS),
+            f"INSERT INTO {usage.T3_ITEMS} VALUES (?,?,?,?,?,?,?)",  # noqa: S608
             ("e", "shared", "lost", "assistant_message", "completed", TIME, "{"),
         )
         db.commit()
@@ -270,7 +273,7 @@ class Evidence(unittest.TestCase):
 
     def git(self, *args):
         return subprocess.check_output(
-            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *args],
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *args],  # noqa: S607 - Git from PATH, as in the scripts
             cwd=self.root,
             encoding="utf-8",
         ).strip()
@@ -362,7 +365,7 @@ class Freeze(unittest.TestCase):
 
     def git(self, *args):
         return subprocess.check_output(
-            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *args],
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *args],  # noqa: S607 - Git from PATH, as in the scripts
             cwd=self.root,
             encoding="utf-8",
         ).strip()
@@ -380,6 +383,7 @@ class Freeze(unittest.TestCase):
                 TEMP=str(self.root.parent),
                 TMP=str(self.root.parent),
             ),
+            check=False,
         )
 
     def test_isolates_old_and_working_files_without_changing_checkout_or_index(self):

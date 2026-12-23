@@ -1,18 +1,21 @@
-"""Exercise the upstream change report in-process, with upstream commits as in-memory trees."""
+# pyright: standard
+"""Exercise the upstream change report in-process, with upstream commits as in-memory
+trees."""
 
+import importlib.machinery
 import importlib.util
-from pathlib import Path
 import unittest
-
+from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
     "upstream_changes", Path(__file__).with_name("upstream_changes.py")
 )
+if SPEC is None or not isinstance(SPEC.loader, importlib.machinery.SourceFileLoader):
+    raise ImportError("cannot load upstream_changes.py")
 changes = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(changes)
 import catalog  # noqa: E402  (tools/ is on the path, as the module's callers need)
 from repo import MemoryTree  # noqa: E402
-
 
 MATT = "https://github.com/mattpocock/skills"
 OTHER = "https://github.com/example-org/agent-skills"
@@ -27,15 +30,16 @@ SOURCE, LOOP, PLAYBOOK = (
 def doc(upstream=None, influences=(), cited=()):
     text = "# Skill\n\nA skill.\n\n## Invocation\n\nExplicit.\n"
     for path, pin in cited:
-        text += "\nSee the [playbook]({}/blob/{}/{}).\n".format(MATT, pin, path)
+        text += f"\nSee the [playbook]({MATT}/blob/{pin}/{path}).\n"
     if upstream:
         text += (
-            "\n## Upstream\n\n### Sources\n\n[source]({}/blob/main/{}/SKILL.md)\n\n### Diff\n\n"
-            "[baseline]({}/commit/{})\n"
-        ).format(MATT, SOURCE, MATT, upstream)
+            "\n## Upstream\n\n### Sources\n\n"
+            f"[source]({MATT}/blob/main/{SOURCE}/SKILL.md)\n\n### Diff\n\n"
+            f"[baseline]({MATT}/commit/{upstream})\n"
+        )
     if influences:
         text += "\n## Influences\n\n" + "".join(
-            "- [loop]({}/blob/{}/{}/SKILL.md): the loop.\n".format(repo, pin, LOOP)
+            f"- [loop]({repo}/blob/{pin}/{LOOP}/SKILL.md): the loop.\n"
             for repo, pin in influences
         )
     return text
@@ -94,7 +98,7 @@ class Report(unittest.TestCase):
 
     def report(self, url=MATT, target=TARGET):
         selected = catalog.read(
-            MemoryTree({"docs/skills/{}.md".format(n): t for n, t in self.docs.items()})
+            MemoryTree({f"docs/skills/{n}.md": t for n, t in self.docs.items()})
         ).tracked()
         return changes.compare(
             selected,
@@ -120,7 +124,7 @@ class Report(unittest.TestCase):
         )
         self.assertIn("-run()\n+run(twice=True)\n", source["files"][0]["patch"])
         self.assertEqual(
-            source["commits"], [dict(sha=TARGET, subject="Run twice", new=True)]
+            source["commits"], [{"sha": TARGET, "subject": "Run twice", "new": True}]
         )
         self.assertEqual(
             report["messages"], {TARGET: "Run twice\n\nThe script missed retries."}
@@ -204,7 +208,7 @@ class Report(unittest.TestCase):
 
     def test_long_patches_are_cut_off_and_marked(self):
         self.trees[TARGET][SOURCE + "/SKILL.md"] = "".join(
-            "Line {}.\n".format(n) for n in range(1000)
+            f"Line {n}.\n" for n in range(1000)
         )
         self.history.log[-1][2].append(SOURCE + "/SKILL.md")
         files = self.report()["sources"][0]["files"]

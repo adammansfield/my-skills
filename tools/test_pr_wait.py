@@ -1,14 +1,18 @@
-"""Exercise the babysit-pr watcher's pure logic and its cross-platform lock, using only stdlib."""
+# pyright: standard
+"""Exercise the babysit-pr watcher's pure logic and its cross-platform lock, using only
+stdlib."""
+
+from __future__ import annotations
 
 import contextlib
+import importlib.machinery
 import importlib.util
 import io
-from pathlib import Path
 import sys
 import tempfile
 import unittest
 import unittest.mock
-
+from pathlib import Path
 
 SCRIPT = (
     Path(__file__).resolve().parent.parent
@@ -18,34 +22,40 @@ SCRIPT = (
     / "pr_wait.py"
 )
 SPEC = importlib.util.spec_from_file_location("pr_wait", SCRIPT)
+if SPEC is None or not isinstance(SPEC.loader, importlib.machinery.SourceFileLoader):
+    raise ImportError("cannot load pr_wait.py")
 pr_wait = importlib.util.module_from_spec(SPEC)
 sys.modules["pr_wait"] = pr_wait  # dataclasses resolve annotations through sys.modules
 SPEC.loader.exec_module(pr_wait)
 
 
 def pull_request(**changes):
-    fields = dict(
-        url="https://github.com/o/r/pull/7",
-        state="OPEN",
-        head="abcdef1234",
-        base="main",
-        base_oid="base123",
-        merge_state="CLEAN",
-        review_decision="",
-        is_draft=False,
-        mine=frozenset({"me"}),
-        comments=[],
-        reviews=[],
-        threads=[],
-    )
+    fields = {
+        "url": "https://github.com/o/r/pull/7",
+        "state": "OPEN",
+        "head": "abcdef1234",
+        "base": "main",
+        "base_oid": "base123",
+        "merge_state": "CLEAN",
+        "review_decision": "",
+        "is_draft": False,
+        "mine": frozenset({"me"}),
+        "comments": [],
+        "reviews": [],
+        "threads": [],
+    }
     fields.update(changes)
     return pr_wait.PullRequest(**fields)
 
 
 def gate(**changes):
-    fields = dict(
-        green=True, fail_lines=[], bots_pending=[], unresolved=[], summary="2 pass"
-    )
+    fields = {
+        "green": True,
+        "fail_lines": [],
+        "bots_pending": [],
+        "unresolved": [],
+        "summary": "2 pass",
+    }
     fields.update(changes)
     return pr_wait.Gate(**fields)
 
@@ -164,10 +174,16 @@ class DecideTest(unittest.TestCase):
 
     def test_requested_changes_name_the_reviewers_and_mark_bots(self):
         reviews = [
-            pr_wait.Note("r1", "u1", "", "ana", False, state="CHANGES_REQUESTED"),
-            pr_wait.Note("r2", "u2", "", "ana", False, state="APPROVED"),
-            pr_wait.Note("r3", "u3", "", "bob", False, state="CHANGES_REQUESTED"),
-            pr_wait.Note("r4", "u4", "", "lint-bot", True, state="CHANGES_REQUESTED"),
+            pr_wait.Note(
+                "r1", "u1", "", "ana", is_bot=False, state="CHANGES_REQUESTED"
+            ),
+            pr_wait.Note("r2", "u2", "", "ana", is_bot=False, state="APPROVED"),
+            pr_wait.Note(
+                "r3", "u3", "", "bob", is_bot=False, state="CHANGES_REQUESTED"
+            ),
+            pr_wait.Note(
+                "r4", "u4", "", "lint-bot", is_bot=True, state="CHANGES_REQUESTED"
+            ),
         ]
         pr = pull_request(review_decision="CHANGES_REQUESTED", reviews=reviews)
         outcome = pr_wait.decide("ready", pr, gate())
@@ -278,7 +294,7 @@ class FakeGh:
         self.checks = checks
         self.reviews = list(reviews)
         self.merge_state = "CLEAN"
-        self.review_decision = None
+        self.review_decision: str | None = None
 
     def run(self, args, allow=(0,)):
         if args[:2] == ["api", "graphql"]:
@@ -430,20 +446,22 @@ class WatcherTest(unittest.TestCase):
         gh.checks[1]["bucket"] = "pass"  # a finished CI job is not the bot's review
         self.assertEqual(self.watch(gh, polls=3, bots=["copilot"])[0], None)
         watcher = pr_wait.Watcher(gh, "o/r", 7, "ready", 5, bots=["copilot"])
-        human = pr_wait.Note("c1", "u", "", "copilot-fan", False)
+        human = pr_wait.Note("c1", "u", "", "copilot-fan", is_bot=False)
         self.assertIsNone(watcher.bot_of(human))
         self.assertEqual(
-            watcher.bot_of(pr_wait.Note("c2", "u", "", "copilot-reviewer", True)),
+            watcher.bot_of(
+                pr_wait.Note("c2", "u", "", "copilot-reviewer", is_bot=True)
+            ),
             "copilot",
         )
 
     def test_a_person_is_never_taken_for_a_known_bot(self):
         watcher = pr_wait.Watcher(FakeGh([]), "o/r", 7, "ready", 5)
         self.assertIsNone(
-            watcher.bot_of(pr_wait.Note("c1", "u", "", "greptile-fan", False))
+            watcher.bot_of(pr_wait.Note("c1", "u", "", "greptile-fan", is_bot=False))
         )
         self.assertEqual(
-            watcher.bot_of(pr_wait.Note("c2", "u", "", "greptile-apps", True)),
+            watcher.bot_of(pr_wait.Note("c2", "u", "", "greptile-apps", is_bot=True)),
             "greptile",
         )
         gh = FakeGh([{"name": "ci", "bucket": "pass"}])
@@ -511,6 +529,7 @@ class WatcherTest(unittest.TestCase):
             except SystemExit as stop:
                 return stop.code, out.getvalue().splitlines()
         self.fail("run_once returned")
+        return None
 
     def test_once_reports_ready_or_what_the_pr_still_waits_for(self):
         self.assertEqual(self.once(FakeGh([{"name": "ci", "bucket": "pass"}]))[0], 0)

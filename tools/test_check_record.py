@@ -1,19 +1,21 @@
+# pyright: standard
 """Exercise Check record rules in-process, with records as plain dicts."""
 
-from datetime import datetime, timedelta, timezone
+import importlib.machinery
 import importlib.util
-from pathlib import Path
 import unittest
-
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
     "check_record", Path(__file__).with_name("check_record.py")
 )
+if SPEC is None or not isinstance(SPEC.loader, importlib.machinery.SourceFileLoader):
+    raise ImportError("cannot load check_record.py")
 check_record = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(check_record)
 import catalog  # noqa: E402  (tools/ is on the path, as check_record's own imports need)
 from repo import MemoryTree  # noqa: E402
-
 
 MATT = "https://github.com/mattpocock/skills"
 OTHER = "https://github.com/example-org/agent-skills"
@@ -23,15 +25,16 @@ NOW = datetime(2026, 11, 10, tzinfo=timezone.utc)
 
 def doc(source_link, diff):
     return (
-        "# Skill\n\nA skill.\n\n## Invocation\n\nExplicit.\n\n## Upstream\n\n### Sources\n\n"
-        "[source]({})\n\n### Diff\n\n{}\n".format(source_link, diff)
+        "# Skill\n\nA skill.\n\n## Invocation\n\nExplicit.\n\n"
+        "## Upstream\n\n### Sources\n\n"
+        f"[source]({source_link})\n\n### Diff\n\n{diff}\n"
     )
 
 
 def external(repo=MATT, baseline="a" * 40):
     return doc(
         repo + "/blob/main/skills/example/SKILL.md",
-        "[baseline]({}/commit/{})".format(repo, baseline),
+        f"[baseline]({repo}/commit/{baseline})",
     )
 
 
@@ -39,16 +42,13 @@ def influenced(repo=OTHER, pin="d" * 40, base=None):
     text = base or "# Skill\n\nA skill.\n\n## Invocation\n\nExplicit.\n"
     return (
         text
-        + "\n## Influences\n\n- [loop]({}/blob/{}/skills/loop/SKILL.md): the loop.\n".format(
-            repo, pin
-        )
+        + "\n## Influences\n\n"
+        + f"- [loop]({repo}/blob/{pin}/skills/loop/SKILL.md): the loop.\n"
     )
 
 
 def in_repo(source):
-    return doc(
-        "../../skills/{}/SKILL.md".format(source), "Compared with the working tree."
-    )
+    return doc(f"../../skills/{source}/SKILL.md", "Compared with the working tree.")
 
 
 class CheckRecord(unittest.TestCase):
@@ -57,7 +57,7 @@ class CheckRecord(unittest.TestCase):
 
     def adapted(self):
         return catalog.read(
-            MemoryTree({"docs/skills/{}.md".format(n): t for n, t in self.docs.items()})
+            MemoryTree({f"docs/skills/{n}.md": t for n, t in self.docs.items()})
         ).tracked()
 
     def status(self, records, now=NOW):
@@ -72,15 +72,15 @@ class CheckRecord(unittest.TestCase):
         self.assertEqual(
             status["upstreams"],
             [
-                dict(
-                    url=MATT,
-                    due=True,
-                    checked_at=None,
-                    upstream_sha=None,
-                    skills=["widget"],
-                    due_entries=[],
-                    reason="no check recorded",
-                )
+                {
+                    "url": MATT,
+                    "due": True,
+                    "checked_at": None,
+                    "upstream_sha": None,
+                    "skills": ["widget"],
+                    "due_entries": [],
+                    "reason": "no check recorded",
+                }
             ],
         )
         self.assertEqual(status["skills"], ["widget"])
@@ -108,12 +108,12 @@ class CheckRecord(unittest.TestCase):
         self.assertEqual(
             upstream["due_entries"],
             [
-                dict(
-                    skill="widget",
-                    kind="upstream",
-                    source="skills/example",
-                    reason="baseline or pin changed since the check",
-                )
+                {
+                    "skill": "widget",
+                    "kind": "upstream",
+                    "source": "skills/example",
+                    "reason": "baseline or pin changed since the check",
+                }
             ],
         )
 
@@ -132,12 +132,12 @@ class CheckRecord(unittest.TestCase):
         self.assertEqual(
             self.status(records)["upstreams"][0]["due_entries"],
             [
-                dict(
-                    skill="council",
-                    kind="influence",
-                    source="skills/loop",
-                    reason="not checked before",
-                )
+                {
+                    "skill": "council",
+                    "kind": "influence",
+                    "source": "skills/loop",
+                    "reason": "not checked before",
+                }
             ],
         )
 
@@ -196,7 +196,10 @@ class CheckRecord(unittest.TestCase):
         self.assertFalse(self.status(self.record(self.record(), OTHER))["due"])
 
     def test_a_cited_file_makes_its_repository_due_and_its_pin_part_of_the_scope(self):
-        cite = "# Skill\n\nA skill after the [plan]({}/blob/{}/skills/loop/plan.md).\n\n## Invocation\n\nExplicit.\n"
+        cite = (
+            "# Skill\n\nA skill after the [plan]({}/blob/{}/skills/loop/plan.md).\n\n"
+            "## Invocation\n\nExplicit.\n"
+        )
         self.docs = {"planner": cite.format(OTHER, "d" * 40)}
         self.assertEqual(
             [(u["url"], u["skills"]) for u in self.status({})["upstreams"]],
