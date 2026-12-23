@@ -26,12 +26,13 @@ Follow the implicit user- and model-invoked pattern in [skill mechanics](../../s
     - _Why:_ upstream needs at least one check, so in a repository without CI it never reports green and prints nothing. Checks register some seconds after a push, so the watcher cannot tell "no CI" from "not yet". Treating silence as green after a timeout could merge a change before its CI starts. Only the agent can read the repository's CI setup, so it decides, and the minute only bounds how long the watcher waits before asking.
   - `--once` polls twice, `--interval` apart, prints the events since the previous run and exits 0 or 1 as usual, or 3 with a last line saying what the PR still waits for. Exit 3 does not mean nothing needs action: the agent still acts on the event lines before the last line and on a last line that asks about `--no-ci`. An outage that outlasts `gh`'s own retries also exits 3, asking the agent to run again; other GitHub errors exit 1. An otherwise-ready head that GitHub reports `BLOCKED` is polled until the grace runs out, and the six-hour stale-state reset does not apply.
     - _Why:_ T3 Code wakes the agent itself, so the script only judges readiness. Two polls are the least that pass the rule that two identical polls show a set of checks has settled. Nothing wakes the agent again for a PR held by a branch rule, so `--once` must reach the blocked verdict itself. A wait for a human review often lasts longer than six hours, and resetting would record the event that caused the wake as baseline instead of printing it. An outage is not the PR needing action, and no wake may follow to judge it, so the agent runs again rather than reporting the PR blocked.
-  - It exits with a message on stdout below Python 3.11.
+  - It exits with a message on stdout below Python 3.9, its floor and the repository's.
     - _Why:_ the `py` launcher can pick an older interpreter, whose import error a monitor would never show.
+    - _Why:_ 3.9 is the `python3` that macOS's Command Line Tools install, the floor [Cross-Platform Scripting](cross-platform-scripting.md) defaults to. The script's first floor, 3.11, left macOS and Ubuntu 22.04 users unable to run it without installing Python, though nothing in it needed 3.11.
   - It runs `gh` by full path with a timeout, reads text as UTF-8, and narrows GitHub's JSON field by field, treating a missing or mistyped field as empty.
     - _Why:_ these are the [Cross-Platform Scripting](cross-platform-scripting.md) rules for scripts that skills ship; strict Pyright cannot check untyped JSON.
   - It is a `.py` file named `pr_wait.py`.
-    - _Why:_ Windows runs scripts by extension, and Ruff rejects a hyphen in a module name. Its tests live in `tools/test_pr_wait.py` so the repository's test suite runs them; they skip below Python 3.11, the script's floor.
+    - _Why:_ Windows runs scripts by extension, and Ruff rejects a hyphen in a module name. Its tests live in `tools/test_pr_wait.py` so the repository's test suite runs them.
 
 ## Influences
 

@@ -1,4 +1,4 @@
-"""Decide when each external upstream's check is due, from Check records. Python 3.8+, standard library only.
+"""Decide when each external upstream's check is due, from Check records. Python 3.9+, standard library only.
 
 A Check record notes, for one external upstream, when it was last compared, at which upstream
 commit, and each entry that comparison covered: a skill, the kind of source it draws on

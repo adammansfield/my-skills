@@ -2,7 +2,7 @@
 # pyright: strict
 """Report how often installed agent skills are used, from local session logs.
 
-Python 3.8+, standard library only. Reads Claude Code transcripts, Codex rollouts and,
+Python 3.9+, standard library only. Reads Claude Code transcripts, Codex rollouts and,
 when T3 Code is installed, its thread store, which keeps loads older than Claude Code's
 transcripts. Keeps no state between runs. Prints the report as JSON on stdout.
 """

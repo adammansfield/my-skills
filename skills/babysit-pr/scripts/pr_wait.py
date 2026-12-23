@@ -52,7 +52,7 @@ Exit codes
      branch rule (BLOCKED for three polls in a row that are otherwise ready),
      no CI check registered for a minute without --no-ci, or GitHub stayed
      unreachable
-  2  bad arguments, unknown PR, gh missing, Python older than 3.11, or another
+  2  bad arguments, unknown PR, gh missing, Python older than 3.9, or another
      pr_wait already watches this PR
   3  with --once, the condition is not met yet and nothing ends the watch, or
      GitHub could not be reached; the event lines printed before the last line,
@@ -84,6 +84,8 @@ PR records what already exists and reports only what comes after; so does a run
 whose state is over six hours old, except with --once.
 """
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import html
@@ -94,20 +96,22 @@ import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import NoReturn, TextIO, cast
+from typing import TYPE_CHECKING, NoReturn, TextIO, cast
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 if sys.platform == "win32":
     import msvcrt
 else:
     import fcntl
 
-# The checks target 3.11, but a launcher can pick an older interpreter, which
-# would fail on the annotations below with a traceback a monitor never shows.
-if sys.version_info < (3, 11):  # noqa: UP036
-    print("pr_wait: needs Python 3.11 or newer", flush=True)
+# The checks target 3.9, but a launcher can pick an older interpreter, which
+# would fail on the generic aliases below with a traceback a monitor never shows.
+if sys.version_info < (3, 9):  # noqa: UP036
+    print("pr_wait: needs Python 3.9 or newer", flush=True)
     sys.exit(2)
 
 GATING_BOTS = ("greptile", "macroscope")
@@ -788,7 +792,8 @@ class Watcher:
         for path, jq in sources:
             try:
                 names.update(self.gh.lines(["api", path, "--jq", jq]))
-            except GhError as error:
+            # Each call is a network round trip; the handler's cost is noise.
+            except GhError as error:  # noqa: PERF203
                 # 404 means no protection, which is normal.
                 if "HTTP 404" not in str(error):
                     log(f"could not read required checks from {path}: {error}")

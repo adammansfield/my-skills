@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Link this checkout's skills into local agent skill folders, using Python 3.8+ and only the standard library.
+"""Link this checkout's skills into local agent skill folders, using Python 3.9+ and only the standard library.
 
 Each `skills/NAME` is linked from the hub (`~/.agents/skills/NAME`), and each hub entry from every agent
 folder, so edits in the checkout are live. Links left by renamed or removed skills are removed. Real

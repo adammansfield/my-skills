@@ -1,4 +1,4 @@
-"""Report what an external upstream changed in the sources skills here draw on. Python 3.8+, standard library only.
+"""Report what an external upstream changed in the sources skills here draw on. Python 3.9+, standard library only.
 
 A source is an adapted skill's upstream folder, an influence's folder, or a cited file, each
 compared from its baseline or pin to the check's target. Each changed source is reported once,

@@ -1,5 +1,5 @@
 """Read repository files from a tree: Git's index, the working directory, a commit, or memory.
-Python 3.8+, standard library only.
+Python 3.9+, standard library only.
 
 Every tree exposes `paths()` (sorted POSIX paths relative to the root), `read(path)`
 (UTF-8 text) and `link(path)` (a symlink's POSIX target, or None for anything else).

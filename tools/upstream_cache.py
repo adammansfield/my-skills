@@ -1,5 +1,5 @@
 """Keep a full bare clone of each external upstream in the clone's Git common directory.
-Python 3.8+, standard library only.
+Python 3.9+, standard library only.
 
 The Upstream cache is shared by every worktree of the clone, never tracked, and safe to delete:
 the next fetch rebuilds it. Upstream content is only ever read as Git objects; nothing is

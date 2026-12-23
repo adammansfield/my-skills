@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check skill metadata and intent docs using Python 3.8+ and Git, without dependencies."""
+"""Check skill metadata and intent docs using Python 3.9+ and Git, without dependencies."""
 
 import argparse
 import os

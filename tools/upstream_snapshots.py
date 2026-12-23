@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Refresh, check and sync Diff snapshots and pins, and report and record upstream checks.
-Python 3.8+, standard library only.
+Python 3.9+, standard library only.
 
 External upstreams are fetched into the Upstream cache (see upstream_cache); `--status` never
 touches the network. Deciding which upstream changes to adopt stays with the agent.

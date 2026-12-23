@@ -1,4 +1,4 @@
-"""Parse and validate intent docs (docs/skills/*.md). Python 3.8+, standard library only.
+"""Parse and validate intent docs (docs/skills/*.md). Python 3.9+, standard library only.
 
 An intent doc has one `# Skill Name` title, a description, one `## Invocation`
 section, and, for an adapted skill, one `## Upstream` section whose `### Sources`

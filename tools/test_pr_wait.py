@@ -11,13 +11,10 @@ import unittest.mock
 
 
 SCRIPT = Path(__file__).resolve().parent.parent / "skills" / "babysit-pr" / "scripts" / "pr_wait.py"
-# The script's floor is Python 3.11; the repository's checks run on 3.8 and newer.
-SUPPORTED = sys.version_info >= (3, 11)
-if SUPPORTED:
-    SPEC = importlib.util.spec_from_file_location("pr_wait", SCRIPT)
-    pr_wait = importlib.util.module_from_spec(SPEC)
-    sys.modules["pr_wait"] = pr_wait  # dataclasses resolve annotations through sys.modules
-    SPEC.loader.exec_module(pr_wait)
+SPEC = importlib.util.spec_from_file_location("pr_wait", SCRIPT)
+pr_wait = importlib.util.module_from_spec(SPEC)
+sys.modules["pr_wait"] = pr_wait  # dataclasses resolve annotations through sys.modules
+SPEC.loader.exec_module(pr_wait)
 
 
 def pull_request(**changes):
@@ -34,7 +31,6 @@ def gate(**changes):
     return pr_wait.Gate(**fields)
 
 
-@unittest.skipUnless(SUPPORTED, "pr_wait.py needs Python 3.11 or newer")
 class SplitTargetTest(unittest.TestCase):
     def test_reads_numbers_and_urls(self):
         self.assertEqual(pr_wait.split_target("#12", None), (None, 12))
@@ -48,7 +44,6 @@ class SplitTargetTest(unittest.TestCase):
                 pr_wait.split_target(raw, repo)
 
 
-@unittest.skipUnless(SUPPORTED, "pr_wait.py needs Python 3.11 or newer")
 class DecideTest(unittest.TestCase):
     def test_ready_when_every_condition_holds(self):
         outcome = pr_wait.decide("ready", pull_request(), gate())
@@ -109,7 +104,6 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(outcome.lines, ["blocked on abcdef1: changes requested by bob, lint-bot (bot)"])
 
 
-@unittest.skipUnless(SUPPORTED, "pr_wait.py needs Python 3.11 or newer")
 class ParseTest(unittest.TestCase):
     def test_missing_and_mistyped_fields_read_as_empty(self):
         payload = {"data": {"viewer": {"login": "me"}, "repository": {"pullRequest": {
@@ -135,7 +129,6 @@ class ParseTest(unittest.TestCase):
         self.assertEqual({name: c.bucket for name, c in checks.items()}, {"ci": "fail", "lint": "pending"})
 
 
-@unittest.skipUnless(SUPPORTED, "pr_wait.py needs Python 3.11 or newer")
 class CheckStateTest(unittest.TestCase):
     def check(self, name, bucket):
         return pr_wait.Check(name, bucket, "https://ci/" + name, "")
@@ -190,7 +183,6 @@ class FakeGh:
         return [line for line in self.run(args).stdout.splitlines() if line]
 
 
-@unittest.skipUnless(SUPPORTED, "pr_wait.py needs Python 3.11 or newer")
 class WatcherTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -392,7 +384,6 @@ class WatcherTest(unittest.TestCase):
         self.assertEqual((watcher.reported, watcher.summaries), (set(), {}))
 
 
-@unittest.skipUnless(SUPPORTED, "pr_wait.py needs Python 3.11 or newer")
 class LockTest(unittest.TestCase):
     def test_a_second_lock_on_the_same_file_fails_until_the_first_is_released(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,4 +1,4 @@
-"""Read every skill, internal skill and intent doc in a tree once. Python 3.8+, standard library only.
+"""Read every skill, internal skill and intent doc in a tree once. Python 3.9+, standard library only.
 
 `read(tree)` never raises for one bad file: a file that cannot be read or parsed becomes a
 problem on its own path, and the entry it belongs to carries None for what failed. Rules
