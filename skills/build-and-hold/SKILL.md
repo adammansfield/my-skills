@@ -48,7 +48,7 @@ Push nothing until the user asks for a change or a merge.
 - **A change or disagreement**, including a request to address their review on GitHub: convert the pull request to draft before investigating. When they point you to GitHub, read their unresolved review comments and requested changes. Make and prove the revision, push it, reply to each of their review comments through `leaving-pr-comments` and resolve each thread you addressed once your reply posts, mark the pull request ready, then repeat steps 6 and 7. If you find no change is needed, or cannot finish the revision, explain why and ask, keeping the pull request a draft until the user decides. If they keep the change as it is, mark the pull request ready and repeat steps 6 and 7.
 - **A question** about the change: answer it and leave the pull request as it is. If the answer leads to a change, handle it as a change.
 - **A request to merge**, such as "merge it": if you left the pull request a draft, mark it ready first. Follow `babysit-pr` with the merge requested, assessing the current head, and ask as below if it reports the pull request blocked. Once GitHub shows the merge, delete the branches this run created, report the merge commit, then follow `settle-thread`.
-- **The user merged or closed it** on GitHub: confirm that there, then follow `settle-thread`, which asks before deleting the branches this run created.
+- **The user merged or closed it** on GitHub: confirm that there, then follow `settle-thread`, which deletes the branches this run created once their work is on origin and asks about any others.
 
 If `settle-thread` is not available when a case calls for it, say so and leave the thread unsettled.
 

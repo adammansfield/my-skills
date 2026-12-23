@@ -52,7 +52,7 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
   - A change or disagreement, including a request to address the user's review on GitHub: convert the PR to draft before investigating, read the user's unresolved review comments and requested changes when pointed to GitHub, make and prove the revision, push, reply to each of the user's review comments through `leaving-pr-comments` and resolve each addressed thread once the reply posts, mark the PR ready, then repeat steps 6 and 7. If no change is needed, or the revision cannot be finished, explain why and ask, keeping the PR a draft until the user decides; if the user keeps the change as it is, mark the PR ready and repeat steps 6 and 7.
   - A question: answer it and leave the PR as it is, handling it as a change if the answer leads to one.
   - A request to merge, with "merge it" as the only example: mark a PR the agent left as a draft ready first, then follow `babysit-pr` with the merge requested on the current head, asking as in `## Asking the user` if it reports the PR blocked, and once GitHub shows the merge delete the run's branches, report the merge commit and follow `settle-thread`.
-  - The user merged or closed the PR on GitHub: confirm that there, then follow `settle-thread`, which asks before deleting the run's branches.
+  - The user merged or closed the PR on GitHub: confirm that there, then follow `settle-thread`, which deletes the run's branches once their work is on origin and asks about any others.
   - _Why:_ "nothing pushes without the user's go" follows Lauren's [Autopilot-stack](https://github.com/cursor/plugins/blob/c49a83a23da9d0c91acaa9be218beeee1708e908/pstack/skills/poteto-mode/playbooks/autopilot-stack.md). It is a playbook within `poteto-mode` rather than a skill, so it is credited here as a cited file rather than listed as an influence; upstream checks still compare it from its pin.
   - _Why:_ a draft blocks the merge while a disputed change is reworked. Full-stop also prefixes the title with `WIP:`, but PR titles often become commit messages, and the draft already blocks merging.
   - _Why:_ a question alone leaves the PR ready, so answering one does not trigger the review bots that a return from draft would.
@@ -61,7 +61,7 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
   - _Why:_ a draft kept until the user decides cannot be merged by mistake while the disagreement stands, as full-stop keeps its draft when handing back unresolved.
   - _Why:_ while `babysit-pr` has a merge requested it keeps watching for a missing approval and rebases a branch that fell behind, so only a blocked report stops the merge path.
   - _Why:_ the example leaves out "take it home" because it is Build and Land's trigger phrase, and saying it would also load that skill.
-  - _Why:_ a merge from the GitHub button wakes nothing, so the user's later word reaches `settle-thread`, which asks before deleting branches: the permission to delete them without asking covers only a merge the user requested here.
+  - _Why:_ a merge from the GitHub button wakes nothing, so the user's later word reaches `settle-thread`. It deletes only local branches unasked, and only once their work is on origin, so a closed PR's remote branch still keeps its work until the user decides.
 
 ### Inherited behavior to preserve
 
@@ -146,7 +146,7 @@ Compared with the working-tree [`build-and-land`](../../skills/build-and-land/SK
 +- **A change or disagreement**, including a request to address their review on GitHub: convert the pull request to draft before investigating. When they point you to GitHub, read their unresolved review comments and requested changes. Make and prove the revision, push it, reply to each of their review comments through `leaving-pr-comments` and resolve each thread you addressed once your reply posts, mark the pull request ready, then repeat steps 6 and 7. If you find no change is needed, or cannot finish the revision, explain why and ask, keeping the pull request a draft until the user decides. If they keep the change as it is, mark the pull request ready and repeat steps 6 and 7.
 +- **A question** about the change: answer it and leave the pull request as it is. If the answer leads to a change, handle it as a change.
 +- **A request to merge**, such as "merge it": if you left the pull request a draft, mark it ready first. Follow `babysit-pr` with the merge requested, assessing the current head, and ask as below if it reports the pull request blocked. Once GitHub shows the merge, delete the branches this run created, report the merge commit, then follow `settle-thread`.
-+- **The user merged or closed it** on GitHub: confirm that there, then follow `settle-thread`, which asks before deleting the branches this run created.
++- **The user merged or closed it** on GitHub: confirm that there, then follow `settle-thread`, which deletes the branches this run created once their work is on origin and asks about any others.
 +
 +If `settle-thread` is not available when a case calls for it, say so and leave the thread unsettled.
  

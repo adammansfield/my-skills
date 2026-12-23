@@ -27,7 +27,7 @@ Landing is the user's decision. Until they ask for it, push nothing, including t
 - **A question:** answer it. If the answer leads to a change, handle it as a change.
 - **A request to land**, such as "land it", "push it" or "merge it": follow the procedure from step 5 to its end.
 - **A request for a pull request instead:** follow `SKILL.md` from step 1, keeping the work already done.
-- **The user landed it themselves:** fetch and confirm the commits are on the remote default branch, then follow `settle-thread`, which asks before deleting the branch and worktree this run created.
+- **The user landed it themselves:** fetch and confirm the commits are on the remote default branch, then follow `settle-thread`, which deletes the branch this run created once its work is on origin and asks about anything else left, the worktree included unless the harness removes it.
 
 If `settle-thread` is not available when a case calls for it, say so and leave the thread unsettled.
 

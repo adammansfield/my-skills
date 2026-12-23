@@ -17,7 +17,7 @@ Done when every item the thread made, started or promised is listed, with anythi
 
 Run every check with a command or tool call during this turn; an item you recall rather than check is unchecked, and an item whose check cannot run or comes back inconclusive is a loose end. An item is **clear** when it is done, explicitly waived by the user anywhere in the thread (quote the waiver), tracked by a durable record outside the thread (a work item, PR or issue whose live state you checked), or left to a cleanup process the project names.
 
-- **Git**: uncommitted changes the thread made, including edits to gitignored files; its commits not on their base, including those awaiting the user's review; its commits on a base that is not pushed; branches, worktrees, stashes and backup refs it made.
+- **Git**: uncommitted changes the thread made, including edits to gitignored files; its commits not on their base, including those awaiting the user's review; its commits on a base that is not pushed; branches, worktrees, stashes and backup refs it made. A worktree that the harness removes once the thread is settled, as T3 Code's Storage cleanup does when its settings show it on, is left to that cleanup process while it holds nothing uncommitted.
 - **Running work**: background tasks, monitors, delegated agents and child threads it started; pull requests it watches, even when the pull request is the durable record; scheduled tasks that post into this thread; approval prompts waiting on the user.
 - **Conversation**: questions and offers to the user still unanswered; drafts not yet sent; replies, reviews or data the thread is waiting on from someone else.
 - **Project finishing steps** that the project's own instructions (`AGENTS.md`, `CLAUDE.md`, its skills) define: the work item, acceptance criteria, handover and deploy.
@@ -32,9 +32,13 @@ Done when every category is checked and every item is clear or a loose end.
 
 Delete or stop anything, on your own or once approved, by the handle the thread recorded: its path, task ID or branch name, or a PID whose command line you checked, never a port, process name or pattern. Leave shared data and the user's uncommitted edits as they are.
 
-Tie off on your own only what is local and reversible: delete the temp files the thread created that nothing still needs, reporting the space freed, and wait for the thread's own tasks that will finish within a few minutes.
+Tie off on your own only what is local and reversible:
 
-Every other loose end gets a proposed action for the user to approve: commit, push, send, file, post, delete a branch or worktree, change a work item, stop or move a task. A push of a base branch names the other sessions' commits it would publish with the thread's own.
+- Delete the temp files the thread created that nothing still needs, reporting the space freed.
+- Delete the thread's own local branches whose work is on origin: the tip on a remote branch, or every change on the base, squash merges included. Detach a clean worktree of the thread's from its branch first, delete one branch per command, and report each branch with its SHA so it can be restored.
+- Wait for the thread's own tasks that will finish within a few minutes.
+
+Every other loose end gets a proposed action for the user to approve: commit, push, send, file, post, delete a branch with work not on origin or a worktree, change a work item, stop or move a task. A push of a base branch names the other sessions' commits it would publish with the thread's own.
 
 Done when every loose end is tied off or carries a proposed action.
 
