@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 import catalog
 from catalog import SKILLS, skill_path
@@ -100,7 +100,9 @@ def _coverage_errors(tree, skill_catalog):
     for row in rows:
         if row.skill not in skill_catalog.skills:
             readme_errors.append("`{}` has a table row but no skill at {}".format(row.skill, skill_path(SKILLS, row.skill)))
-        elif row.skill in skill_catalog.docs and skill_catalog.docs[row.skill].parsed is not None:
+            continue
+        readme_errors.extend(_skill_link_errors(row))
+        if row.skill in skill_catalog.docs and skill_catalog.docs[row.skill].parsed is not None:
             readme_errors.extend(_builds_on_errors(row, skill_catalog.docs[row.skill], readme))
     return errors + [("README.md", error) for error in readme_errors]
 
@@ -109,18 +111,36 @@ class _ReadmeRow(NamedTuple):
     stage: str
     skill: str
     builds_on: str
+    link: Optional[str]  # The Skill cell's URL, or None when it names the skill without a link.
 
 
 def _readme_rows(readme):
-    """Return each README table row whose second cell is a backticked skill name."""
+    """Return each README table row whose second cell is a backticked skill name, linked or not."""
+    references = _references(readme)
     rows = []
     for line in readme.splitlines():
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
         if line.lstrip().startswith("|") and len(cells) > 1:
-            skill = re.fullmatch(r"`([a-z0-9-]+)`", cells[1])
+            skill = re.fullmatch(r"`([a-z0-9-]+)`|\[`([a-z0-9-]+)`\](?:\(([^)\s]+)\)|\[([^\]]+)\])", cells[1])
             if skill:
-                rows.append(_ReadmeRow(cells[0], skill.group(1), cells[3] if len(cells) > 3 else ""))
+                name, link = skill.group(1) or skill.group(2), skill.group(3)
+                if skill.group(4) is not None:
+                    link = references.get(skill.group(4), "")
+                rows.append(_ReadmeRow(cells[0], name, cells[3] if len(cells) > 3 else "", link))
     return rows
+
+
+def _references(readme):
+    """Return the README's reference-style link definitions by label."""
+    return dict(re.findall(r"^\[([^\]]+)\]:\s*(\S+)", readme, re.MULTILINE))
+
+
+def _skill_link_errors(row):
+    """Require a linked Skill cell to point at the skill's SKILL.md on GitHub."""
+    path = skill_path(SKILLS, row.skill)
+    if row.link is None or re.fullmatch(r"https://github\.com/[^/\s]+/[^/\s]+/blob/[^/\s]+/" + re.escape(path), row.link):
+        return []
+    return ["`{}` must link https://github.com/OWNER/REPO/blob/BRANCH/{} in the Skill column".format(row.skill, path)]
 
 
 def _readme_order_errors(rows):
@@ -154,7 +174,7 @@ def _builds_on_errors(row, doc, readme):
             return []
         return ["`{}` must give `{}` as Builds on".format(row.skill, upstream.skill)]
     source, kind = (upstream, "its upstream") if upstream is not None else (influences[0], "its first influence")
-    references = dict(re.findall(r"^\[([^\]]+)\]:\s*(\S+)", readme, re.MULTILINE))
+    references = _references(readme)
     urls = re.findall(r"\]\(([^)\s]+)\)", row.builds_on)
     urls += [references.get(label, "") for label in re.findall(r"\]\[([^\]]+)\]", row.builds_on)]
     linked = {(repo, str(PurePosixPath(path).parent)) for url in urls for repo, path in EXTERNAL.findall(url)}

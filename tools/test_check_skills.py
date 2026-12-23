@@ -212,6 +212,21 @@ class MetadataChecks(unittest.TestCase):
                 self.files["README.md"] = header + rows
                 self.assertEqual(self.check(), [error])
 
+    def test_linked_skill_must_point_at_its_skill_file(self):
+        url = "https://github.com/owner/repo/blob/main/skills/example/SKILL.md"
+        wrong = "README.md: `example` must link https://github.com/OWNER/REPO/blob/BRANCH/skills/example/SKILL.md in the Skill column"
+        cases = [
+            ("| Build | [`example`]({}) | One. | |\n".format(url), []),
+            ("| Build | [`example`][example] | One. | |\n\n[example]: {}\n".format(url), []),
+            ("| Build | [`example`]({}) | One. | |\n".format(url.replace("example", "other")), [wrong]),
+            ("| Build | [`example`](../skills/example/SKILL.md) | One. | |\n", [wrong]),
+            ("| Build | [`example`][example] | One. | |\n", [wrong]),
+        ]
+        for readme, errors in cases:
+            with self.subTest(readme=readme):
+                self.files["README.md"] = readme
+                self.assertEqual(self.check(), errors)
+
     def test_readme_rows_must_name_skills(self):
         self.files["README.md"] = README + "| Build | `gone` | Removed. | |\n"
         self.assertEqual(self.check(), ["README.md: `gone` has a table row but no skill at skills/gone/SKILL.md"])
