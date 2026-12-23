@@ -14,9 +14,19 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 - The interview lives in this skill rather than in a separate workflow skill.
   - _Why:_ grilling's repository splits it into explicit-only `grill-me`, which only calls `grilling`, because its commands may not call other commands. Here `carry-me` stays model-callable, so `carry-with-docs` loads it directly, as `AGENTS.md` allows for skills called by other skills.
 
+## Structure
+
+`SKILL.md` follows the order the agent works: the opening and design tree, deciding and asking with the two modes, the round loop, fact lookups, the second opinion and its model family, labels, the example round and its question wording, reshaping the tree after answers, and completion with the recap.
+
+- _Why:_ each paragraph then builds only on terms already introduced, and a rule sits beside what it governs, such as the labels beside the example round. Carry Me once kept grilling's paragraph order and inserted its own paragraphs, which put the labels before the rounds and second opinion they refer to, and fact lookups after the second opinion that relies on them.
+- _Why:_ rules that grilling stated twice are stated once: numbering questions lives with the labels, and which questions wait for a later round lives with the round loop rather than with reshaping.
+
 ## Design tree and rounds
 
-The skill opens with "Question the design relentlessly until you and the user reach a shared understanding." and maps the work as a **design tree**, where every decision branches into the decisions that hang off it. It works the tree in **rounds** over the **frontier**, every decision whose prerequisites are already settled. Each round resolves automatic decisions, recomputes the frontier, and continues through newly unblocked automatic decisions, then asks the whole remaining frontier at once, each question with a recommended answer, and waits for the user's answers. A question whose answer depends on another question still open in the round waits for a later round.
+The skill opens with "Question the design relentlessly until you and the user reach a shared understanding." and maps the work as a **design tree**, where every decision branches into the decisions that hang off it. It works the tree in **rounds** over the **frontier**, every decision whose prerequisites are already settled. Each round resolves automatic decisions, gets the second opinion on the consequential ones, recomputes the frontier, and continues through newly unblocked automatic decisions, then asks the whole remaining frontier at once, giving a recommended answer to each question, and waits for the user's answers. A question whose answer depends on another question still open in the round waits for a later round.
+
+- The round loop names the second opinion as one of its steps.
+  - _Why:_ the rule to check consequential decisions before anything builds on them otherwise sat apart from the loop that builds on them, where an agent continuing through unblocked decisions could pass it by.
 
 - The opening targets the design rather than the user.
   - _Why:_ questioning stays relentless but targets the design rather than the user; the decision rules decide who answers each question. Grilling's "Interview the user" pulls toward asking, against deciding by default.
@@ -26,8 +36,6 @@ The skill opens with "Question the design relentlessly until you and the user re
   - _Why:_ under the default, a round often has no questions.
 - The first round opens with the goal being designed for, in one sentence, so the user can correct it before decisions build on it.
   - _Why:_ every automatic decision rests on the goal the agent inferred, so stating it once, before decisions build on it, lets the user catch a wrong inference at the cheapest point. Interview-me's confidence number is left out: the stated goal is what the user can correct.
-- Each later round opens by naming the highest label so far, such as "Continuing after Q22".
-  - _Why:_ naming the highest label keeps the counter in view, so the sequence continues correctly even after older rounds have been summarized out of a long thread. "Highest" rather than "last", because a round that only re-asks or revisits items ends on an old label, and continuing after it would reuse a number.
 - Each round of user answers and automatic decisions reshapes the tree, pushing the frontier outward. When the user overturns a decision, revisit the decisions that depended on it, keep their labels, and say which changed.
   - _Why:_ automatic decisions settle prerequisites just as answers do, so they also push the frontier outward.
   - _Why:_ revisiting dependants means later decisions never rest on a rejected one.
@@ -48,13 +56,14 @@ The skill decides on the user's behalf by default, "accepting your recommended a
 
 ## Facts
 
-Finding facts is the agent's job, never the user's: it never asks the user for anything it could look up. A lookup a quick read settles is done directly. A round's lookups that need more, such as an open-ended search or reading across several files, go together to one read-only sub-agent with a fresh context window, so what it reads stays out of the interview. A running exploration is an unsettled prerequisite: only the questions downstream of it wait for its report, and the rest of the frontier is asked now.
+Finding facts is the agent's job, never the user's: it never asks the user for anything it could look up. A lookup a quick read settles is done directly. A round's lookups that need more, such as an open-ended search or reading across several files, go together to one read-only sub-agent with a fresh context window, so what it reads stays out of the interview. While it runs, the agent asks the rest of the frontier: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for its report.
 
 - _Why:_ a sub-agent keeps the files and search output of a bigger lookup out of an interview that runs for many rounds, where settled decisions have to last until the final list.
 - _Why:_ a quick read costs less done directly than briefing a sub-agent and waiting for it, and adds little to the thread. Each lookup is classed on its own, so several quick reads stay inline rather than being batched.
 - _Why:_ sending a round's bigger lookups together to one sub-agent avoids starting several at once.
 - _Why:_ "read-only" keeps a sub-agent that shares the checkout, such as a T3 Code delegate, from editing files while it explores.
 - _Why:_ questions that don't depend on a running lookup can be answered while it runs, so the user isn't kept waiting. Grilling removed its equivalent sentence in 72188b2 ("stop asking questions while sub-agents explore"); the "every fact looked up" completion criterion, which grilling added in 1fffdf0, still keeps the interview from ending before every lookup has reported.
+- _Why:_ "While it runs, ask the rest of the frontier" states the behavior wanted, where the earlier "Don't block on it" named the behavior to avoid.
 
 ## Second opinion
 
@@ -89,8 +98,9 @@ The second opinion comes from a different model family when one is available, "s
 
 ## Labels
 
-Automatic decisions are labelled **D1**, **D2**, … and questions **Q3**, **Q4**, … from one sequence, so each number names one item. A round's items are numbered only as it is written, after the second opinion has settled which are decisions and which are questions: new decisions first, then new questions, in the order presented, so a round's new labels run without gaps. The sequence continues across rounds, each label is retained throughout the thread, and an unclear label is read by its number. A re-asked question or a revisited decision keeps its old number, goes before the round's new items, and is marked "(re-asked)" or "(revisited)".
+Automatic decisions are labelled **D1**, **D2**, … and questions **Q3**, **Q4**, … from one sequence, so each number names one item. A round's items are numbered only as it is written, after the second opinion has settled which are decisions and which are questions: new decisions first, then new questions, in the order presented, so a round's new labels run without gaps. The sequence continues across rounds, each label is retained throughout the thread, and an unclear label is read by its number. A re-asked question or a revisited decision keeps its old number, goes before the round's new items, and is marked "(re-asked)" or "(revisited)". Each round after the first opens by naming the highest label so far, such as "Continuing after Q22".
 
+- _Why:_ naming the highest label keeps the counter in view, so the sequence continues correctly even after older rounds have been summarized out of a long thread. "Highest" rather than "last", because a round that only re-asks or revisits items ends on an old label, and continuing after it would reuse a number.
 - _Why:_ the D prefix tells objections to decisions apart from answers to questions at a glance, and questions keep grilling's **Q** format; only their numbers come from the shared sequence.
 - _Why:_ numbered labels survive voice dictation, which garbles single letters: B, D, E, G, P, T and V sound alike, and a lone "T" comes out as "tea" or "the".
 - _Why:_ one sequence means each number names one item, so a misheard prefix, such as "T3" or "the 3" for D3, still identifies it, and "read an unclear label by its number" makes that explicit. Separate D and Q sequences would make a bare number ambiguous; numbers without prefixes would lose the at-a-glance difference.
