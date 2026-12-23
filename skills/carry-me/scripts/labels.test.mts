@@ -122,9 +122,10 @@ describe("analyze", () => {
       "❓ **Q2** (revisited, on hold) - **Use recorded threads?**: They catch format drift.",
       "- 🟢 **Q5** - x.",
     ]);
+    thread[3] = assistant(`${thread[3]?.text ?? ""}\n${" ".repeat(10000)}\n- ${" ".repeat(10000)}`);
     const started = performance.now();
     const report = analyze(thread);
-    assert.ok(performance.now() - started < 1000, "a punctuation line must not backtrack");
+    assert.ok(performance.now() - started < 1000, "a punctuation or whitespace line must not backtrack");
     assert.deepEqual(
       report.labels.map((l) => [l.label, l.marked]),
       [["D1", false], ["Q2", true], ["Q3", false], ["D4", false], ["Q5", false]],
@@ -153,6 +154,14 @@ describe("analyze", () => {
     const report = analyze(thread);
     assert.equal(report.status, "incomplete");
     assert.match(report.reason ?? "", /Decisions still in effect/);
+  });
+
+  it("finds the recap in any message of the turn the user confirmed", () => {
+    // T3 stores a turn as one message per text segment between tool calls.
+    const thread = [...clean.slice(0, 6), assistant("Saved the notes."), assistant("Shall I proceed?"), ...clean.slice(6)];
+    const report = analyze(thread);
+    assert.equal(report.status, "ok");
+    assert.deepEqual(report.missingFromRecap, []);
   });
 
   it("is incomplete without a recap under the heading", () => {

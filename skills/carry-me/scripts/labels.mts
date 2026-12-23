@@ -7,8 +7,8 @@
 // prints one JSON report:
 //
 // - status: "ok"; "skipped" outside T3 Code; "incomplete" when the thread could not be read in
-//   full or its last reply before the confirmation has no recap under a "Decisions still in
-//   effect" line. Exit 1 only when incomplete.
+//   full or the reply the user confirmed has no recap under a "Decisions still in effect" line.
+//   Exit 1 only when incomplete.
 // - labels: every label the rounds showed, with its latest kind and title, whether a round marked
 //   it "(revisited)" or "(re-asked)", and whether the recap mentions its number.
 // - neverShown: numbers up to the highest label that no round showed.
@@ -16,8 +16,9 @@
 // - wrongOpeners: "Continuing after" lines that did not name the highest label so far.
 // - missingFromRecap: labels the recap never mentions; a replaced decision belongs here too.
 //
-// The recap is the last assistant message before the user's latest message, and must have that
-// line. Bold labels after the line, in any message, are recap entries rather than round items.
+// The recap is the last message with that line in the reply before the user's latest message: the
+// assistant messages since the user's previous one. Bold labels after the line, in any message,
+// are recap entries rather than round items.
 
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
@@ -53,8 +54,9 @@ const TitleLength = 80;
 
 const RecapHeading = /^[\s#>*_]*Decisions still in effect[\s*_:.]*$/im;
 // A round item: a line that starts, after any list marker and emoji, with a bold label. One class
-// before the label keeps a long line of punctuation, such as a table rule, from backtracking.
-const Header = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?[^\w*]*\*\*([DQ])(\d+)\*\*(\s*\((?:re-asked|revisited)[^)]*\))?\s*[-–—:]\s*(.*)$/u;
+// takes the indent, "-" and "+" bullets and emoji, so a long line of punctuation or whitespace
+// does not backtrack; only "*" and numbered bullets, which it cannot take, need their own group.
+const Header = /^[^\w*]*(?:(?:\*|\d+[.)])\s[^\w*]*)?\*\*([DQ])(\d+)\*\*(\s*\((?:re-asked|revisited)[^)]*\))?\s*[-–—:]\s*(.*)$/u;
 const Opener = /Continuing after\s*\**\s*([DQ])(\d+)/i;
 const Mention = /(?<![A-Za-z0-9])([DQ])(\d+)(?![0-9])/g;
 // "D1–3" joined directly, or "D1 - Q5", "D1 to D5" with the closing label's letter, so a number
@@ -107,13 +109,21 @@ export function analyze(messages: Message[]): Report {
       break;
     }
   }
-  let recapIndex = lastUser - 1;
-  while (recapIndex >= 0 && messages[recapIndex]?.role !== "assistant") recapIndex--;
-  // An older recap would hide the rounds after it, so only the reply the user confirmed counts.
-  if (recapIndex < 0 || !RecapHeading.test(messages[recapIndex]?.text ?? "")) {
+  // T3 stores a turn as one message per text segment between tool calls, so the recap may be any
+  // of the turn's messages. An older turn's recap would hide the rounds after it, so the search
+  // stops at the previous user message.
+  let recapIndex = -1;
+  for (let i = lastUser - 1; i >= 0 && messages[i]?.role !== "user"; i--) {
+    const message = messages[i];
+    if (message?.role === "assistant" && RecapHeading.test(message.text)) {
+      recapIndex = i;
+      break;
+    }
+  }
+  if (recapIndex < 0) {
     return {
       status: "incomplete",
-      reason: 'the last reply before the confirmation has no recap under a "Decisions still in effect" line',
+      reason: 'the reply before the confirmation has no recap under a "Decisions still in effect" line',
       ...empty,
     };
   }
