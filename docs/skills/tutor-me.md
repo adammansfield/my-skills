@@ -20,7 +20,7 @@ Follow the implicit user-invoked pattern in [skill mechanics](../../skills/writi
 - [why](https://github.com/cursor/plugins/blob/37a77f767cd0a409a746e00bff005f6a9166d218/pstack/skills/why/SKILL.md) supplies the "Why it's that way" sub-agent brief, merged in so the skill runs without it.
 - [unslop](https://github.com/cursor/plugins/blob/37a77f767cd0a409a746e00bff005f6a9166d218/pstack/skills/unslop/SKILL.md) supplies the writing rules added to the writing paragraph.
 - [wait-what](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/productivity/wait-what/SKILL.md) informs going back to the last point the user followed and adding the missing premise, using `GLOSSARY.md` terms, and the naming test under `## Invocation`.
-- [documentation-and-adrs](https://github.com/addyosmani/agent-skills/blob/6d9652ef3c1d10676d2bd61284e66c86cd3c6b41/skills/documentation-and-adrs/SKILL.md) informs reading decision records and checking whether a doc's reason still matches code that changed after it.
+- [documentation-and-adrs](https://github.com/addyosmani/agent-skills/blob/702dac3bb2282d8c88c003acb15070e21331cd08/skills/documentation-and-adrs/SKILL.md) informs reading decision records and checking whether a doc's reason still matches code that changed after it.
 
 ## Upstream
 

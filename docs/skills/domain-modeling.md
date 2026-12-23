@@ -8,7 +8,7 @@ Follow the implicit model-invoked pattern in [skill mechanics](../../skills/writ
 
 ## Influences
 
-- [documentation-and-adrs](https://github.com/addyosmani/agent-skills/blob/6d9652ef3c1d10676d2bd61284e66c86cd3c6b41/skills/documentation-and-adrs/SKILL.md): matching the project's existing decision-record convention before falling back to a default location, numbering and template.
+- [documentation-and-adrs](https://github.com/addyosmani/agent-skills/blob/702dac3bb2282d8c88c003acb15070e21331cd08/skills/documentation-and-adrs/SKILL.md): matching the project's existing decision-record convention before falling back to a default location, numbering and template.
 
 ## Upstream
 

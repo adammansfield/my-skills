@@ -27,7 +27,7 @@ Continue through the requested scope without waiting for approval between increm
 
 ## Check and review the whole change
 
-Compare the combined result with each agreed outcome. Run the full suite once at completion and any remaining project checks. Exercise runtime changes directly where practical. Report any checks you could not run.
+Compare the combined result with each agreed outcome. Run the full suite once at completion, with the project's own test command, unless its instructions or CI configuration leave the full suite to CI or to an explicit request. If they do, report the focused checks you ran and why the full suite did not run. Run any remaining project checks. Exercise runtime changes directly where practical. Report any checks you could not run.
 
 Call `review-code` for the completed implementation, even if all changes are committed. If the user explicitly requests `council` for this same completed change, substitute that review. A design-only review leaves the implementation review due.
 
@@ -35,7 +35,7 @@ For either review, specify the starting commit as the base, including on `main`.
 
 If no independent reviewer returns a usable review, follow the self-review procedure in `review-code` once and disclose the fallback. If you need `review-code` and it is missing, show `npx skills add adammansfield/my-skills --skill review-code`, explain the limitation and check the tests and full task diff yourself against the requirements, project rules, affected callers and error paths.
 
-Validate findings against the evidence. Resolve confirmed must and should findings in scope. Explain disputed findings and keep optional suggestions separate. Rerun checks affected by fixes, including the full suite if its result could have changed. Commit verified corrections separately under the same commit policy.
+Validate findings against the evidence. Resolve confirmed must and should findings in scope. Explain disputed findings and keep optional suggestions separate. Rerun checks affected by fixes, including the full suite if it runs locally and its result could have changed. Commit verified corrections separately under the same commit policy.
 
 If `review-code` found issues you corrected, give it the first report, changes and evidence for a focused recheck. If a recheck finds must or should problems and you correct them, request another, within the limit in `review-code`. Council manages its own rounds. Address any remaining confirmed defects and disclose corrections that received no recheck.
 
